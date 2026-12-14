@@ -57,6 +57,8 @@ export interface StoredAuditSummary {
   verdictCount: number;
   /** Statuts finaux posés. */
   decidedCount: number;
+  /** Date ISO 8601 de la dernière fin d'audit (spec 5.5, §4.2) ; `null` hors de l'état `done`. */
+  finishedAt: string | null;
 }
 
 /** Instantané sans DOM ni capture, remplacés par leurs références dans l'entrepôt de l'audit. */
@@ -89,6 +91,8 @@ export interface StoredAudit {
   auditor: string | null;
   createdAt: string;
   status: AuditStatus;
+  /** Date ISO 8601 de la dernière fin d'audit (spec 5.5, §4.2) ; `null` hors de l'état `done`. */
+  finishedAt: string | null;
   engine: { name: string; version: string };
   rgaaVersion: string;
   ai: ReportAi | null;
@@ -276,6 +280,48 @@ export interface AttachmentInput {
   caption: string;
 }
 
+// --- Rapport de l'auditeur (spec 5.5, §4.3) ---
+
+/** Décision de l'auditeur sur un critère d'une page : ni proposition ni constat de l'outil. */
+export interface AuditReportCriterion {
+  criterion: CriterionId;
+  /** `null` : non testé. */
+  finalStatus: FinalStatus | null;
+  comment: string | null;
+  nonConformities: NonConformity[];
+  /** Images de l'auditeur, dans l'ordre d'ajout. */
+  attachments: Attachment[];
+}
+
+interface ReportPageBase {
+  id: string;
+  planned: PlannedPage;
+}
+
+export type AuditReportPage =
+  | (ReportPageBase & {
+      audited: true;
+      finalUrl: string;
+      title: string | null;
+      /** 106 critères dans l'ordre du référentiel. */
+      criteria: AuditReportCriterion[];
+    })
+  | (ReportPageBase & { audited: false; error: CollectError });
+
+/** Tout ce qu'il faut au rapport d'audit : décisions de l'auditeur seulement. */
+export interface AuditReport {
+  id: string;
+  name: string | null;
+  auditor: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+  status: AuditStatus;
+  rgaaVersion: string;
+  engine: { name: string; version: string };
+  /** Pages dans l'ordre du plan ; vide tant que l'audit n'a pas de résultats. */
+  pages: AuditReportPage[];
+}
+
 /** Enregistrement de la saisie d'un critère (spec 5.3, §5.2). */
 export interface ReviewInput {
   auditId: string;
@@ -401,6 +447,16 @@ export interface AuditRepository {
   getAttachment(auditId: string, attachmentId: number): Attachment | null;
   /** Supprime la ligne et la rend (fichier à effacer) ; `UnknownAttachmentError`, `AuditStateError`. */
   deleteAttachment(auditId: string, attachmentId: number): Attachment;
+  /**
+   * Fin d'audit (spec 5.5, §4.3), dans une transaction : audit inconnu → `UnknownAuditError` ; hors
+   * `review` → `AuditStateError` ; aucune page auditée ou critère non testé → `AuditIncompleteError` ;
+   * sinon état `done`, date de fin.
+   */
+  finishAudit(auditId: string): StoredAuditSummary;
+  /** Reprise de la relecture : hors `done` → `AuditStateError` ; état `review`, date de fin effacée. */
+  reopenAudit(auditId: string): StoredAuditSummary;
+  /** Rapport de l'auditeur (spec 5.5, §4.3) ; audit inconnu : `null`. */
+  getAuditReport(auditId: string): AuditReport | null;
   close(): void;
 }
 
@@ -518,6 +574,29 @@ export class AttachmentLimitError extends Error {
   constructor(limit: number) {
     super(`Image refusée : ${limit} images au plus par critère.`);
     this.name = 'AttachmentLimitError';
+  }
+}
+
+/**
+ * Fin d'audit impossible (spec 5.5, §4.1) : critères non testés sur des pages auditées, ou aucune page
+ * auditée (`pages` vide).
+ */
+export class AuditIncompleteError extends Error {
+  /** Critères non testés, toutes pages confondues. */
+  readonly notTested: number;
+  /** Pages auditées, dans l'ordre du plan, avec leurs critères non testés (zéro compris). */
+  readonly pages: { id: string; notTested: number }[];
+
+  constructor(auditId: string, pages: { id: string; notTested: number }[]) {
+    const notTested = pages.reduce((sum, page) => sum + page.notTested, 0);
+    super(
+      pages.length === 0
+        ? `Impossible de terminer l'audit ${auditId} : aucune page auditée.`
+        : `Impossible de terminer l'audit ${auditId} : ${notTested} ${notTested === 1 ? 'critère non testé' : 'critères non testés'}.`,
+    );
+    this.name = 'AuditIncompleteError';
+    this.notTested = notTested;
+    this.pages = pages;
   }
 }
 

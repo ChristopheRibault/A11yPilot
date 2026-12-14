@@ -208,6 +208,10 @@ const MIGRATIONS: readonly string[] = [
 
   CREATE INDEX attachment_verdict ON attachment (verdict_rowid);
   `,
+  // Version 5 (spec 5.5, §4.2) : date de la dernière fin d'audit, effacée à la reprise. Ajout seulement.
+  `
+  ALTER TABLE audit ADD COLUMN finished_at TEXT;
+  `,
 ];
 
 /** Version du schéma de la base (`PRAGMA user_version`). */

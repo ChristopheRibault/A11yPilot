@@ -43,6 +43,8 @@ describe('liste des audits : / (spec 5.1, §6.1)', () => {
         '3 pages (2 auditées, 1 non auditable)',
         '0 critère décidé sur 212',
         'À relire',
+        // Étape 5.5 : colonne « Taux », remplie pour un audit terminé seulement.
+        '—',
       ],
       [
         'Essai',
@@ -50,6 +52,7 @@ describe('liste des audits : / (spec 5.1, §6.1)', () => {
         '3 pages (2 auditées, 1 non auditable)',
         '2 critères décidés sur 212',
         'À relire',
+        '—',
       ],
     ]);
   });

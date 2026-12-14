@@ -87,6 +87,8 @@ describe('listAudits (spec 5.1, §6.1)', () => {
         pagesLabel: '3 pages (2 auditées, 1 non auditable)',
         progress: { decided: 0, total: 212, label: '0 critère décidé sur 212' },
         statusLabel: 'À relire',
+        // Étape 5.5 : taux d'un audit terminé seulement.
+        rateLabel: '—',
       },
     ]);
   });

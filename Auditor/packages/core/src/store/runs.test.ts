@@ -78,6 +78,8 @@ describe('brouillon : createDraft (spec 5.2, §4.2)', () => {
       failedPages: 0,
       verdictCount: 0,
       decidedCount: 0,
+      // Étape 5.5 : date de fin d'audit.
+      finishedAt: null,
     };
     expect(draft()).toEqual(expected);
     expect(repository.listAudits()).toEqual([expected]);

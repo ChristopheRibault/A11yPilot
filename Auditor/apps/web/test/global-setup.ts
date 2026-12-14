@@ -1,5 +1,5 @@
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -13,14 +13,22 @@ import {
   openSqliteAuditRepository,
 } from '@a11y-auditor/core/store';
 import coreSetup from '@a11y-auditor/core/testing/global-setup';
-import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
+import {
+  rateExampleStatuses,
+  recordStatuses,
+  reportInfoFixture,
+  sampleAuditFixture,
+} from '@a11y-auditor/core/testing/unit';
 import type { TestProject } from 'vitest/node';
 import {
   AUDIT_ID,
   CORRUPT_ID,
   DONE_ID,
   EVIDENCE_ID,
+  FINISH_ID,
   OTHER_ID,
+  REPORT_ID,
+  REPORT_NON_CONFORMITIES,
   REVIEW_ID,
   SCRIPT_EXCERPT,
   TINY_PNG,
@@ -109,11 +117,14 @@ function evidenceAudit(referential: ReturnType<typeof loadRgaaReferential>) {
 /**
  * Base de la grille de saisie (spec 5.3) : un audit « à relire », auditrice Camille, rien de décidé ;
  * pour les preuves (spec 5.4) : un audit dont la capture du piège clavier existe, et un audit
- * « terminé ».
+ * « terminé » ; pour la fin d'audit (spec 5.5) : un audit entièrement décidé, et un audit terminé.
  */
 async function prepareReviewDatabase(dataDir: string): Promise<void> {
   const referential = loadRgaaReferential('4.1.2');
-  const repository = openSqliteAuditRepository(join(dataDir, 'audits.db'));
+  // Horloge fixe : le rapport affiche la date de fin (14 décembre 2026 à 18:00, heure de Paris).
+  const repository = openSqliteAuditRepository(join(dataDir, 'audits.db'), {
+    now: () => new Date('2026-12-14T17:00:00.000Z'),
+  });
   try {
     const save = (id: string, name: string, audit = sampleAuditFixture(referential)) =>
       repository.saveAudit({
@@ -131,12 +142,49 @@ async function prepareReviewDatabase(dataDir: string): Promise<void> {
       new Uint8Array(TINY_PNG),
     );
     await save(DONE_ID, 'Office de tourisme');
+    await save(FINISH_ID, 'Piscine municipale');
+    recordStatuses(repository, FINISH_ID, rateExampleStatuses(referential));
+    await prepareReportAudit(dataDir, repository, () => save(REPORT_ID, 'Maison des associations'));
   } finally {
     repository.close();
   }
   const db = new DatabaseSync(join(dataDir, 'audits.db'));
   db.prepare("UPDATE audit SET status = 'done' WHERE id = ?").run(DONE_ID);
   db.close();
+}
+
+/** Audit `REPORT_ID` : statuts de l'exemple, 1.1 de la page-1 détaillé avec une image, terminé. */
+async function prepareReportAudit(
+  dataDir: string,
+  repository: ReturnType<typeof openSqliteAuditRepository>,
+  save: () => Promise<unknown>,
+): Promise<void> {
+  await save();
+  recordStatuses(repository, REPORT_ID, rateExampleStatuses(loadRgaaReferential('4.1.2')));
+  const review = repository.getCriterionReview(REPORT_ID, 'page-1', '1.1');
+  repository.saveReview({
+    auditId: REPORT_ID,
+    pageId: 'page-1',
+    criterion: '1.1',
+    revision: review?.revision ?? 0,
+    status: 'NC',
+    origin: 'manual',
+    comment: 'Logo du bandeau et bandeau décoratif.',
+    nonConformities: REPORT_NON_CONFORMITIES.map((nc) => ({ ...nc })),
+  });
+  const file = '0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d.png';
+  await mkdir(join(dataDir, 'attachments', REPORT_ID), { recursive: true });
+  await writeFile(join(dataDir, 'attachments', REPORT_ID, file), TINY_PNG);
+  repository.addAttachment({
+    auditId: REPORT_ID,
+    pageId: 'page-1',
+    criterion: '1.1',
+    file,
+    mediaType: 'image/png',
+    size: TINY_PNG.length,
+    caption: 'Logo du bandeau, sans alternative.',
+  });
+  repository.finishAudit(REPORT_ID);
 }
 
 function freePort(): Promise<number> {

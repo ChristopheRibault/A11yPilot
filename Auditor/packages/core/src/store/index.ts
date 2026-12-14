@@ -26,3 +26,5 @@ export type {
   ProposedStatus,
   CriterionId,
 } from '../model/index.ts';
+// Étape 5.5 : taux de conformité (calcul pur, sans dépendance).
+export * from '../rate/index.ts';

@@ -23,6 +23,7 @@ import {
 import { openDatabase } from './schema.ts';
 import {
   AuditExistsError,
+  AuditIncompleteError,
   AuditStateError,
   NoopDecisionError,
   RUN_STALE_AFTER_MS,
@@ -41,6 +42,9 @@ import {
   type AttachmentMediaType,
   type UnmappedReview,
   USER_IMPACTS,
+  type AuditReport,
+  type AuditReportCriterion,
+  type AuditReportPage,
   type AuditRepository,
   type AuditRun,
   type AuditStatus,
@@ -519,7 +523,7 @@ function readPage(db: DatabaseSync, row: Row): StoredPage {
 }
 
 const SUMMARY_SQL = `
-  SELECT a.id, a.name, a.auditor, a.created_at, a.status, a.rgaa_version,
+  SELECT a.id, a.name, a.auditor, a.created_at, a.finished_at, a.status, a.rgaa_version,
     json_array_length(a.plan, '$.pages') AS page_count,
     coalesce(sum(p.id IS NOT NULL AND p.error IS NULL), 0) AS audited_pages,
     coalesce(sum(p.error IS NOT NULL), 0) AS failed_pages,
@@ -542,6 +546,7 @@ function readSummary(row: Row): StoredAuditSummary {
     failedPages: integer(row, 'failed_pages'),
     verdictCount: integer(row, 'verdict_count'),
     decidedCount: integer(row, 'decided_count'),
+    finishedAt: optionalText(row, 'finished_at'),
   };
 }
 
@@ -576,6 +581,7 @@ function getAudit(db: DatabaseSync, auditId: string): StoredAudit | null {
     useAi: integer(row, 'use_ai') === 1,
     createdAt: text(row, 'created_at'),
     status: text(row, 'status') as AuditStatus,
+    finishedAt: optionalText(row, 'finished_at'),
     engine: { name: text(row, 'engine_name'), version: text(row, 'engine_version') },
     rgaaVersion,
     ai: optionalJson<ReportAi>(row, 'ai'),
@@ -864,17 +870,21 @@ function getPageReview(db: DatabaseSync, auditId: string, pageId: string): PageR
   };
 }
 
+function readNonConformity(row: Row): NonConformity {
+  return {
+    description: text(row, 'description'),
+    recommendation: optionalText(row, 'recommendation'),
+    impact: optionalText(row, 'impact') as UserImpact | null,
+    quickWin: integer(row, 'quick_win') === 1,
+    source: optionalText(row, 'source'),
+  };
+}
+
 function readNonConformities(db: DatabaseSync, verdictRowid: number): NonConformity[] {
   return db
     .prepare('SELECT * FROM non_conformity WHERE verdict_rowid = ? ORDER BY position')
     .all(verdictRowid)
-    .map((row) => ({
-      description: text(row, 'description'),
-      recommendation: optionalText(row, 'recommendation'),
-      impact: optionalText(row, 'impact') as UserImpact | null,
-      quickWin: integer(row, 'quick_win') === 1,
-      source: optionalText(row, 'source'),
-    }));
+    .map(readNonConformity);
 }
 
 function getCriterionReview(
@@ -1091,7 +1101,112 @@ export function openSqliteAuditRepository(
     addAttachment: (input) => addAttachment(db, input, now().toISOString()),
     getAttachment: (auditId, attachmentId) => getAttachment(db, auditId, attachmentId),
     deleteAttachment: (auditId, attachmentId) => deleteAttachment(db, auditId, attachmentId),
+    finishAudit(auditId) {
+      finishAudit(db, auditId, now().toISOString());
+      return summaryOf(auditId);
+    },
+    reopenAudit(auditId) {
+      transaction(db, () => {
+        requireStatus(db, auditId, ['done'], 'reprendre');
+        db.prepare("UPDATE audit SET status = 'review', finished_at = NULL WHERE id = ?").run(
+          auditId,
+        );
+      });
+      return summaryOf(auditId);
+    },
+    getAuditReport: (auditId) => getAuditReport(db, auditId),
     close: () => db.close(),
+  };
+}
+
+// --- Fin d'audit et rapport (spec 5.5, §4) ---
+
+/** Fin d'audit : état `review`, au moins une page auditée, aucun critère non testé. */
+function finishAudit(db: DatabaseSync, auditId: string, at: string): void {
+  transaction(db, () => {
+    requireStatus(db, auditId, ['review'], 'terminer la relecture');
+    const pages = db
+      .prepare(
+        `SELECT p.page_id,
+           (SELECT count(*) FROM criterion_verdict v
+            WHERE v.page_rowid = p.id AND v.final_status IS NULL) AS not_tested
+         FROM page p WHERE p.audit_id = ? AND p.error IS NULL ORDER BY p.position`,
+      )
+      .all(auditId)
+      .map((row) => ({ id: text(row, 'page_id'), notTested: integer(row, 'not_tested') }));
+    if (pages.length === 0 || pages.some((page) => page.notTested > 0)) {
+      throw new AuditIncompleteError(auditId, pages);
+    }
+    db.prepare("UPDATE audit SET status = 'done', finished_at = ? WHERE id = ?").run(at, auditId);
+  });
+}
+
+/** Décisions de l'auditeur sur les critères d'une page, dans l'ordre du référentiel. */
+function reportCriteria(db: DatabaseSync, pageRowid: number): AuditReportCriterion[] {
+  const nonConformities = new Map<number, NonConformity[]>();
+  for (const row of db
+    .prepare(
+      `SELECT n.* FROM non_conformity n JOIN criterion_verdict v ON n.verdict_rowid = v.id
+       WHERE v.page_rowid = ? ORDER BY n.verdict_rowid, n.position`,
+    )
+    .all(pageRowid)) {
+    const verdictId = integer(row, 'verdict_rowid');
+    const list = nonConformities.get(verdictId) ?? [];
+    list.push(readNonConformity(row));
+    nonConformities.set(verdictId, list);
+  }
+  const attachments = new Map<string, Attachment[]>();
+  for (const attachment of readAttachments(db, 'v.page_rowid = ?', pageRowid)) {
+    const list = attachments.get(attachment.criterion) ?? [];
+    list.push(attachment);
+    attachments.set(attachment.criterion, list);
+  }
+  return db
+    .prepare(
+      `SELECT id, criterion, final_status, comment FROM criterion_verdict
+       WHERE page_rowid = ? ORDER BY position`,
+    )
+    .all(pageRowid)
+    .map((row) => {
+      const criterion = text(row, 'criterion');
+      return {
+        criterion,
+        finalStatus: optionalText(row, 'final_status') as FinalStatus | null,
+        comment: optionalText(row, 'comment'),
+        nonConformities: nonConformities.get(integer(row, 'id')) ?? [],
+        attachments: attachments.get(criterion) ?? [],
+      };
+    });
+}
+
+function getAuditReport(db: DatabaseSync, auditId: string): AuditReport | null {
+  const row = db.prepare('SELECT * FROM audit WHERE id = ?').get(auditId);
+  if (row === undefined) return null;
+  const pages = db
+    .prepare('SELECT * FROM page WHERE audit_id = ? ORDER BY position')
+    .all(auditId)
+    .map((pageRow): AuditReportPage => {
+      const base = { id: text(pageRow, 'page_id'), planned: readPlanned(pageRow) };
+      const error = optionalJson<CollectError>(pageRow, 'error');
+      if (error !== null) return { ...base, audited: false, error };
+      return {
+        ...base,
+        audited: true,
+        finalUrl: text(pageRow, 'final_url'),
+        title: optionalText(pageRow, 'title'),
+        criteria: reportCriteria(db, integer(pageRow, 'id')),
+      };
+    });
+  return {
+    id: auditId,
+    name: optionalText(row, 'name'),
+    auditor: optionalText(row, 'auditor'),
+    createdAt: text(row, 'created_at'),
+    finishedAt: optionalText(row, 'finished_at'),
+    status: text(row, 'status') as AuditStatus,
+    rgaaVersion: text(row, 'rgaa_version'),
+    engine: { name: text(row, 'engine_name'), version: text(row, 'engine_version') },
+    pages,
   };
 }
 

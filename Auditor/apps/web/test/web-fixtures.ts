@@ -10,6 +10,34 @@ export const REVIEW_ID = '4a5b6c7d-8e9f-4a0b-9c1d-2e3f4a5b6c7d';
 export const EVIDENCE_ID = '5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e';
 /** Audit de l'instance `review` passé « terminé » : images en lecture seule (spec 5.4, §6.1). */
 export const DONE_ID = '7d8e9f0a-1b2c-4d3e-9f4a-5b6c7d8e9f0a';
+/**
+ * Audit de l'instance `review` dont chaque critère est décidé (exemple de la spec 5.5, §8 : 86,7 %),
+ * encore « à relire » : les tests de la fin d'audit le terminent puis reprennent la relecture.
+ */
+export const FINISH_ID = '8e9f0a1b-2c3d-4e4f-8a5b-6c7d8e9f0a1b';
+/**
+ * Audit de l'instance `review` terminé le 14 décembre 2026 à 18:00 (heure de Paris), statuts de
+ * l'exemple de la spec 5.5 ; 1.1 de la page-1 détaillé (non-conformités, commentaire, image) : rapport.
+ */
+export const REPORT_ID = '9f0a1b2c-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
+/** Non-conformités du 1.1 de la page-1 de l'audit `REPORT_ID`. */
+export const REPORT_NON_CONFORMITIES = [
+  {
+    description: 'Logo sans alternative textuelle.',
+    recommendation: 'Ajouter alt="Maison des associations".',
+    impact: 'bloquant',
+    quickWin: true,
+    source: 'axe/image-alt',
+  },
+  {
+    description: 'Bandeau décoratif annoncé.',
+    recommendation: null,
+    impact: null,
+    quickWin: false,
+    source: null,
+  },
+] as const;
+
 /** Extrait HTML du 1.1 de l'audit `EVIDENCE_ID` : affiché en texte, jamais interprété. */
 export const SCRIPT_EXCERPT = '<img class="logo" src="logo.png"><script>alert("preuve")</script>';
 /** Image PNG de 1 × 1 pixel. */

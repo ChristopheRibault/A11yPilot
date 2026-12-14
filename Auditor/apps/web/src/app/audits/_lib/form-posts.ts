@@ -11,12 +11,14 @@ import {
   cancelAudit,
   createAudit,
   deleteAudit,
+  finishAudit,
   launchAudit,
   parseAuditForm,
   prefillReview,
   readAuditForm,
   readReviewForm,
   readReviewIntent,
+  reopenAudit,
   reviewPaths,
   ReviewNotFoundError,
   saveCriterionReview,
@@ -151,6 +153,20 @@ export const postLaunch = (auditId: string): Outcome =>
 export const postCancel = (auditId: string): Outcome =>
   onAudit(auditId, (ctx) => {
     cancelAudit(ctx, auditId);
+    return `/audits/${auditId}`;
+  });
+
+/** « Terminer l'audit » (spec 5.5, §5.1) : refus affiché sur la vue d'ensemble. */
+export const postFinish = (auditId: string): Outcome =>
+  onAudit(auditId, (ctx) => {
+    finishAudit(ctx, auditId);
+    return `/audits/${auditId}`;
+  });
+
+/** « Reprendre la relecture » (spec 5.5, §5.1). */
+export const postReopen = (auditId: string): Outcome =>
+  onAudit(auditId, (ctx) => {
+    reopenAudit(ctx, auditId);
     return `/audits/${auditId}`;
   });
 

@@ -12,6 +12,14 @@ import {
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
 import { aiLabel, auditTitle, formatDateTime, pagesLabel, progressLabel } from './format.ts';
+import {
+  NOTHING_TO_FINISH,
+  rateLabelOf,
+  rateSummary,
+  remainingLabel,
+  reportRate,
+  type RateSummary,
+} from './rate.ts';
 import { reviewPaths } from './review-paths.ts';
 
 /** Audit inconnu de la base. */
@@ -41,6 +49,8 @@ export interface AuditListItem {
   progress: Progress;
   /** « Brouillon », « En cours »… */
   statusLabel: string;
+  /** Taux d'un audit terminé : « 86,7 % », « Sans objet » ; sinon « — » (spec 5.5, §5.3). */
+  rateLabel: string;
 }
 
 export interface StatusCount {
@@ -99,6 +109,26 @@ export interface AuditActions {
   cancel: boolean;
 }
 
+/** Section « Fin d'audit » de la vue d'ensemble (spec 5.5, §5.1). */
+export interface AuditFinishView {
+  /**
+   * « Il reste 37 critères à décider sur 318. », « Tous les critères sont décidés. », « Aucune page
+   * auditée : rien à terminer. » ; `null` pour un audit terminé et complet.
+   */
+  remainingLabel: string | null;
+  /** Bouton « Terminer l'audit » : à relire et tout décidé. */
+  canFinish: boolean;
+  /** Bouton « Reprendre la relecture » : audit terminé. */
+  canReopen: boolean;
+  finishHref: string;
+  reopenHref: string;
+  reportHref: string;
+  /** « Terminé le 14 décembre 2026 à 18:00 » (« Terminé » sans date connue) ; `null` hors de l'état terminé. */
+  finishedLabel: string | null;
+  /** Audit terminé et complet seulement. */
+  rate: RateSummary | null;
+}
+
 export interface AuditOverview {
   id: string;
   title: string;
@@ -121,6 +151,8 @@ export interface AuditOverview {
   /** Propositions de l'outil pour l'échantillon, une ligne par statut. */
   proposals: StatusCount[];
   pages: OverviewPage[];
+  /** `null` tant que l'audit n'a pas de résultats. */
+  finish: AuditFinishView | null;
 }
 
 export const PAGE_TYPE_LABELS: Readonly<Record<PageType, string>> = {
@@ -164,7 +196,8 @@ function countByStatus(statuses: readonly ProposedStatus[]): StatusCount[] {
   }));
 }
 
-function listItem(summary: StoredAuditSummary, timeZone: string): AuditListItem {
+function listItem(ctx: ServiceContext, summary: StoredAuditSummary): AuditListItem {
+  const { timeZone } = ctx;
   return {
     id: summary.id,
     title: auditTitle(summary.name, summary.createdAt, timeZone),
@@ -177,6 +210,52 @@ function listItem(summary: StoredAuditSummary, timeZone: string): AuditListItem 
         }
       : { pagesLabel: plannedPagesLabel(summary.pageCount), progress: NO_PROGRESS }),
     statusLabel: AUDIT_STATUS_LABELS[summary.status],
+    rateLabel: listRateLabel(ctx, summary),
+  };
+}
+
+/** Taux d'un audit terminé (spec 5.5, §5.3) ; « — » pour tout autre état. */
+function listRateLabel(ctx: ServiceContext, summary: StoredAuditSummary): string {
+  if (summary.status !== 'done') return '—';
+  const report = ctx.repository.getAuditReport(summary.id);
+  return report === null ? '—' : rateLabelOf(reportRate(report, criterionIds(ctx)));
+}
+
+const criterionIds = (ctx: ServiceContext) => ctx.referential.criteria.map((c) => c.id);
+
+/** Section « Fin d'audit » : audit à relire ou terminé seulement (spec 5.5, §5.1). */
+function finishView(
+  ctx: ServiceContext,
+  audit: StoredAudit,
+  total: number,
+): AuditFinishView | null {
+  if (!hasResults(audit.status)) return null;
+  const report = ctx.repository.getAuditReport(audit.id);
+  if (report === null) return null;
+  const rate = reportRate(report, criterionIds(ctx));
+  const done = audit.status === 'done';
+  let remaining: string | null = null;
+  if (rate.kind === 'incomplete') {
+    if (rate.pages.length === 0) remaining = NOTHING_TO_FINISH;
+    else if (rate.notTested > 0) remaining = remainingLabel(rate.notTested, total);
+  }
+  if (remaining === null && !done) remaining = 'Tous les critères sont décidés.';
+  let finishedLabel: string | null = null;
+  if (done) {
+    finishedLabel =
+      audit.finishedAt === null
+        ? 'Terminé'
+        : `Terminé le ${formatDateTime(audit.finishedAt, ctx.timeZone)}`;
+  }
+  return {
+    remainingLabel: remaining,
+    canFinish: !done && rate.kind === 'complete',
+    canReopen: done,
+    finishHref: reviewPaths.finish(audit.id),
+    reopenHref: reviewPaths.reopen(audit.id),
+    reportHref: reviewPaths.report(audit.id),
+    finishedLabel,
+    rate: done && rate.kind === 'complete' ? rateSummary(rate, audit.rgaaVersion) : null,
   };
 }
 
@@ -240,7 +319,7 @@ function overviewPage(auditId: string, page: StoredPage): OverviewPage {
 /** Audits de la base, du plus récent au plus ancien ; un lancement sans nouvelles est d'abord clos. */
 export function listAudits(ctx: ServiceContext): AuditListItem[] {
   ctx.repository.expireStaleRuns();
-  return ctx.repository.listAudits().map((summary) => listItem(summary, ctx.timeZone));
+  return ctx.repository.listAudits().map((summary) => listItem(ctx, summary));
 }
 
 /** Vue d'ensemble d'un audit ; `AuditNotFoundError` s'il est inconnu. */
@@ -272,5 +351,6 @@ export function getAuditOverview(ctx: ServiceContext, auditId: string): AuditOve
     progress: progress(decided, total),
     proposals: countByStatus(audit.aggregation.verdicts.map((v) => v.proposedStatus)),
     pages: audit.pages.map((page) => overviewPage(audit.id, page)),
+    finish: finishView(ctx, audit, total),
   };
 }

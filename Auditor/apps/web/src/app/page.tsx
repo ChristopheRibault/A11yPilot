@@ -47,11 +47,18 @@ function AuditList({ audits }: Readonly<{ audits: ReturnType<typeof listAudits> 
           { key: 'pages', header: 'Pages' },
           { key: 'progress', header: 'Avancement' },
           { key: 'status', header: 'État' },
+          { key: 'rate', header: 'Taux' },
         ]}
         rows={audits.map((audit) => ({
           key: audit.id,
           header: <a href={audit.href}>{audit.title}</a>,
-          cells: [audit.dateLabel, audit.pagesLabel, audit.progress.label, audit.statusLabel],
+          cells: [
+            audit.dateLabel,
+            audit.pagesLabel,
+            audit.progress.label,
+            audit.statusLabel,
+            audit.rateLabel,
+          ],
         }))}
       />
     </>

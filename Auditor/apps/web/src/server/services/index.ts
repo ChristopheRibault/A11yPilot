@@ -6,3 +6,6 @@ export * from './review-form.ts';
 export * from './review.ts';
 export * from './attachments.ts';
 export * from './evidence.ts';
+export * from './rate.ts';
+export * from './finish.ts';
+export * from './report.ts';

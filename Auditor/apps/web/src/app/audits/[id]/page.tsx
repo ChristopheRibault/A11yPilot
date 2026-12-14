@@ -4,6 +4,7 @@ import {
   AuditNotFoundError,
   getAuditOverview,
   getAuditProgress,
+  type AuditFinishView,
   type AuditOverview,
   type StatusCount,
 } from '../../../server/services/index.ts';
@@ -69,6 +70,7 @@ export default async function AuditPage({ params, searchParams }: Readonly<Props
         </section>
       )}
       <Actions audit={audit} />
+      {audit.finish !== null && <FinishSection finish={audit.finish} />}
       {hasResults ? <Results audit={audit} /> : <PlannedPages audit={audit} />}
     </>
   );
@@ -174,6 +176,41 @@ function Actions({ audit }: Readonly<{ audit: AuditOverview }>) {
             </li>
           )}
         </ul>
+      )}
+    </section>
+  );
+}
+
+/** Fin d'audit (spec 5.5, §5.1) : critères restants, taux d'un audit terminé, rapport, actions. */
+function FinishSection({ finish }: Readonly<{ finish: AuditFinishView }>) {
+  const { rate } = finish;
+  return (
+    <section aria-labelledby="fin-audit">
+      <h2 id="fin-audit">Fin d’audit</h2>
+      {finish.finishedLabel !== null && <p>{finish.finishedLabel}</p>}
+      {rate !== null && (
+        <>
+          <p>{rate.sentence}</p>
+          {rate.levelLabel !== null && <p>Niveau : {rate.levelLabel}</p>}
+        </>
+      )}
+      {finish.remainingLabel !== null && <p>{finish.remainingLabel}</p>}
+      {finish.canFinish && (
+        <form method="post" action={finish.finishHref}>
+          <p>
+            <button type="submit">Terminer l’audit</button>
+          </p>
+        </form>
+      )}
+      <p>
+        <a href={finish.reportHref}>Consulter le rapport</a>
+      </p>
+      {finish.canReopen && (
+        <form method="post" action={finish.reopenHref}>
+          <p>
+            <button type="submit">Reprendre la relecture</button>
+          </p>
+        </form>
       )}
     </section>
   );

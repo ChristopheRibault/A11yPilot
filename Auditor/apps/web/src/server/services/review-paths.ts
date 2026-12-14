@@ -1,4 +1,7 @@
-/** Adresses des écrans de la saisie et de son envoi (spec 5.3, §6), des preuves et des images (5.4). */
+/**
+ * Adresses des écrans de la saisie et de son envoi (spec 5.3, §6), des preuves et des images (5.4),
+ * de la fin d'audit et du rapport (5.5).
+ */
 export const reviewPaths = {
   grid: (auditId: string, pageId: string) => `/audits/${auditId}/pages/${pageId}`,
   criterion: (auditId: string, pageId: string, criterion: string) =>
@@ -14,4 +17,8 @@ export const reviewPaths = {
     `/audits/${auditId}/pages/${pageId}/criteres/${criterion}/images/${attachmentId}/supprimer`,
   attachment: (auditId: string, attachmentId: number) =>
     `/audits/${auditId}/images/${attachmentId}`,
+  /** Fin d'audit et rapport (spec 5.5, §5). */
+  finish: (auditId: string) => `/audits/${auditId}/terminer`,
+  reopen: (auditId: string) => `/audits/${auditId}/reprendre`,
+  report: (auditId: string) => `/audits/${auditId}/rapport`,
 };

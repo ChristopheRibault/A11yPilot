@@ -3,6 +3,7 @@ import type { PageSnapshot } from '../collect/index.ts';
 import type { DetectorRun, Finding } from '../model/index.ts';
 import type { RgaaReferential } from '../referential/index.ts';
 import type { ReportInfo } from '../report/index.ts';
+import type { AuditRepository, FinalStatus } from './types.ts';
 import { aggregateSample, type SampleAudit, type SamplePageAudit } from '../sample/index.ts';
 
 /**
@@ -285,5 +286,68 @@ export function reportInfoFixture(referential: RgaaReferential): ReportInfo {
     engine: { name: '@a11y-auditor/core', version: '0.0.0' },
     referential,
     ai: { provider: 'fake', model: 'mini', spentUsd: 0.0123, maxUsd: 1 },
+  };
+}
+
+/** Critères non conformes de l'exemple de la spec 5.5 (§8), par page auditée de la fixture. */
+export const RATE_EXAMPLE_FAILED = {
+  'page-1': ['1.1', '1.2', '1.3', '3.1', '3.2', '3.3', '6.1', '6.2', '8.1', '8.2'],
+  'page-3': ['1.1', '10.1', '11.1', '12.1'],
+} as const;
+
+/**
+ * Statuts finaux de l'exemple de la spec 5.5 (§8) pour les pages auditées de la fixture : thématique 5
+ * (tableaux) non applicable, critères de `RATE_EXAMPLE_FAILED` non conformes, le reste conforme.
+ * Taux global 85 / 98 (86,7 %), pages 88 / 98 (89,7 %) et 94 / 98 (95,9 %), taux moyen 92,8 %.
+ */
+export function rateExampleStatuses(
+  referential: RgaaReferential,
+): Record<'page-1' | 'page-3', Record<string, FinalStatus>> {
+  const statuses = (failed: readonly string[]) =>
+    Object.fromEntries(
+      referential.criteria.map((criterion): [string, FinalStatus] => {
+        if (criterion.theme === 5) return [criterion.id, 'NA'];
+        return [criterion.id, failed.includes(criterion.id) ? 'NC' : 'C'];
+      }),
+    );
+  return {
+    'page-1': statuses(RATE_EXAMPLE_FAILED['page-1']),
+    'page-3': statuses(RATE_EXAMPLE_FAILED['page-3']),
+  };
+}
+
+/** Enregistre des statuts finaux par le journal des décisions (comme la CLI), page par page. */
+export function recordStatuses(
+  repository: AuditRepository,
+  auditId: string,
+  statuses: Partial<Record<string, Partial<Record<string, FinalStatus>>>>,
+): void {
+  for (const [pageId, byCriterion] of Object.entries(statuses)) {
+    for (const [criterion, to] of Object.entries(byCriterion ?? {})) {
+      if (to !== undefined) repository.recordDecision({ auditId, pageId, criterion, to });
+    }
+  }
+}
+
+/**
+ * Échantillon réduit aux pages données de la fixture (identifiants gardés) : `['page-2']` pour un
+ * échantillon dont aucune page n'a pu être auditée, `['page-1', 'page-3']` pour un échantillon complet.
+ */
+export function sampleAuditSubset(
+  referential: RgaaReferential,
+  pageIds: readonly string[],
+): SampleAudit {
+  const pages = sampleAuditFixture(referential).pages.filter((page) => pageIds.includes(page.id));
+  return {
+    plan: { pages: pages.map((page) => page.planned) },
+    pages,
+    aggregation: aggregateSample(
+      pages.map((page) => ({
+        id: page.id,
+        aggregation: page.audit.ok ? page.audit.aggregation : null,
+      })),
+      referential,
+    ),
+    warnings: [],
   };
 }

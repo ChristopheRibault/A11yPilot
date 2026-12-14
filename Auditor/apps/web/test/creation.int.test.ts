@@ -182,6 +182,8 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
       '2 pages prévues',
       '—',
       'Brouillon',
+      // Étape 5.5 : colonne « Taux ».
+      '—',
     ]);
   });
 });
