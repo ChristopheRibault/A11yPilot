@@ -1,15 +1,23 @@
 import { PROPOSED_STATUS_LABELS, type ProposedStatus } from '@a11y-auditor/core/store';
-import styles from './StatusTag.module.css';
+import { Tag, type TagTone } from './Tag.tsx';
 
 export interface StatusTagProps {
   status: ProposedStatus;
 }
 
-/** Statut proposé en toutes lettres (jamais la seule couleur). */
+const TONES: Readonly<Record<ProposedStatus, TagTone>> = {
+  non_conforme: 'danger',
+  a_verifier: 'warning',
+  aucun_probleme_detecte: 'success',
+  non_applicable: 'neutral',
+  non_evalue: 'pending',
+};
+
+/** Statut proposé par l'outil en toutes lettres (jamais la seule couleur), en contour. */
 export function StatusTag({ status }: StatusTagProps) {
   return (
-    <span className={styles['tag']} data-status={status}>
+    <Tag tone={TONES[status]} fill="outline">
       {PROPOSED_STATUS_LABELS[status].one}
-    </span>
+    </Tag>
   );
 }

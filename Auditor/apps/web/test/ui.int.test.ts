@@ -1,0 +1,148 @@
+import { describe, expect, inject, it } from 'vitest';
+import { open, type Page } from './app-helpers.ts';
+import { REPORT_ID, REVIEW_ID } from './web-fixtures.ts';
+
+// Socle visuel commun (spec UI.0) : navigation, boutons, champs, affichage à 320 px. Le rendu fin est
+// vérifié à l'œil (captures) ; ces tests gardent ce qui ne doit pas régresser.
+
+const web = inject('web');
+
+/** Bleu de l'en-tête, couleur d'accent (spec UI.0, §5.1). */
+const ACCENT = 'rgb(27, 42, 74)';
+/** Rouge des boutons destructeurs et des champs en erreur. */
+const DANGER = 'rgb(180, 35, 24)';
+
+/**
+ * Variante (`data-variant`) de chaque élément `button` visible de la page, par libellé. Le rôle
+ * « button » ne suffit pas : un champ de fichier l'a aussi.
+ */
+async function buttonVariants(page: Page): Promise<Record<string, string | null>> {
+  const buttons = page.locator('button:not([aria-hidden="true"])');
+  const entries: [string, string | null][] = [];
+  for (const button of await buttons.all()) {
+    if (!(await button.isVisible())) continue;
+    const name = ((await button.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+    entries.push([name, await button.getAttribute('data-variant')]);
+  }
+  return Object.fromEntries(entries);
+}
+
+const style = (page: Page, name: string, property: string) =>
+  page
+    .getByRole('button', { name, exact: true })
+    .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
+
+describe('en-tête : navigation principale (spec UI.0, §5.3)', () => {
+  it('liens « Audits » et « Nouvel audit », rappel « pré-audit » gardé', async () => {
+    const { page } = await open(web.full, '/');
+    const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+    expect(await nav.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/');
+    expect(await nav.getByRole('link', { name: 'Nouvel audit' }).getAttribute('href')).toBe(
+      '/audits/nouveau',
+    );
+    expect(await page.getByRole('banner').textContent()).toContain(
+      'Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.',
+    );
+  });
+});
+
+describe('boutons : une variante pour chacun (spec UI.0, §5.4)', () => {
+  it('« Nouvel audit » : envoi principal, ajout de page secondaire ; principal bleu, 44 px au moins', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau');
+    expect(await buttonVariants(page)).toEqual({
+      'Ajouter une page': 'secondary',
+      'Créer le brouillon': 'primary',
+    });
+    expect(await style(page, 'Créer le brouillon', 'background-color')).toBe(ACCENT);
+    expect(await style(page, 'Créer le brouillon', 'color')).toBe('rgb(255, 255, 255)');
+    const height = await page
+      .getByRole('button', { name: 'Créer le brouillon' })
+      .evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBeGreaterThanOrEqual(44);
+  });
+
+  it('grille : « Filtrer » secondaire', async () => {
+    const { page } = await open(web.review, `/audits/${REVIEW_ID}/pages/page-1`);
+    expect(await buttonVariants(page)).toEqual({ Filtrer: 'secondary' });
+  });
+
+  it('écran d’un critère : « Enregistrer » et « Ajouter l’image » principaux, les autres secondaires', async () => {
+    const { page } = await open(web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`);
+    const variants = await buttonVariants(page);
+    expect(variants['Enregistrer']).toBe('primary');
+    expect(variants['Ajouter l’image']).toBe('primary');
+    expect(variants['Enregistrer et passer au critère suivant']).toBe('secondary');
+    expect(variants['Ajouter une non-conformité']).toBe('secondary');
+    expect(Object.values(variants).every((variant) => variant !== null)).toBe(true);
+  });
+
+  it('vue d’ensemble d’un audit terminé : « Reprendre la relecture » secondaire', async () => {
+    const { page } = await open(web.review, `/audits/${REPORT_ID}`);
+    expect(await buttonVariants(page)).toEqual({ 'Reprendre la relecture': 'secondary' });
+    expect(await style(page, 'Reprendre la relecture', 'background-color')).toBe(
+      'rgb(255, 255, 255)',
+    );
+    expect(await style(page, 'Reprendre la relecture', 'color')).toBe(ACCENT);
+  });
+});
+
+describe('liens d’action en forme de bouton (spec UI.0, §3.6)', () => {
+  const variantOf = (page: Page, name: string) =>
+    page.getByRole('main').getByRole('link', { name, exact: true }).getAttribute('data-variant');
+
+  it('liste : « Nouvel audit » principal', async () => {
+    const { page } = await open(web.full, '/');
+    expect(await variantOf(page, 'Nouvel audit')).toBe('primary');
+  });
+
+  it('vue d’ensemble d’un audit terminé : « Consulter le rapport », « Relire la page » secondaires', async () => {
+    const { page } = await open(web.review, `/audits/${REPORT_ID}`);
+    expect(await variantOf(page, 'Consulter le rapport')).toBe('secondary');
+    expect(
+      await page.getByRole('link', { name: 'Relire la page' }).first().getAttribute('data-variant'),
+    ).toBe('secondary');
+  });
+
+  it('écran d’un critère : navigation entre critères secondaire', async () => {
+    const { page } = await open(web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`);
+    expect(await variantOf(page, 'Retour à la grille de la page')).toBe('secondary');
+    expect(await variantOf(page, 'Critère suivant')).toBe('secondary');
+  });
+});
+
+describe('champs : erreur visible autrement que par le texte (spec UI.0, §5.2)', () => {
+  it('champ en erreur : bordure rouge de 2 px, message en rouge', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau', { javaScript: false });
+    await page.locator('form').evaluate((form) => form.setAttribute('novalidate', ''));
+    await page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    const name = page.getByLabel('Nom de l’audit');
+    await expect.poll(() => name.getAttribute('aria-invalid')).toBe('true');
+    const border = await name.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return [css.borderTopColor, css.borderTopWidth];
+    });
+    expect(border).toEqual([DANGER, '2px']);
+    const describedBy = (await name.getAttribute('aria-describedby')) ?? '';
+    expect(
+      await page
+        .locator(`[id="${describedBy}"]`)
+        .evaluate((el) => getComputedStyle(el).getPropertyValue('color')),
+    ).toBe(DANGER);
+  });
+});
+
+describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', () => {
+  it.each([
+    ['liste des audits', web.full, '/'],
+    ['nouvel audit', web.creation, '/audits/nouveau'],
+    ['écran d’un critère', web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`],
+    ['rapport', web.review, `/audits/${REPORT_ID}/rapport`],
+  ])('%s', async (_name, base, path) => {
+    const { page } = await open(base, path);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});

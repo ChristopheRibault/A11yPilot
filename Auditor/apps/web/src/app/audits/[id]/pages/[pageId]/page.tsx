@@ -8,7 +8,7 @@ import {
   type GridTheme,
   type PageGrid,
 } from '../../../../../server/services/index.ts';
-import { Breadcrumb, DataTable, PageTitle, StatusTag } from '../../../../../ui/index.ts';
+import { Breadcrumb, Button, DataTable, PageTitle, StatusTag } from '../../../../../ui/index.ts';
 import { DataStateNotice } from '../../../../_components/DataStateNotice.tsx';
 import { loadAudit } from '../../../_components/load.ts';
 
@@ -134,7 +134,7 @@ function Filters({ grid }: Readonly<{ grid: PageGrid }>) {
           </select>
         </p>
         <p>
-          <button type="submit">Filtrer</button>
+          <Button type="submit">Filtrer</Button>
         </p>
       </fieldset>
     </form>

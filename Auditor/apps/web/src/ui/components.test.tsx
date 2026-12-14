@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS } from '@a11y-auditor/core/store';
+import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS, engine } from '@a11y-auditor/core/store';
 import { describe, expect, it } from 'vitest';
 import {
   Breadcrumb,
+  Button,
+  ButtonLink,
+  Card,
   DataTable,
   DefaultSubmit,
   EmptyState,
@@ -13,6 +16,7 @@ import {
   SiteHeader,
   SkipLink,
   StatusTag,
+  Tag,
 } from './index.ts';
 
 /** Élément `name` (attributs quelconques, dont `attrs` s'ils sont donnés) dont le contenu est `text`. */
@@ -26,6 +30,76 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
   it.each(PROPOSED_STATUSES)('StatusTag %s : libellé en toutes lettres', (status) => {
     const html = renderToStaticMarkup(<StatusTag status={status} />);
     expect(html).toContain(PROPOSED_STATUS_LABELS[status].one);
+  });
+
+  it.each([
+    ['non_conforme', 'danger'],
+    ['a_verifier', 'warning'],
+    ['aucun_probleme_detecte', 'success'],
+    ['non_applicable', 'neutral'],
+    ['non_evalue', 'pending'],
+  ] as const)('StatusTag %s : proposition de l’outil en contour, ton %s', (status, tone) => {
+    const html = renderToStaticMarkup(<StatusTag status={status} />);
+    expect(html).toMatch(/^<span/);
+    expect(html).toContain(`data-tone="${tone}"`);
+    expect(html).toContain('data-fill="outline"');
+  });
+
+  it('Tag : ton et remplissage (plein par défaut), libellé', () => {
+    const solid = renderToStaticMarkup(<Tag tone="success">Conforme</Tag>);
+    expect(solid).toMatch(element('span', 'Conforme', 'data-tone="success"'));
+    expect(solid).toContain('data-fill="solid"');
+    expect(
+      renderToStaticMarkup(
+        <Tag tone="info" fill="outline">
+          En cours
+        </Tag>,
+      ),
+    ).toContain('data-fill="outline"');
+  });
+
+  it('Button : secondaire par défaut, attributs transmis', () => {
+    const html = renderToStaticMarkup(
+      <Button type="submit" name="intent" value="filtrer">
+        Filtrer
+      </Button>,
+    );
+    expect(html).toMatch(element('button', 'Filtrer', 'type="submit"'));
+    expect(html).toContain('data-variant="secondary"');
+    expect(html).toContain('name="intent"');
+    expect(html).toContain('value="filtrer"');
+  });
+
+  it.each(['primary', 'secondary', 'danger'] as const)('Button : variante %s', (variant) => {
+    const html = renderToStaticMarkup(
+      <Button type="submit" variant={variant}>
+        Envoyer
+      </Button>,
+    );
+    expect(html).toContain(`data-variant="${variant}"`);
+  });
+
+  it('ButtonLink : un lien (pas de rôle de bouton), à l’apparence d’un bouton', () => {
+    const html = renderToStaticMarkup(
+      <ButtonLink href="/audits/nouveau" variant="primary">
+        Nouvel audit
+      </ButtonLink>,
+    );
+    expect(html).toMatch(element('a', 'Nouvel audit', 'href="/audits/nouveau"'));
+    expect(html).toContain('data-variant="primary"');
+    expect(html).not.toContain('role=');
+    expect(renderToStaticMarkup(<ButtonLink href="/">Audits</ButtonLink>)).toContain(
+      'data-variant="secondary"',
+    );
+  });
+
+  it('Card : bloc qui regroupe son contenu', () => {
+    const html = renderToStaticMarkup(
+      <Card>
+        <h2>Fin d’audit</h2>
+      </Card>,
+    );
+    expect(html).toMatch(/^<div[^>]*><h2>Fin d’audit<\/h2><\/div>$/);
   });
 
   it('DataTable : légende, en-têtes de colonnes et de lignes avec scope', () => {
@@ -84,12 +158,32 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     );
   });
 
-  it('SiteFooter : pied de page', () => {
-    expect(renderToStaticMarkup(<SiteFooter />)).toMatch(/^<footer/);
+  it('SiteHeader : navigation principale (Audits, Nouvel audit)', () => {
+    const html = renderToStaticMarkup(<SiteHeader />);
+    const nav = /<nav[^>]*aria-label="Navigation principale"[^>]*>(.*?)<\/nav>/.exec(html)?.[1];
+    expect(nav).toBeDefined();
+    expect(nav).toMatch(element('a', 'Audits', 'href="/"'));
+    expect(nav).toMatch(element('a', 'Nouvel audit', 'href="/audits/nouveau"'));
   });
 
-  it('Notice : contenu rendu', () => {
-    expect(renderToStaticMarkup(<Notice>Attention</Notice>)).toContain('Attention');
+  it('SiteFooter : pied de page, version du moteur', () => {
+    const html = renderToStaticMarkup(<SiteFooter />);
+    expect(html).toMatch(/^<footer/);
+    expect(html).toContain(
+      `A11Y Auditor ${engine.version} : outil de pré-audit selon le RGAA 4.1.2.`,
+    );
+  });
+
+  it('Notice : contenu rendu, information par défaut', () => {
+    const html = renderToStaticMarkup(<Notice>Attention</Notice>);
+    expect(html).toContain('Attention');
+    expect(html).toContain('data-variant="info"');
+  });
+
+  it.each(['info', 'success', 'warning', 'error'] as const)('Notice : variante %s', (variant) => {
+    expect(renderToStaticMarkup(<Notice variant={variant}>Texte</Notice>)).toContain(
+      `data-variant="${variant}"`,
+    );
   });
 
   it('EmptyState : titre de niveau 2 et explication', () => {

@@ -151,6 +151,31 @@ Décidé le 10 décembre 2026 : une application d'audit inspirée du fonctionnem
 - [x] **5.3 Grille de saisie préremplie** (spec : `docs/specs/5.3-grille-saisie.md`) : par page et par critère, statut (C, NC, NA, non testé), commentaires, non-conformités (description, impact pour l'utilisateur : mineur, majeur, bloquant ; facile à corriger) ; propositions de l'outil affichées et reprises en un clic ; journal des décisions.
 - [x] **5.4 Preuves** (spec : `docs/specs/5.4-preuves.md`) : détail des constats et de leurs preuves, captures de l'outil et instantané de la page (DOM servi en texte), constats hors grille, images ajoutées par l'auditeur (base en version 4).
 - [x] **5.5 Fin d'audit, taux de conformité et rapport consultable** (spec : `docs/specs/5.5-taux-conformite.md`) : « Terminer l'audit » (possible quand chaque critère de chaque page auditée a un statut final) et « Reprendre la relecture » ; taux global, taux par page, taux moyen et niveau de conformité selon la méthode officielle, calculés **seulement** sur des statuts finaux complets (sinon aucun taux, avec le nombre de critères restant à décider) ; jamais stocké ; rapport consultable dans l'application, tiré des seules décisions de l'auditeur (point ouvert n° 4). Base en version 5 (`audit.finished_at`).
+### Interface pour la démo (priorité, décidée le 14 décembre 2026)
+
+Le produit est complet de la création de l'audit au rapport ; avant la suite de la phase 5, on prépare une démonstration en travaillant l'apparence de l'application, **une page à la fois**. Direction : style **sobre et épuré** ; le bleu de l'en-tête (`--color-header-bg`, `#1b2a4a`) est gardé, d'autres couleurs ne sont ajoutées qu'au besoin, page après page. Pas de changement de comportement ni de texte sans le dire.
+
+Méthode de chaque étape (même rythme spec → tests → code, en plus court) :
+
+- spec `docs/specs/ui-<n>-<page>.md` : état actuel (capture), défauts relevés, maquette décrite, jetons et composants touchés ;
+- tests : nouveaux jetons vérifiés par contraste (`tokens.test.ts`), composants modifiés dans `components.test.tsx`, tests d'intégration de l'écran inchangés ou adaptés (signalés), écran repassé au moteur de l'outil (aucun constat certain) ;
+- vérification visuelle : captures avant et après, à 1280 px et à 320 px.
+
+Étapes :
+
+- [x] **UI.0 Socle visuel commun** (spec : `docs/specs/ui-0-socle-visuel.md`) : à faire en premier, car toutes les pages en héritent. Mise en page et largeur de lecture, en-tête et pied de page, typographie et titres, boutons (principal, secondaire, action destructrice), champs de formulaire, tableaux, encadrés et messages, fil d'Ariane, étiquettes de statut.
+- [ ] **UI.1 Liste des audits** (`/`) : tableau des audits, accès à « Nouvel audit », état vide.
+- [ ] **UI.2 Nouvel audit et modification** (`/audits/nouveau`, `/audits/<id>/modifier`) : formulaire (nom, auditeur, IA, pages de l'échantillon), ajout de page, erreurs de saisie.
+- [ ] **UI.3 Suppression d'un brouillon** (`/audits/<id>/supprimer`) : écran de confirmation.
+- [ ] **UI.4 Vue d'ensemble d'un audit** (`/audits/<id>`) : informations, actions selon l'état, avancement en direct, section « Fin d'audit » et taux, propositions de l'outil, pages de l'échantillon, message d'action refusée.
+- [ ] **UI.5 Grille d'une page** (`/audits/<id>/pages/<page-n>`) : preuves de la page, filtres, 106 critères par thématique.
+- [ ] **UI.6 Écran d'un critère** (`…/criteres/<n.m>`) : proposition et constats dépliables, saisie (statut, motif, commentaire, non-conformités), images de l'auditeur, journal, précédent et suivant.
+- [ ] **UI.7 Constats hors grille** (`…/hors-grille`).
+- [ ] **UI.8 Rapport d'audit** (`/audits/<id>/rapport`) : en-tête, synthèse et taux, échantillon, résultats par thématique, non-conformités par page.
+- [ ] **UI.9 Pages d'état** : page introuvable (404), base non configurée, absente ou illisible.
+
+**Jalon Démo** : scénario de démonstration déroulé de bout en bout (création, lancement, relecture, fin d'audit, rapport) sur un site d'essai, captures à l'appui.
+
 - [ ] **5.6 Brouillon de déclaration d'accessibilité** (découpé de la 5.5 le 14 décembre 2026) : formulaire des informations propres à l'organisme (contact, schéma pluriannuel, environnement de test, technologies), texte généré selon le modèle officiel à partir de l'audit terminé (taux, niveau, non-conformités, pages, outils, date ; relevé dans la spec 5.5, §11), export (point ouvert n° 5).
 - [ ] **5.7 Rapports et exports** (ex-4.4) : grille d'audit officielle et rapport HTML, tirés de la base, depuis l'interface et la CLI (point ouvert n° 5). Relevé le 10 décembre 2026 sur le modèle officiel (`accessibilite.numerique.gouv.fr/doc/rgaa4.1.2.modele-de-grille-d-audit.ods`, SHA-256 `ba0c5be8…552260`) : format **ODS** (pas XLSX), Licence Ouverte 2.0 (citer la source, ne pas suggérer de caution officielle) ; feuilles « Mode_d'emploi », « Échantillon » (date, auditeur, contexte, site ; n° de page, titre, URL), « Critères », « Synthèse », « BaseDeCalcul », P01 à P20 ; colonnes des pages : Thématique, Critère, Recommandation, Statut (liste C, NC, NA, NT), Dérogation (N ou D), Modifications à apporter, Commentaires en cas de dérogations ; 20 pages exactement (moins : feuilles inutilisées à passer en NA ; plus : feuilles et formules à ajouter) ; la synthèse n'affiche le taux qu'une fois qu'il ne reste aucun NT (taux moyen : moyenne des pages hors pages entièrement NA, arrondie à une décimale). Piste : remplir le modèle officiel (statut final, sinon NT ; constats de l'outil dans « Modifications à apporter ») plutôt que produire un fichier maison ; LibreOffice doit recalculer les formules à l'ouverture (à vérifier).
 

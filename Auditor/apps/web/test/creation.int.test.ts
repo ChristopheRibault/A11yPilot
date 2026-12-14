@@ -47,7 +47,8 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
   it('accès depuis l’écran « Aucun audit enregistré » ; base pas encore créée', async () => {
     const { page } = await open(base, '/');
     expect(existsSync(join(web.creationDataDir, 'audits.db'))).toBe(false);
-    await page.getByRole('link', { name: 'Nouvel audit' }).click();
+    // Lien de la zone principale (l'en-tête a le même depuis UI.0).
+    await page.getByRole('main').getByRole('link', { name: 'Nouvel audit' }).click();
     await page.waitForURL('**/audits/nouveau');
     expect(await page.title()).toBe('Nouvel audit – A11Y Auditor');
   });
@@ -173,7 +174,9 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
 
   it('liste : colonne « État », brouillons avec leurs pages prévues', async () => {
     const { page } = await open(base, '/');
-    expect(await page.getByRole('link', { name: 'Nouvel audit' }).count()).toBe(1);
+    expect(await page.getByRole('main').getByRole('link', { name: 'Nouvel audit' }).count()).toBe(
+      1,
+    );
     const rows = await rowsOf(page, 'Audits enregistrés');
     const draft = rows.find((row) => row[0] === 'Fixtures du site');
     expect(draft).toEqual([

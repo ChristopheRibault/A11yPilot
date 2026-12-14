@@ -8,7 +8,7 @@ import {
   type NonConformityFields,
   type ReviewFormFields,
 } from '../../../server/services/index.ts';
-import { DefaultSubmit, StatusTag } from '../../../ui/index.ts';
+import { Button, DefaultSubmit, StatusTag } from '../../../ui/index.ts';
 import { FieldMessage, TextAreaField, TextField, errorProps } from './fields.tsx';
 import { FindingDetails } from './FindingDetails.tsx';
 
@@ -71,19 +71,19 @@ export function ReviewForm({ screen, fields, rows, errors }: Readonly<Props>) {
             <NonConformityRow key={index} row={row} index={index} errors={errors} />
           ))}
           <p>
-            <button type="submit" name="intent" value={REVIEW_INTENTS.add}>
+            <Button type="submit" name="intent" value={REVIEW_INTENTS.add}>
               Ajouter une non-conformité
-            </button>
+            </Button>
           </p>
         </fieldset>
         <p>
-          <button type="submit" name="intent" value={REVIEW_INTENTS.save}>
+          <Button type="submit" variant="primary" name="intent" value={REVIEW_INTENTS.save}>
             Enregistrer
-          </button>{' '}
+          </Button>{' '}
           {screen.nextHref !== null && (
-            <button type="submit" name="intent" value={REVIEW_INTENTS.saveNext}>
+            <Button type="submit" name="intent" value={REVIEW_INTENTS.saveNext}>
               Enregistrer et passer au critère suivant
-            </button>
+            </Button>
           )}
         </p>
       </section>
@@ -120,9 +120,9 @@ export function Proposal({ screen }: Readonly<{ screen: CriterionScreen }>) {
       </dl>
       {screen.editable && proposal.proposedFinal !== null && (
         <p>
-          <button type="submit" name="intent" value={REVIEW_INTENTS.takeProposal}>
+          <Button type="submit" name="intent" value={REVIEW_INTENTS.takeProposal}>
             Reprendre la proposition
-          </button>{' '}
+          </Button>{' '}
           Préremplit la saisie (statut « {FINAL_STATUS_LABELS[proposal.proposedFinal]} »
           {proposal.proposedFinal === 'NC' && ' et non-conformités rédigées'}) ; rien n’est
           enregistré avant « Enregistrer ».
@@ -167,13 +167,13 @@ function FindingGroupItem({
       <FindingDetails findings={group.findings} />
       {editable && (
         <p>
-          <button
+          <Button
             type="submit"
             name="intent"
             value={`${REVIEW_INTENTS.takeFinding}${group.source}`}
           >
             Reprendre comme non-conformité
-          </button>
+          </Button>
         </p>
       )}
     </li>

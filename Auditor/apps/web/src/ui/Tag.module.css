@@ -1,0 +1,49 @@
+@layer components {
+  .tag {
+    display: inline-block;
+    padding: 0.0625rem var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.4;
+
+    &[data-tone='danger'] {
+      --tag-bg: var(--color-danger-bg);
+      --tag-text: var(--color-danger-text);
+    }
+
+    &[data-tone='warning'] {
+      --tag-bg: var(--color-warning-bg);
+      --tag-text: var(--color-warning-text);
+    }
+
+    &[data-tone='success'] {
+      --tag-bg: var(--color-success-bg);
+      --tag-text: var(--color-success-text);
+    }
+
+    &[data-tone='neutral'] {
+      --tag-bg: var(--color-neutral-bg);
+      --tag-text: var(--color-neutral-text);
+    }
+
+    &[data-tone='pending'] {
+      --tag-bg: var(--color-pending-bg);
+      --tag-text: var(--color-pending-text);
+    }
+
+    &[data-tone='info'] {
+      --tag-bg: var(--color-info-bg);
+      --tag-text: var(--color-info-text);
+    }
+
+    /* Proposition de l'outil : fond blanc, bordure et texte du ton. */
+    &[data-fill='outline'] {
+      background: var(--color-bg);
+      border-color: currentcolor;
+    }
+  }
+}

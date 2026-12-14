@@ -1,0 +1,7 @@
+@layer components {
+  /* Couleurs et variantes dans base.css ; ici, un libellé long passe à la ligne (320 px). */
+  .button {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}

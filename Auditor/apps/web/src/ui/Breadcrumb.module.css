@@ -10,6 +10,10 @@
       list-style: none;
     }
 
+    & li + li {
+      margin-block-start: 0;
+    }
+
     & li + li::before {
       content: '›' / '';
       margin-inline-end: var(--space-1);

@@ -4,6 +4,7 @@ import {
   type CriterionScreen,
   type FieldError,
 } from '../../../server/services/index.ts';
+import { Button } from '../../../ui/index.ts';
 import { ErrorSummary, FieldMessage, TextField, errorProps } from './fields.tsx';
 
 // Images de l'auditeur (spec 5.4, §6.4) : formulaire séparé de la saisie, enregistré aussitôt.
@@ -34,7 +35,9 @@ export function CriterionImages({ screen, errors, caption }: Readonly<Props>) {
               <p>{attachment.dateLabel}</p>
               {screen.editable && (
                 <form method="post" action={attachment.deleteHref}>
-                  <button type="submit">{attachment.deleteLabel}</button>
+                  <Button type="submit" variant="danger">
+                    {attachment.deleteLabel}
+                  </Button>
                 </form>
               )}
             </li>
@@ -81,7 +84,9 @@ function AddImageForm({ screen, errors, caption }: Readonly<Props>) {
           errors={errors}
         />
         <p>
-          <button type="submit">Ajouter l’image</button>
+          <Button type="submit" variant="primary">
+            Ajouter l’image
+          </Button>
         </p>
       </form>
     </>

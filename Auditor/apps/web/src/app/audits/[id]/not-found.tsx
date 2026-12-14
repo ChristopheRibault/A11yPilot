@@ -1,4 +1,4 @@
-import { PageTitle } from '../../../ui/index.ts';
+import { ButtonLink, PageTitle } from '../../../ui/index.ts';
 
 /** Audit inconnu (spec 5.1, §6.3). Titre du document : `generateMetadata` de la page. */
 export default function AuditNotFound() {
@@ -10,7 +10,7 @@ export default function AuditNotFound() {
         données.
       </p>
       <p>
-        <a href="/">Liste des audits</a>
+        <ButtonLink href="/">Liste des audits</ButtonLink>
       </p>
     </>
   );

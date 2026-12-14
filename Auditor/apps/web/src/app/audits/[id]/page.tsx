@@ -8,7 +8,15 @@ import {
   type AuditOverview,
   type StatusCount,
 } from '../../../server/services/index.ts';
-import { Breadcrumb, DataTable, Notice, PageTitle, StatusTag } from '../../../ui/index.ts';
+import {
+  Breadcrumb,
+  Button,
+  ButtonLink,
+  DataTable,
+  Notice,
+  PageTitle,
+  StatusTag,
+} from '../../../ui/index.ts';
 import { DataStateNotice } from '../../_components/DataStateNotice.tsx';
 import { loadAudit } from '../_components/load.ts';
 import { postPaths, type ActionNotice } from '../_lib/form-posts.ts';
@@ -65,7 +73,7 @@ export default async function AuditPage({ params, searchParams }: Readonly<Props
           <h2 id="avancement">Avancement</h2>
           <ProgressRegion auditId={audit.id} initial={progress} />
           <p>
-            <a href={`/audits/${audit.id}`}>Actualiser l’avancement</a>
+            <ButtonLink href={`/audits/${audit.id}`}>Actualiser l’avancement</ButtonLink>
           </p>
         </section>
       )}
@@ -79,14 +87,14 @@ export default async function AuditPage({ params, searchParams }: Readonly<Props
 /** Refus d'une action : message, et lien vers l'audit en cours qui bloque un lancement. */
 function ActionRefused({ notice }: Readonly<{ notice: ActionNotice }>) {
   return (
-    <Notice>
+    <Notice variant="error">
       <p>
         <strong>Action impossible : </strong>
         {notice.message}
       </p>
       {notice.runningAuditId !== null && (
         <p>
-          <a href={`/audits/${notice.runningAuditId}`}>Voir l’audit en cours</a>
+          <ButtonLink href={`/audits/${notice.runningAuditId}`}>Voir l’audit en cours</ButtonLink>
         </p>
       )}
     </Notice>
@@ -150,16 +158,18 @@ function Actions({ audit }: Readonly<{ audit: AuditOverview }>) {
       {(actions.launch || actions.relaunch) && (
         <form method="post" action={postPaths.launch(audit.id)}>
           <p>
-            <button type="submit">
+            <Button type="submit" variant="primary">
               {actions.relaunch ? 'Relancer l’audit' : 'Lancer l’audit'}
-            </button>
+            </Button>
           </p>
         </form>
       )}
       {actions.cancel && (
         <form method="post" action={postPaths.cancel(audit.id)}>
           <p>
-            <button type="submit">Arrêter l’audit</button>
+            <Button type="submit" variant="danger">
+              Arrêter l’audit
+            </Button>
           </p>
         </form>
       )}
@@ -167,12 +177,12 @@ function Actions({ audit }: Readonly<{ audit: AuditOverview }>) {
         <ul>
           {actions.edit && (
             <li>
-              <a href={`/audits/${audit.id}/modifier`}>Modifier</a>
+              <ButtonLink href={`/audits/${audit.id}/modifier`}>Modifier</ButtonLink>
             </li>
           )}
           {actions.delete && (
             <li>
-              <a href={`/audits/${audit.id}/supprimer`}>Supprimer le brouillon</a>
+              <ButtonLink href={`/audits/${audit.id}/supprimer`}>Supprimer le brouillon</ButtonLink>
             </li>
           )}
         </ul>
@@ -198,17 +208,19 @@ function FinishSection({ finish }: Readonly<{ finish: AuditFinishView }>) {
       {finish.canFinish && (
         <form method="post" action={finish.finishHref}>
           <p>
-            <button type="submit">Terminer l’audit</button>
+            <Button type="submit" variant="primary">
+              Terminer l’audit
+            </Button>
           </p>
         </form>
       )}
       <p>
-        <a href={finish.reportHref}>Consulter le rapport</a>
+        <ButtonLink href={finish.reportHref}>Consulter le rapport</ButtonLink>
       </p>
       {finish.canReopen && (
         <form method="post" action={finish.reopenHref}>
           <p>
-            <button type="submit">Reprendre la relecture</button>
+            <Button type="submit">Reprendre la relecture</Button>
           </p>
         </form>
       )}
@@ -276,7 +288,7 @@ function Results({ audit }: Readonly<{ audit: AuditOverview }>) {
               <>
                 {page.decidedLabel}
                 <br />
-                <a href={page.reviewHref}>Relire la page</a>
+                <ButtonLink href={page.reviewHref}>Relire la page</ButtonLink>
               </>
             ) : (
               '—'

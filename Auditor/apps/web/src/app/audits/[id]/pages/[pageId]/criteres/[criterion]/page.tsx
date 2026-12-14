@@ -6,7 +6,7 @@ import {
   type CriterionScreen,
   type ReviewFormFields,
 } from '../../../../../../../server/services/index.ts';
-import { Breadcrumb, DataTable, PageTitle } from '../../../../../../../ui/index.ts';
+import { Breadcrumb, ButtonLink, DataTable, PageTitle } from '../../../../../../../ui/index.ts';
 import { DataStateNotice } from '../../../../../../_components/DataStateNotice.tsx';
 import { ErrorSummary } from '../../../../../_components/fields.tsx';
 import { CriterionImages } from '../../../../../_components/CriterionImages.tsx';
@@ -197,15 +197,15 @@ function CriterionNavigation({ screen }: Readonly<{ screen: CriterionScreen }>) 
       <ul>
         {screen.previousHref !== null && (
           <li>
-            <a href={screen.previousHref}>Critère précédent</a>
+            <ButtonLink href={screen.previousHref}>Critère précédent</ButtonLink>
           </li>
         )}
         <li>
-          <a href={screen.page.href}>Retour à la grille de la page</a>
+          <ButtonLink href={screen.page.href}>Retour à la grille de la page</ButtonLink>
         </li>
         {screen.nextHref !== null && (
           <li>
-            <a href={screen.nextHref}>Critère suivant</a>
+            <ButtonLink href={screen.nextHref}>Critère suivant</ButtonLink>
           </li>
         )}
       </ul>

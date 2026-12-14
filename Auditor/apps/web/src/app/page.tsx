@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getDataState } from '../server/context.ts';
 import { listAudits } from '../server/services/index.ts';
-import { DataTable, EmptyState, PageTitle } from '../ui/index.ts';
+import { ButtonLink, DataTable, EmptyState, PageTitle } from '../ui/index.ts';
 import { DataStateNotice, NEW_AUDIT_HREF } from './_components/DataStateNotice.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +37,9 @@ function AuditList({ audits }: Readonly<{ audits: ReturnType<typeof listAudits> 
   return (
     <>
       <p>
-        <a href={NEW_AUDIT_HREF}>Nouvel audit</a>
+        <ButtonLink href={NEW_AUDIT_HREF} variant="primary">
+          Nouvel audit
+        </ButtonLink>
       </p>
       <DataTable
         caption="Audits enregistrés"

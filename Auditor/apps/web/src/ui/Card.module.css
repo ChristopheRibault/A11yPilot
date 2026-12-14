@@ -1,0 +1,18 @@
+@layer components {
+  .card {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+
+    & > * + * {
+      margin-block-start: var(--space-3);
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .card {
+      padding: var(--space-3);
+    }
+  }
+}

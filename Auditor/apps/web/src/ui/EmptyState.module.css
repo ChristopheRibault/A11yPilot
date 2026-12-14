@@ -10,7 +10,7 @@
 
     & pre {
       padding: var(--space-3);
-      background: var(--color-notice-bg);
+      background: var(--color-surface);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }

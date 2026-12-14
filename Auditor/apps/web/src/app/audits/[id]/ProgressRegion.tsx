@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+// Import direct : l'index du design system tire aussi des modules serveur (pied de page, statuts).
+import { ButtonLink } from '../../../ui/Button.tsx';
 
 /** Avancement affiché ; reçu de la route `avancement`. */
 export interface ProgressView {
@@ -48,9 +50,9 @@ export function ProgressRegion({
       <p>{progress.label}</p>
       {progress.finished && (
         <p>
-          <a href={`/audits/${auditId}`}>
+          <ButtonLink href={`/audits/${auditId}`} variant="primary">
             {progress.status === 'review' ? 'Afficher les résultats' : 'Afficher l’audit'}
-          </a>
+          </ButtonLink>
         </p>
       )}
     </div>

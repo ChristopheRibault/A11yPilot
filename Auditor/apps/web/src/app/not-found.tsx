@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PageTitle } from '../ui/index.ts';
+import { ButtonLink, PageTitle } from '../ui/index.ts';
 
 export const metadata: Metadata = { title: { absolute: 'Page introuvable – A11Y Auditor' } };
 
@@ -10,7 +10,7 @@ export default function NotFound() {
       <PageTitle>Page introuvable</PageTitle>
       <p>Cette adresse ne correspond à aucun écran de l’application.</p>
       <p>
-        <a href="/">Liste des audits</a>
+        <ButtonLink href="/">Liste des audits</ButtonLink>
       </p>
     </>
   );

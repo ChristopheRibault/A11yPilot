@@ -1,12 +1,33 @@
 @layer components {
   .notice {
     padding: var(--space-3);
-    border-inline-start: 4px solid var(--color-link);
-    background: var(--color-notice-bg);
-    color: var(--color-notice-text);
+    border-inline-start: 4px solid var(--notice-text);
+    border-radius: var(--radius);
+    background: var(--notice-bg);
+    color: var(--color-text);
 
     & > * + * {
       margin-block-start: var(--space-2);
+    }
+
+    &[data-variant='info'] {
+      --notice-bg: var(--color-info-bg);
+      --notice-text: var(--color-info-text);
+    }
+
+    &[data-variant='success'] {
+      --notice-bg: var(--color-success-bg);
+      --notice-text: var(--color-success-text);
+    }
+
+    &[data-variant='warning'] {
+      --notice-bg: var(--color-warning-bg);
+      --notice-text: var(--color-warning-text);
+    }
+
+    &[data-variant='error'] {
+      --notice-bg: var(--color-danger-bg);
+      --notice-text: var(--color-danger-text);
     }
   }
 }

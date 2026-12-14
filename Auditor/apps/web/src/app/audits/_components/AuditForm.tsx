@@ -5,6 +5,7 @@ import {
   type AuditFormPage,
   type FieldError,
 } from '../../../server/services/index.ts';
+import { Button } from '../../../ui/index.ts';
 import { ADD_PAGE_INTENT } from '../_lib/form-posts.ts';
 import { ErrorSummary, FieldMessage, TextField, errorProps } from './fields.tsx';
 
@@ -78,9 +79,9 @@ export function AuditForm({
             <PageRow key={index} row={row} index={index} errors={errors} />
           ))}
           <p>
-            <button type="submit" name="intent" value={ADD_PAGE_INTENT} formNoValidate>
+            <Button type="submit" name="intent" value={ADD_PAGE_INTENT} formNoValidate>
               Ajouter une page
-            </button>
+            </Button>
           </p>
         </fieldset>
         {aiAvailable ? (
@@ -92,7 +93,9 @@ export function AuditForm({
           <p>L’IA n’est pas configurée : l’audit sera fait sans elle.</p>
         )}
         <p>
-          <button type="submit">{submitLabel}</button>
+          <Button type="submit" variant="primary">
+            {submitLabel}
+          </Button>
         </p>
       </form>
     </>

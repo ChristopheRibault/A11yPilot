@@ -8,21 +8,38 @@ const declarations = [...css.matchAll(/(--color-[a-z0-9-]+)\s*:\s*([^;]+);/g)].m
 );
 const colors = new Map(declarations);
 
-const STATUSES = ['non-conforme', 'a-verifier', 'aucun-probleme', 'non-applicable', 'non-evalue'];
+/** Tons (spec UI.0, §5.1) : étiquettes, encadrés, messages ; anciennes paires des statuts proposés. */
+const TONES = ['danger', 'warning', 'success', 'neutral', 'pending', 'info'];
+/** Fonds sur lesquels l'anneau de focus doit rester visible. */
+const FOCUS_BACKGROUNDS = ['--color-bg', '--color-header-bg', '--color-surface', '--color-accent'];
 
-/** Paires exigées (spec 5.1, §6.4) : [premier plan, fond, contraste minimal]. */
+/** Paires exigées (spec 5.1, §6.4 ; UI.0, §5.1) : [premier plan, fond, contraste minimal]. */
 const PAIRS: readonly (readonly [string, string, number])[] = [
   ['--color-text', '--color-bg', 4.5],
   ['--color-text-muted', '--color-bg', 4.5],
   ['--color-link', '--color-bg', 4.5],
   ['--color-header-text', '--color-header-bg', 4.5],
-  ['--color-notice-text', '--color-notice-bg', 4.5],
-  ['--color-link', '--color-notice-bg', 4.5],
-  ...STATUSES.map((s) => [`--color-status-${s}-text`, `--color-status-${s}-bg`, 4.5] as const),
-  ['--color-focus', '--color-bg', 3],
-  ['--color-focus', '--color-header-bg', 3],
-  ['--color-focus', '--color-notice-bg', 3],
+  ['--color-text', '--color-surface', 4.5],
+  ['--color-text-muted', '--color-surface', 4.5],
+  ['--color-link', '--color-surface', 4.5],
+  ['--color-accent-text', '--color-accent', 4.5],
+  ['--color-accent-text', '--color-accent-hover', 4.5],
+  ['--color-accent', '--color-bg', 3],
+  ['--color-accent-text', '--color-danger-strong', 4.5],
+  ['--color-accent-text', '--color-danger-strong-hover', 4.5],
+  ['--color-danger-strong', '--color-bg', 4.5],
+  ...TONES.flatMap((tone) => [
+    [`--color-${tone}-text`, `--color-${tone}-bg`, 4.5] as const,
+    // Étiquette en contour : texte et bordure du ton sur fond blanc.
+    [`--color-${tone}-text`, '--color-bg', 4.5] as const,
+    ['--color-focus', `--color-${tone}-bg`, 3] as const,
+  ]),
+  ['--color-link', '--color-info-bg', 4.5],
+  ...FOCUS_BACKGROUNDS.map((bg) => ['--color-focus', bg, 3] as const),
   ['--color-border', '--color-bg', 3],
+  ['--color-border', '--color-surface', 3],
+  // Séparations décoratives (cartes, lignes de tableau) : visibles sans exigence de contraste.
+  ['--color-border-subtle', '--color-bg', 1.3],
 ];
 
 /** Luminance relative (WCAG 2). */
@@ -39,7 +56,7 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('jetons de couleur (spec 5.1, §6.4)', () => {
+describe('jetons de couleur (spec 5.1, §6.4 ; UI.0, §5.1)', () => {
   it('le calcul de contraste suit WCAG (témoins)', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#767676', '#ffffff')).toBeGreaterThan(4.5);
@@ -63,6 +80,15 @@ describe('jetons de couleur (spec 5.1, §6.4)', () => {
   it('chaque couleur déclarée appartient à une paire vérifiée', () => {
     const paired = new Set(PAIRS.flatMap(([fg, bg]) => [fg, bg]));
     expect([...colors.keys()].filter((name) => !paired.has(name))).toEqual([]);
+  });
+
+  it('accent = bleu de l’en-tête (gardé)', () => {
+    expect(colors.get('--color-accent')).toBe('#1b2a4a');
+    expect(colors.get('--color-header-bg')).toBe('#1b2a4a');
+  });
+
+  it('plus de jetons par statut proposé : les tons les remplacent', () => {
+    expect([...colors.keys()].filter((name) => name.startsWith('--color-status-'))).toEqual([]);
   });
 
   it('couches dans l’ordre reset, tokens, base, components', () => {
