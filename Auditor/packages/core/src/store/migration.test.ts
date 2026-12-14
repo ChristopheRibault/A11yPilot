@@ -11,9 +11,13 @@ import {
   StoreOpenError,
   openSqliteAuditRepository,
   type AuditRepository,
+  type AuditRun,
+  type AuditStatus,
   type DecisionRecord,
+  type FinalVerdict,
   type StoredAuditSummary,
 } from './index.ts';
+import type { AuditPlan } from '../sample/index.ts';
 
 /**
  * Base enregistrée par l'outil en version 1 du schéma (étape 4.3) : audit « Essai » avec deux
@@ -34,7 +38,7 @@ const info = reportInfoFixture(referential);
 interface ExpectedV1 {
   summaries: Omit<StoredAuditSummary, 'auditor'>[];
   reports: Record<string, unknown>;
-  decisions: DecisionRecord[];
+  decisions: Omit<DecisionRecord, 'origin'>[];
 }
 
 /** Copie de la base version 1 dans un dossier temporaire (la fixture n'est jamais modifiée). */
@@ -64,11 +68,11 @@ describe('migration de la base : version 1 → 2 (spec 5.2, §4.1)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 });
   });
 
-  it('ouverture : version 2, table audit_run, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (3 depuis la 5.3), table audit_run, clés étrangères cohérentes', async () => {
     const file = await v1Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
     expect(
       db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'audit_run'")
@@ -91,7 +95,10 @@ describe('migration de la base : version 1 → 2 (spec 5.2, §4.1)', () => {
         expected.reports[id],
       );
     }
-    expect(repository.listDecisions(AUDIT_ID)).toEqual(expected.decisions);
+    // Origine ajoutée en version 3 (spec 5.3, §4.3) : les décisions d'avant sont manuelles.
+    expect(repository.listDecisions(AUDIT_ID)).toEqual(
+      expected.decisions.map((decision) => ({ ...decision, origin: 'manual' })),
+    );
   });
 
   it('plan reconstruit depuis les pages ; IA permise si elle a été utilisée ; état à relire', async () => {
@@ -148,5 +155,153 @@ describe('migration de la base : version 1 → 2 (spec 5.2, §4.1)', () => {
     expect(db.prepare("SELECT sql FROM sqlite_master WHERE name = 'audit'").get()?.['sql']).toMatch(
       /CHECK \(status IN \('review', 'done'\)\)/,
     );
+  });
+});
+
+/**
+ * Base enregistrée par l'outil en version 2 du schéma (étape 5.2, avant tout changement de la 5.3) :
+ * audit de la CLI avec deux décisions (Camille), audit de l'application lancé puis terminé, audit
+ * interrompu, brouillon ; et ce que la version 2 en rendait.
+ */
+const V2_DB = fileURLToPath(new URL('./__fixtures__/audits-v2.db', import.meta.url));
+const V2_EXPECTED = fileURLToPath(
+  new URL('./__fixtures__/audits-v2.expected.json', import.meta.url),
+);
+const V2_CLI_ID = AUDIT_ID;
+const V2_APP_ID = '2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091';
+
+interface ExpectedV2 {
+  summaries: StoredAuditSummary[];
+  reports: Record<string, unknown>;
+  audits: Record<
+    string,
+    {
+      name: string | null;
+      auditor: string | null;
+      status: AuditStatus;
+      useAi: boolean;
+      plan: AuditPlan;
+      finalStatuses: Record<string, FinalVerdict>[];
+    }
+  >;
+  runs: Record<string, AuditRun | null>;
+  decisions: Omit<DecisionRecord, 'origin'>[];
+}
+
+async function v2Copy(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'a11y-migration-v2-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'audits.db');
+  await copyFile(V2_DB, file);
+  return file;
+}
+
+const readExpectedV2 = async () => JSON.parse(await readFile(V2_EXPECTED, 'utf8')) as ExpectedV2;
+
+describe('migration de la base : version 2 → 3 (spec 5.3, §4.4)', () => {
+  it('la fixture est bien une base version 2', async () => {
+    const db = raw(await v2Copy());
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+  });
+
+  it('ouverture : version 3, table non_conformity, colonnes ajoutées, clés étrangères cohérentes', async () => {
+    const file = await v2Copy();
+    openSqliteAuditRepository(file).close();
+    const db = raw(file);
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    const columns = (table: string) =>
+      db
+        .prepare(`SELECT name FROM pragma_table_info('${table}')`)
+        .all()
+        .map((row) => row['name']);
+    expect(columns('non_conformity')).toEqual(
+      expect.arrayContaining([
+        'verdict_rowid',
+        'position',
+        'description',
+        'recommendation',
+        'impact',
+        'quick_win',
+        'source',
+      ]),
+    );
+    expect(columns('criterion_verdict')).toEqual(
+      expect.arrayContaining(['comment', 'revision', 'updated_at']),
+    );
+    expect(columns('decision')).toContain('origin');
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+  });
+
+  it('données identiques : résumés, rapports JSON, audits, lancements, journal (origine manuelle)', async () => {
+    const expected = await readExpectedV2();
+    const repository = open(await v2Copy());
+    expect(repository.listAudits()).toEqual(expected.summaries);
+    for (const [id, report] of Object.entries(expected.reports)) {
+      const audit = repository.getAudit(id);
+      if (audit === null) throw new Error(`audit ${id} absent`);
+      expect(JSON.parse(JSON.stringify(buildSampleJsonReport(audit, info)))).toEqual(report);
+    }
+    for (const [id, summary] of Object.entries(expected.audits)) {
+      const audit = repository.getAudit(id);
+      expect(audit).toMatchObject({
+        name: summary.name,
+        auditor: summary.auditor,
+        status: summary.status,
+        useAi: summary.useAi,
+        plan: summary.plan,
+      });
+      expect(audit?.pages.map((page) => page.finalStatuses)).toEqual(summary.finalStatuses);
+      expect(repository.getRun(id)).toEqual(expected.runs[id]);
+    }
+    expect(repository.listDecisions(V2_CLI_ID)).toEqual(
+      expected.decisions.map((decision) => ({ ...decision, origin: 'manual' })),
+    );
+  });
+
+  it('saisie après migration : critère décidé avant, révision 0, sans commentaire ni non-conformité', async () => {
+    const repository = open(await v2Copy());
+    expect(repository.getCriterionReview(V2_CLI_ID, 'page-1', '1.1')).toMatchObject({
+      finalStatus: 'NC',
+      comment: null,
+      nonConformities: [],
+      revision: 0,
+      updatedAt: null,
+    });
+    const saved = repository.saveReview({
+      auditId: V2_APP_ID,
+      pageId: 'page-1',
+      criterion: '1.1',
+      revision: 0,
+      status: 'NC',
+      origin: 'proposal',
+      comment: null,
+      nonConformities: [
+        {
+          description: 'Logo sans alternative.',
+          recommendation: null,
+          impact: 'bloquant',
+          quickWin: true,
+          source: 'axe/image-alt',
+        },
+      ],
+    });
+    expect(saved.decision).toMatchObject({ author: 'Sami', origin: 'proposal' });
+    expect(repository.getPageReview(V2_APP_ID, 'page-1')?.decidedCount).toBe(1);
+  });
+
+  it('échec au milieu de la migration : base intacte, toujours en version 2', async () => {
+    const file = await v2Copy();
+    // Objet qui gêne la migration : la table des non-conformités existe déjà, avec un autre schéma.
+    const blocker = new DatabaseSync(file);
+    blocker.exec('CREATE TABLE non_conformity (x INTEGER)');
+    blocker.close();
+    expect(() => openSqliteAuditRepository(file)).toThrow(StoreOpenError);
+    const db = raw(file);
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+    expect(db.prepare("SELECT name FROM pragma_table_info('decision')").all()).not.toContainEqual({
+      name: 'origin',
+    });
+    expect(db.prepare('SELECT count(*) AS n FROM audit').get()).toEqual({ n: 4 });
   });
 });

@@ -1,7 +1,7 @@
-import type { PageAggregation } from '../aggregate/index.ts';
+import type { CriterionVerdict, PageAggregation } from '../aggregate/index.ts';
 import type { ArtifactStore } from '../artifacts/index.ts';
 import type { CollectError, PageSnapshot } from '../collect/index.ts';
-import type { CriterionId, DetectorRun } from '../model/index.ts';
+import type { CriterionId, DetectorRun, ProposedStatus } from '../model/index.ts';
 import type { ReportAi, ReportInfo } from '../report/index.ts';
 import type { AuditPlan, PlannedPage, SampleAggregation, SampleAudit } from '../sample/index.ts';
 
@@ -112,6 +112,12 @@ export interface DecisionInput {
   author?: string;
 }
 
+/**
+ * Origine d'une décision (spec 5.3, §4.3) : `manual` statut choisi par l'auditeur ; `proposal` statut
+ * repris de la proposition de l'outil et enregistré tel quel.
+ */
+export type DecisionOrigin = 'manual' | 'proposal';
+
 export interface DecisionRecord {
   auditId: string;
   pageId: string;
@@ -122,6 +128,113 @@ export interface DecisionRecord {
   to: FinalStatus | null;
   reason: string | null;
   author: string | null;
+  origin: DecisionOrigin;
+}
+
+// --- Saisie de l'auditeur (spec 5.3) ---
+
+/** Impact d'une non-conformité pour l'utilisateur (spec 5.3, §4.2). */
+export type UserImpact = 'mineur' | 'majeur' | 'bloquant';
+
+export const USER_IMPACTS: readonly UserImpact[] = ['mineur', 'majeur', 'bloquant'];
+
+/** Limites de la saisie (spec 5.3, §4). */
+export const REVIEW_LIMITS = {
+  comment: 5000,
+  description: 2000,
+  recommendation: 2000,
+  nonConformities: 50,
+} as const;
+
+/** Une non-conformité relevée par l'auditeur sur une page et un critère. */
+export interface NonConformity {
+  description: string;
+  /** Correction à apporter. */
+  recommendation: string | null;
+  impact: UserImpact | null;
+  /** Facile à corriger. */
+  quickWin: boolean;
+  /** `detector/ruleId` quand elle vient de la reprise d'un constat. */
+  source: string | null;
+}
+
+/** Constats d'un critère comptés par niveau. */
+export interface FindingCounts {
+  certain: number;
+  review: number;
+  ai: number;
+}
+
+/** Une ligne de la grille d'une page (spec 5.3, §5.1). */
+export interface PageReviewRow {
+  criterion: CriterionId;
+  proposedStatus: ProposedStatus;
+  finalStatus: FinalStatus | null;
+  findings: FindingCounts;
+  nonConformityCount: number;
+  hasComment: boolean;
+}
+
+/** Page auditée vue par la grille. */
+export interface ReviewedPage {
+  id: string;
+  planned: PlannedPage;
+  finalUrl: string;
+  title: string | null;
+}
+
+/** Grille d'une page : 106 critères dans l'ordre du référentiel. */
+export interface PageReview {
+  auditId: string;
+  auditName: string | null;
+  /** Date ISO 8601 de création (titre par défaut d'un audit sans nom). */
+  auditCreatedAt: string;
+  auditStatus: AuditStatus;
+  page: ReviewedPage;
+  criteria: PageReviewRow[];
+  decidedCount: number;
+}
+
+/** Tout ce qu'il faut pour l'écran d'un critère (spec 5.3, §5.1). */
+export interface CriterionReview {
+  auditId: string;
+  auditName: string | null;
+  auditCreatedAt: string;
+  auditStatus: AuditStatus;
+  page: ReviewedPage;
+  /** Verdict du moteur, constats et preuves compris. */
+  verdict: CriterionVerdict;
+  finalStatus: FinalStatus | null;
+  comment: string | null;
+  nonConformities: NonConformity[];
+  /** Augmente à chaque enregistrement ; 0 avant le premier. */
+  revision: number;
+  updatedAt: string | null;
+  /** Journal du critère, dans l'ordre d'écriture. */
+  decisions: DecisionRecord[];
+}
+
+/** Enregistrement de la saisie d'un critère (spec 5.3, §5.2). */
+export interface ReviewInput {
+  auditId: string;
+  pageId: string;
+  criterion: CriterionId;
+  /** Révision lue avant la saisie. */
+  revision: number;
+  /** `null` : non testé. */
+  status: FinalStatus | null;
+  origin: DecisionOrigin;
+  /** Motif du changement de statut (journal). */
+  reason?: string;
+  comment: string | null;
+  /** Liste complète : remplace les non-conformités enregistrées. */
+  nonConformities: NonConformity[];
+}
+
+export interface ReviewSaved {
+  revision: number;
+  /** Décision écrite ; `null` si le statut n'a pas changé. */
+  decision: DecisionRecord | null;
 }
 
 /** Brouillon créé dans l'application (spec 5.2, §4.2). */
@@ -197,6 +310,19 @@ export interface AuditRepository {
   getRun(auditId: string): AuditRun | null;
   /** Lancements sans battement depuis `RUN_STALE_AFTER_MS` → `interrupted` ; rend les audits concernés. */
   expireStaleRuns(): string[];
+  /** Grille d'une page (spec 5.3, §5.1) ; audit inconnu : `null` ; page sans verdict : `UnknownVerdictError`. */
+  getPageReview(auditId: string, pageId: string): PageReview | null;
+  /** Écran d'un critère ; audit inconnu : `null` ; verdict absent : `UnknownVerdictError`. */
+  getCriterionReview(
+    auditId: string,
+    pageId: string,
+    criterion: CriterionId,
+  ): CriterionReview | null;
+  /**
+   * Saisie d'un critère dans une transaction (spec 5.3, §5.2) : audit hors `review` →
+   * `AuditStateError` ; révision dépassée → `ReviewConflictError` ; limites → `ReviewLimitError`.
+   */
+  saveReview(input: ReviewInput): ReviewSaved;
   close(): void;
 }
 
@@ -287,5 +413,24 @@ export class NoopDecisionError extends Error {
   constructor(status: FinalStatus | null) {
     super(`Décision sans effet : le statut final est déjà ${status ?? 'non décidé'}.`);
     this.name = 'NoopDecisionError';
+  }
+}
+
+/** Saisie faite sur une révision dépassée : le critère a été enregistré entre-temps (spec 5.3, §5.2). */
+export class ReviewConflictError extends Error {
+  readonly currentRevision: number;
+
+  constructor(currentRevision: number) {
+    super(`Ce critère a été modifié entre-temps (révision ${currentRevision}).`);
+    this.name = 'ReviewConflictError';
+    this.currentRevision = currentRevision;
+  }
+}
+
+/** Saisie au-delà des limites (spec 5.3, §4) : le service les vérifie avant, le dépôt les garantit. */
+export class ReviewLimitError extends Error {
+  constructor(message: string) {
+    super(`Saisie refusée : ${message}`);
+    this.name = 'ReviewLimitError';
   }
 }

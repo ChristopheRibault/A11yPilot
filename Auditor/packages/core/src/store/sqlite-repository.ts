@@ -30,16 +30,28 @@ import {
   UnknownAuditError,
   StoreCorruptError,
   UnknownVerdictError,
+  REVIEW_LIMITS,
+  ReviewConflictError,
+  ReviewLimitError,
+  USER_IMPACTS,
   type AuditRepository,
   type AuditRun,
   type AuditStatus,
   type CompleteRunInput,
+  type CriterionReview,
   type DecisionInput,
+  type DecisionOrigin,
   type DecisionRecord,
   type DraftInput,
   type DraftUpdate,
   type FinalStatus,
   type FinalVerdict,
+  type NonConformity,
+  type PageReview,
+  type ReviewedPage,
+  type ReviewInput,
+  type ReviewSaved,
+  type UserImpact,
   type RunOutcome,
   type RunProgress,
   type SavedAuditInput,
@@ -536,6 +548,7 @@ function readDecision(row: Row): DecisionRecord {
     to: optionalText(row, 'to_status') as FinalStatus | null,
     reason: optionalText(row, 'reason'),
     author: optionalText(row, 'author'),
+    origin: text(row, 'origin') as DecisionOrigin,
   };
 }
 
@@ -599,7 +612,7 @@ function recordDecision(db: DatabaseSync, input: DecisionInput, at: string): Dec
       at,
       verdictId,
     );
-    return { auditId, pageId, criterion, at, from, to, reason, author };
+    return { auditId, pageId, criterion, at, from, to, reason, author, origin: 'manual' };
   });
 }
 
@@ -611,7 +624,8 @@ function listDecisions(
 ): DecisionRecord[] {
   return db
     .prepare(
-      `SELECT p.audit_id, p.page_id, v.criterion, d.at, d.from_status, d.to_status, d.reason, d.author
+      `SELECT p.audit_id, p.page_id, v.criterion, d.at, d.from_status, d.to_status, d.reason, d.author,
+         d.origin
        FROM decision d JOIN criterion_verdict v ON d.verdict_rowid = v.id JOIN page p ON v.page_rowid = p.id
        WHERE p.audit_id = $audit
          AND ($page IS NULL OR p.page_id = $page)
@@ -777,6 +791,205 @@ function expireStaleRuns(db: DatabaseSync, now: Date): string[] {
   });
 }
 
+// --- Saisie de l'auditeur (spec 5.3, §5) ---
+
+/** Page auditée d'un audit ; inconnue, non auditable (ou audit sans pages) : `UnknownVerdictError`. */
+function auditedPageRow(db: DatabaseSync, auditId: string, pageId: string, criterion: string): Row {
+  const row = db
+    .prepare('SELECT * FROM page WHERE audit_id = ? AND page_id = ? AND error IS NULL')
+    .get(auditId, pageId);
+  if (row === undefined) throw new UnknownVerdictError(auditId, pageId, criterion);
+  return row;
+}
+
+function reviewedPage(row: Row): ReviewedPage {
+  return {
+    id: text(row, 'page_id'),
+    planned: readPlanned(row),
+    finalUrl: text(row, 'final_url'),
+    title: optionalText(row, 'title'),
+  };
+}
+
+/** Nombre de constats d'un niveau pour le critère du verdict (exécutions de sa page). */
+const findingCountSql = (level: string) => `
+  (SELECT count(*) FROM finding f JOIN detector_run r ON f.run_rowid = r.id
+   WHERE r.page_rowid = v.page_rowid AND f.criterion = v.criterion AND f.level = '${level}')`;
+
+function getPageReview(db: DatabaseSync, auditId: string, pageId: string): PageReview | null {
+  const audit = db.prepare('SELECT name, status, created_at FROM audit WHERE id = ?').get(auditId);
+  if (audit === undefined) return null;
+  const page = auditedPageRow(db, auditId, pageId, '*');
+  const criteria = db
+    .prepare(
+      `SELECT v.criterion, v.proposed_status, v.final_status, v.comment,
+         ${findingCountSql('certain')} AS certain, ${findingCountSql('review')} AS review,
+         ${findingCountSql('ai')} AS ai,
+         (SELECT count(*) FROM non_conformity n WHERE n.verdict_rowid = v.id) AS nc_count
+       FROM criterion_verdict v WHERE v.page_rowid = ? ORDER BY v.position`,
+    )
+    .all(integer(page, 'id'))
+    .map((row) => ({
+      criterion: text(row, 'criterion'),
+      proposedStatus: text(row, 'proposed_status') as ProposedStatus,
+      finalStatus: optionalText(row, 'final_status') as FinalStatus | null,
+      findings: {
+        certain: integer(row, 'certain'),
+        review: integer(row, 'review'),
+        ai: integer(row, 'ai'),
+      },
+      nonConformityCount: integer(row, 'nc_count'),
+      hasComment: optionalText(row, 'comment') !== null,
+    }));
+  return {
+    auditId,
+    auditName: optionalText(audit, 'name'),
+    auditCreatedAt: text(audit, 'created_at'),
+    auditStatus: text(audit, 'status') as AuditStatus,
+    page: reviewedPage(page),
+    criteria,
+    decidedCount: criteria.filter((row) => row.finalStatus !== null).length,
+  };
+}
+
+function readNonConformities(db: DatabaseSync, verdictRowid: number): NonConformity[] {
+  return db
+    .prepare('SELECT * FROM non_conformity WHERE verdict_rowid = ? ORDER BY position')
+    .all(verdictRowid)
+    .map((row) => ({
+      description: text(row, 'description'),
+      recommendation: optionalText(row, 'recommendation'),
+      impact: optionalText(row, 'impact') as UserImpact | null,
+      quickWin: integer(row, 'quick_win') === 1,
+      source: optionalText(row, 'source'),
+    }));
+}
+
+function getCriterionReview(
+  db: DatabaseSync,
+  auditId: string,
+  pageId: string,
+  criterion: string,
+): CriterionReview | null {
+  const audit = db.prepare('SELECT name, status, created_at FROM audit WHERE id = ?').get(auditId);
+  if (audit === undefined) return null;
+  const page = auditedPageRow(db, auditId, pageId, criterion);
+  const pageRowid = integer(page, 'id');
+  const row = db
+    .prepare('SELECT * FROM criterion_verdict WHERE page_rowid = ? AND criterion = ?')
+    .get(pageRowid, criterion);
+  if (row === undefined) throw new UnknownVerdictError(auditId, pageId, criterion);
+  const [verdict] = readAggregation([row], readRuns(db, pageRowid), []).verdicts;
+  if (verdict === undefined) throw new StoreCorruptError(`verdict ${criterion} illisible.`);
+  return {
+    auditId,
+    auditName: optionalText(audit, 'name'),
+    auditCreatedAt: text(audit, 'created_at'),
+    auditStatus: text(audit, 'status') as AuditStatus,
+    page: reviewedPage(page),
+    verdict,
+    finalStatus: optionalText(row, 'final_status') as FinalStatus | null,
+    comment: optionalText(row, 'comment'),
+    nonConformities: readNonConformities(db, integer(row, 'id')),
+    revision: integer(row, 'revision'),
+    updatedAt: optionalText(row, 'updated_at'),
+    decisions: listDecisions(db, auditId, pageId, criterion),
+  };
+}
+
+/** Limites de la saisie (spec 5.3, §4) : le formulaire les contrôle, la base les garantit. */
+function checkReviewLimits(input: ReviewInput): void {
+  const { comment, nonConformities } = input;
+  if (comment !== null && comment.length > REVIEW_LIMITS.comment) {
+    throw new ReviewLimitError(`commentaire de plus de ${REVIEW_LIMITS.comment} caractères.`);
+  }
+  if (nonConformities.length > REVIEW_LIMITS.nonConformities) {
+    throw new ReviewLimitError(`plus de ${REVIEW_LIMITS.nonConformities} non-conformités.`);
+  }
+  for (const [index, nc] of nonConformities.entries()) {
+    const which = `non-conformité ${index + 1}`;
+    if (nc.description.trim() === '') throw new ReviewLimitError(`${which} sans description.`);
+    if (nc.description.length > REVIEW_LIMITS.description) {
+      throw new ReviewLimitError(`${which} : description trop longue.`);
+    }
+    if ((nc.recommendation?.length ?? 0) > REVIEW_LIMITS.recommendation) {
+      throw new ReviewLimitError(`${which} : recommandation trop longue.`);
+    }
+    if (nc.impact !== null && !USER_IMPACTS.includes(nc.impact)) {
+      throw new ReviewLimitError(`${which} : impact inconnu.`);
+    }
+  }
+}
+
+function saveReview(db: DatabaseSync, input: ReviewInput, at: string): ReviewSaved {
+  const { auditId, pageId, criterion } = input;
+  return transaction(db, () => {
+    const status = statusOf(db, auditId);
+    if (status !== 'review') throw new AuditStateError(auditId, status, 'saisir');
+    const verdict = db
+      .prepare(
+        `SELECT v.id, v.final_status, v.revision FROM criterion_verdict v
+         JOIN page p ON v.page_rowid = p.id
+         WHERE p.audit_id = ? AND p.page_id = ? AND v.criterion = ?`,
+      )
+      .get(auditId, pageId, criterion);
+    if (verdict === undefined) throw new UnknownVerdictError(auditId, pageId, criterion);
+    checkReviewLimits(input);
+    const revision = integer(verdict, 'revision');
+    if (revision !== input.revision) throw new ReviewConflictError(revision);
+    const verdictId = integer(verdict, 'id');
+    const from = optionalText(verdict, 'final_status') as FinalStatus | null;
+    let decision: DecisionRecord | null = null;
+    if (from !== input.status) {
+      const auditor = db.prepare('SELECT auditor FROM audit WHERE id = ?').get(auditId);
+      const reason =
+        input.reason === undefined ? null : truncateExcerpt(input.reason, MAX_REASON_LENGTH);
+      const author = auditor === undefined ? null : optionalText(auditor, 'auditor');
+      db.prepare(
+        `INSERT INTO decision (verdict_rowid, at, from_status, to_status, reason, author, origin)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(verdictId, at, from, input.status, reason, author, input.origin);
+      db.prepare('UPDATE criterion_verdict SET final_status = ?, final_at = ? WHERE id = ?').run(
+        input.status,
+        at,
+        verdictId,
+      );
+      decision = {
+        auditId,
+        pageId,
+        criterion,
+        at,
+        from,
+        to: input.status,
+        reason,
+        author,
+        origin: input.origin,
+      };
+    }
+    db.prepare(
+      'UPDATE criterion_verdict SET comment = ?, revision = ?, updated_at = ? WHERE id = ?',
+    ).run(input.comment, revision + 1, at, verdictId);
+    db.prepare('DELETE FROM non_conformity WHERE verdict_rowid = ?').run(verdictId);
+    const insert = db.prepare(
+      `INSERT INTO non_conformity
+         (verdict_rowid, position, description, recommendation, impact, quick_win, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const [position, nc] of input.nonConformities.entries()) {
+      insert.run(
+        verdictId,
+        position,
+        nc.description,
+        nc.recommendation,
+        nc.impact,
+        nc.quickWin ? 1 : 0,
+        nc.source,
+      );
+    }
+    return { revision: revision + 1, decision };
+  });
+}
+
 /** Ouvre (ou crée) la base d'audits ; `':memory:'` pour les tests. */
 export function openSqliteAuditRepository(
   file: string,
@@ -854,6 +1067,10 @@ export function openSqliteAuditRepository(
     failRun: (auditId, failure) => failRun(db, auditId, failure, now().toISOString()),
     getRun: (auditId) => getRun(db, auditId),
     expireStaleRuns: () => expireStaleRuns(db, now()),
+    getPageReview: (auditId, pageId) => getPageReview(db, auditId, pageId),
+    getCriterionReview: (auditId, pageId, criterion) =>
+      getCriterionReview(db, auditId, pageId, criterion),
+    saveReview: (input) => saveReview(db, input, now().toISOString()),
     close: () => db.close(),
   };
 }

@@ -221,6 +221,7 @@ function Results({ audit }: Readonly<{ audit: AuditOverview }>) {
           { key: 'type', header: 'Type' },
           { key: 'url', header: 'Adresse' },
           { key: 'result', header: 'Propositions' },
+          { key: 'decided', header: 'Critères décidés' },
         ]}
         rows={audit.pages.map((page) => ({
           key: page.id,
@@ -233,6 +234,15 @@ function Results({ audit }: Readonly<{ audit: AuditOverview }>) {
               <PageProposals counts={page.proposals} />
             ) : (
               `Non auditable : ${page.failure}`
+            ),
+            page.auditable ? (
+              <>
+                {page.decidedLabel}
+                <br />
+                <a href={page.reviewHref}>Relire la page</a>
+              </>
+            ) : (
+              '—'
             ),
           ],
         }))}

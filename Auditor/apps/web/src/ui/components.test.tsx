@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Breadcrumb,
   DataTable,
+  DefaultSubmit,
   EmptyState,
   MAIN_ID,
   Notice,
@@ -99,5 +100,14 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     );
     expect(html).toMatch(element('h2', 'Aucun audit enregistré'));
     expect(html).toContain('<p>Lancez un audit.</p>');
+  });
+
+  it('DefaultSubmit : bouton d’envoi, hors de la tabulation et des technologies d’assistance', () => {
+    const html = renderToStaticMarkup(<DefaultSubmit name="intent" value="enregistrer" />);
+    expect(html).toMatch(/^<button type="submit"/);
+    expect(html).toContain('name="intent"');
+    expect(html).toContain('value="enregistrer"');
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('aria-hidden="true"');
   });
 });

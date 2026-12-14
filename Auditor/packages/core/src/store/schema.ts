@@ -170,6 +170,29 @@ const MIGRATIONS: readonly string[] = [
     UNIQUE (audit_id, number)
   ) STRICT;
   `,
+  // Version 3 (spec 5.3, §4) : saisie de l'auditeur. Ajouts seulement : commentaire et révision du
+  // verdict, origine des décisions (celles d'avant sont manuelles), non-conformités.
+  `
+  ALTER TABLE criterion_verdict ADD COLUMN comment TEXT;
+  ALTER TABLE criterion_verdict ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE criterion_verdict ADD COLUMN updated_at TEXT;
+
+  ALTER TABLE decision ADD COLUMN origin TEXT NOT NULL DEFAULT 'manual'
+    CHECK (origin IN ('manual', 'proposal'));
+
+  CREATE TABLE non_conformity (
+    id INTEGER PRIMARY KEY,
+    verdict_rowid INTEGER NOT NULL REFERENCES criterion_verdict (id),
+    position INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    recommendation TEXT,
+    impact TEXT CHECK (impact IN ('mineur', 'majeur', 'bloquant')),
+    quick_win INTEGER NOT NULL CHECK (quick_win IN (0, 1)),
+    source TEXT
+  ) STRICT;
+
+  CREATE INDEX non_conformity_verdict ON non_conformity (verdict_rowid);
+  `,
 ];
 
 /** Version du schéma de la base (`PRAGMA user_version`). */

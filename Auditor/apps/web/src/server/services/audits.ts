@@ -12,6 +12,7 @@ import {
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
 import { aiLabel, auditTitle, formatDateTime, pagesLabel, progressLabel } from './format.ts';
+import { reviewPaths } from './review-paths.ts';
 
 /** Audit inconnu de la base. */
 export class AuditNotFoundError extends Error {
@@ -60,7 +61,14 @@ interface OverviewPageBase {
 }
 
 export type OverviewPage =
-  | (OverviewPageBase & { auditable: true; proposals: StatusCount[] })
+  | (OverviewPageBase & {
+      auditable: true;
+      proposals: StatusCount[];
+      /** « 2 critères décidés sur 106 » (spec 5.3, §6.1). */
+      decidedLabel: string;
+      /** Grille de saisie de la page. */
+      reviewHref: string;
+    })
   | (OverviewPageBase & { auditable: false; failure: string });
 
 /** Page prévue (brouillon, audit en cours ou interrompu) : pas encore de résultat. */
@@ -206,7 +214,7 @@ function runView(ctx: ServiceContext, audit: StoredAudit): RunView | null {
   return { startedLabel: formatDateTime(run.startedAt, ctx.timeZone), message: run.message };
 }
 
-function overviewPage(page: StoredPage): OverviewPage {
+function overviewPage(auditId: string, page: StoredPage): OverviewPage {
   const { planned, audit } = page;
   const base: OverviewPageBase = {
     id: page.id,
@@ -220,6 +228,11 @@ function overviewPage(page: StoredPage): OverviewPage {
         ...base,
         auditable: true,
         proposals: countByStatus(audit.aggregation.verdicts.map((v) => v.proposedStatus)),
+        decidedLabel: progressLabel(
+          Object.keys(page.finalStatuses).length,
+          audit.aggregation.verdicts.length,
+        ),
+        reviewHref: reviewPaths.grid(auditId, page.id),
       }
     : { ...base, auditable: false, failure: audit.error.message };
 }
@@ -258,6 +271,6 @@ export function getAuditOverview(ctx: ServiceContext, auditId: string): AuditOve
     warnings: audit.warnings,
     progress: progress(decided, total),
     proposals: countByStatus(audit.aggregation.verdicts.map((v) => v.proposedStatus)),
-    pages: audit.pages.map(overviewPage),
+    pages: audit.pages.map((page) => overviewPage(audit.id, page)),
   };
 }

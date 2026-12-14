@@ -30,8 +30,12 @@ const referential = loadRgaaReferential('4.1.2');
 /** Contexte où seule l'application testée (et le serveur des fixtures) est joignable. */
 export async function appContext(
   base: string,
+  options: { javaScript?: boolean } = {},
 ): Promise<{ context: BrowserContext; blocked: string[] }> {
-  const { context, blockedRequests } = await newGuardedContext({ allowedOrigins: [base] });
+  const { context, blockedRequests } = await newGuardedContext({
+    allowedOrigins: [base],
+    javaScriptEnabled: options.javaScript ?? true,
+  });
   onTestFinished(async () => {
     await context.close();
     expect(blockedRequests, 'requêtes hors de 127.0.0.1').toEqual([]);
@@ -42,8 +46,9 @@ export async function appContext(
 export async function open(
   base: string,
   path: string,
+  options: { javaScript?: boolean } = {},
 ): Promise<{ page: Page; status: number | null }> {
-  const { context } = await appContext(base);
+  const { context } = await appContext(base, options);
   const page = await context.newPage();
   const response = await page.goto(new URL(path, base).href, { waitUntil: 'load' });
   return { page, status: response?.status() ?? null };

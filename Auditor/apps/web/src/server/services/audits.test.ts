@@ -209,6 +209,8 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
         group: null,
         auditable: true,
         proposals: tally(statusesOf('page-1')),
+        decidedLabel: '0 critère décidé sur 106',
+        reviewHref: `/audits/${AUDIT_ID}/pages/page-1`,
       },
       {
         id: 'page-2',
@@ -227,8 +229,22 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
         group: 'blog',
         auditable: true,
         proposals: tally(statusesOf('page-3')),
+        decidedLabel: '0 critère décidé sur 106',
+        reviewHref: `/audits/${AUDIT_ID}/pages/page-3`,
       },
     ]);
+  });
+
+  it('critères décidés par page (spec 5.3, §6.1)', async () => {
+    const { ctx, repository, save } = setup();
+    await save();
+    repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-1', criterion: '1.1', to: 'C' });
+    repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-1', criterion: '1.2', to: 'NA' });
+    repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-3', criterion: '1.1', to: 'NC' });
+    const pages = getAuditOverview(ctx, AUDIT_ID).pages;
+    expect(pages[0]).toMatchObject({ decidedLabel: '2 critères décidés sur 106' });
+    expect(pages[2]).toMatchObject({ decidedLabel: '1 critère décidé sur 106' });
+    expect(pages[1]).not.toHaveProperty('reviewHref');
   });
 
   it('le libellé l’emporte sur le titre du document', async () => {

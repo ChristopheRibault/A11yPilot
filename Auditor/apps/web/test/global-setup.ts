@@ -15,7 +15,7 @@ import {
 import coreSetup from '@a11y-auditor/core/testing/global-setup';
 import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
 import type { TestProject } from 'vitest/node';
-import { AUDIT_ID, CORRUPT_ID, OTHER_ID, type WebServers } from './web-fixtures.ts';
+import { AUDIT_ID, CORRUPT_ID, OTHER_ID, REVIEW_ID, type WebServers } from './web-fixtures.ts';
 
 declare module 'vitest' {
   interface ProvidedContext {
@@ -78,6 +78,24 @@ async function prepareDatabase(dataDir: string): Promise<void> {
     repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-3', criterion: '8.1', to: 'NC' });
     current = new Date('2026-12-11T09:30:00.000Z');
     await save(OTHER_ID);
+  } finally {
+    repository.close();
+  }
+}
+
+/** Base de la grille de saisie (spec 5.3) : un audit « à relire », auditrice Camille, rien de décidé. */
+async function prepareReviewDatabase(dataDir: string): Promise<void> {
+  const referential = loadRgaaReferential('4.1.2');
+  const repository = openSqliteAuditRepository(join(dataDir, 'audits.db'));
+  try {
+    await repository.saveAudit({
+      id: REVIEW_ID,
+      name: 'Médiathèque des Tilleuls',
+      auditor: 'Camille',
+      audit: sampleAuditFixture(referential),
+      info: reportInfoFixture(referential),
+      artifacts: createDirectoryArtifactStore(join(dataDir, 'artifacts', REVIEW_ID)),
+    });
   } finally {
     repository.close();
   }
@@ -152,11 +170,14 @@ export default async function setup(project: TestProject): Promise<() => Promise
     const empty = join(root, 'vide');
     const creationDir = join(root, 'creation');
     const corruptDir = join(root, 'corrompu');
+    const reviewDir = join(root, 'saisie');
     await mkdir(filled);
     await mkdir(empty);
     await mkdir(corruptDir);
+    await mkdir(reviewDir);
     await prepareDatabase(filled);
     await prepareCorruptDatabase(corruptDir);
+    await prepareReviewDatabase(reviewDir);
     // Le dossier de l'instance « création » n'existe pas : l'application le crée avec la base.
     const apps = await Promise.all([
       startApp(filled),
@@ -164,15 +185,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
       startApp(undefined),
       startApp(creationDir),
       startApp(corruptDir),
+      startApp(reviewDir),
     ]);
     children.push(...apps.map((app) => app.child));
-    const [full, noDatabase, notConfigured, creation, corrupt] = apps.map((app) => app.url) as [
-      string,
-      string,
-      string,
-      string,
-      string,
-    ];
+    const [full, noDatabase, notConfigured, creation, corrupt, review] = apps.map(
+      (app) => app.url,
+    ) as [string, string, string, string, string, string];
     project.provide('web', {
       full,
       noDatabase,
@@ -181,6 +199,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
       creation,
       creationDataDir: creationDir,
       corrupt,
+      review,
     });
   } catch (error) {
     await teardown();

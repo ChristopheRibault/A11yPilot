@@ -11,6 +11,8 @@ export interface OpenFixtureOptions {
 export interface GuardedContextOptions extends OpenFixtureOptions {
   /** Autres origines locales permises en plus du serveur des fixtures (application testée, spec 5.1). */
   allowedOrigins?: readonly string[];
+  /** `false` : navigateur sans JavaScript (formulaires de l'application sans script, spec 5.3). */
+  javaScriptEnabled?: boolean;
 }
 
 export interface OpenedFixture {
@@ -66,6 +68,7 @@ export async function newGuardedContext(
   const context = await browser.newContext({
     viewport: options.viewport ?? DEFAULT_VIEWPORT,
     locale: 'fr-FR',
+    javaScriptEnabled: options.javaScriptEnabled ?? true,
   });
   const blockedRequests: string[] = [];
   await context.route('**/*', async (route) => {

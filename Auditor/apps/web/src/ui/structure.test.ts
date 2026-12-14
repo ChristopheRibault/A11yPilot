@@ -13,7 +13,7 @@ describe('le style vit dans ui/ (spec 5.1, §6.4)', () => {
   it('un module CSS par composant', () => {
     const ui = files('./');
     const components = ui.filter((file) => /^[A-Z]\w+\.tsx$/.test(file));
-    expect(components.length).toBe(9);
+    expect(components.length).toBe(10);
     const missing = components.filter(
       (file) => !ui.includes(file.replace(/\.tsx$/, '.module.css')),
     );

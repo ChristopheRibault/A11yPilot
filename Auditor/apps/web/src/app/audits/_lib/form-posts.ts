@@ -8,10 +8,17 @@ import {
   deleteAudit,
   launchAudit,
   parseAuditForm,
+  prefillReview,
   readAuditForm,
+  readReviewForm,
+  readReviewIntent,
+  reviewPaths,
+  ReviewNotFoundError,
+  saveCriterionReview,
   updateAudit,
   type AuditFormFields,
   type FieldError,
+  type ReviewFormFields,
 } from '../../../server/services/index.ts';
 
 // Envois des formulaires (spec 5.2, §7) : formulaires HTML ordinaires (`method="post"` et adresse
@@ -24,6 +31,19 @@ export interface AuditFormState {
   errors: FieldError[];
   addPage: boolean;
 }
+
+/** Saisie d'un critère gardée entre deux envois (spec 5.3, §6.3). */
+export interface ReviewFormState {
+  fields: ReviewFormFields;
+  errors: FieldError[];
+  /** « Ajouter une non-conformité » : une ligne vierge de plus. */
+  addNonConformity: boolean;
+  /** Révision dépassée : la version enregistrée est montrée à côté. */
+  conflict: boolean;
+}
+
+/** Paramètre de l'adresse après un enregistrement : critère enregistré. */
+export const SAVED_PARAM = 'enregistre';
 
 /** Refus d'une action, affiché sur la vue d'ensemble. */
 export interface ActionNotice {
@@ -116,6 +136,50 @@ export const postCancel = (auditId: string): Outcome =>
     cancelAudit(ctx, auditId);
     return `/audits/${auditId}`;
   });
+
+/**
+ * Envoi de la saisie d'un critère (spec 5.3, §6.3) : boutons de reprise et « Ajouter » réaffichent le
+ * formulaire prérempli ; « Enregistrer » enregistre, puis revient au critère (ou au suivant).
+ */
+export function postReview(
+  auditId: string,
+  pageId: string,
+  criterion: string,
+  formData: FormData,
+): Outcome {
+  const self = reviewPaths.criterion(auditId, pageId, criterion);
+  const redisplay = (state: ReviewFormState) => `${self}?saisie=${putFlash(state)}`;
+  const fields = readReviewForm(formData);
+  const intent = readReviewIntent(formData);
+  if (intent.kind === 'add-non-conformity') {
+    return redisplay({ fields, errors: [], addNonConformity: true, conflict: false });
+  }
+  const state = getDataState();
+  if (state.kind !== 'ready') return '/';
+  try {
+    if (intent.kind !== 'save') {
+      const prefilled = prefillReview(state.context, auditId, pageId, criterion, fields, intent);
+      return redisplay({ fields: prefilled, errors: [], addNonConformity: false, conflict: false });
+    }
+    const result = saveCriterionReview(state.context, auditId, pageId, criterion, fields);
+    if (!result.ok) {
+      const revision =
+        result.conflict === null ? fields.revision : String(result.conflict.revision);
+      return redisplay({
+        fields: { ...fields, revision },
+        errors: result.errors,
+        addNonConformity: false,
+        conflict: result.conflict !== null,
+      });
+    }
+    const target = intent.next && result.nextHref !== null ? result.nextHref : self;
+    return `${target}?${SAVED_PARAM}=${encodeURIComponent(criterion)}`;
+  } catch (error) {
+    // Audit, page ou critère inconnu : l'écran du critère répond 404.
+    if (error instanceof AuditNotFoundError || error instanceof ReviewNotFoundError) return self;
+    throw error;
+  }
+}
 
 /**
  * Envoi venu d'une page de l'application ? Next ne vérifie l'origine que pour les Server Actions :
