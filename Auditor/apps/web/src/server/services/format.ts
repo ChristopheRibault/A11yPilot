@@ -31,12 +31,16 @@ export function progressLabel(decided: number, total: number): string {
   return `${decided} critère${s} décidé${s} sur ${total}`;
 }
 
-/** « 3 pages (2 auditées, 1 non auditable) », « 2 pages », « 1 page ». */
+/** « 0 / 212 critères » : avancement court de la liste des audits (spec UI.1, §5.1). */
+export function shortProgressLabel(decided: number, total: number): string {
+  return `${decided} / ${total} critère${total > 1 ? 's' : ''}`;
+}
+
+/** « 3 pages, 1 non auditable », « 2 pages », « 1 page » (spec UI.1, §5.1). */
 export function pagesLabel(count: number, failed: number): string {
   const pages = `${count} page${count > 1 ? 's' : ''}`;
   if (failed === 0) return pages;
-  const audited = count - failed;
-  return `${pages} (${audited} auditée${audited > 1 ? 's' : ''}, ${failed} non auditable${failed > 1 ? 's' : ''})`;
+  return `${pages}, ${failed} non auditable${failed > 1 ? 's' : ''}`;
 }
 
 /** Montant en dollars : quatre décimales au plus, virgule décimale. */

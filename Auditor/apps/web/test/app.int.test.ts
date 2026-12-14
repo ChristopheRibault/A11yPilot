@@ -36,25 +36,33 @@ describe('liste des audits : / (spec 5.1, §6.1)', () => {
     expect(await page.title()).toBe('Audits – A11Y Auditor');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Audits');
     const rows = await rowsOf(page, 'Audits enregistrés');
+    // Spec UI.1, §5.3 : quatre colonnes (Audit avec date et pages dessous, État, Avancement, Taux).
     expect(rows).toEqual([
       [
-        'Audit du 11 décembre 2026',
-        '11 décembre 2026 à 10:30',
-        '3 pages (2 auditées, 1 non auditable)',
-        '0 critère décidé sur 212',
+        'Audit du 11 décembre 2026 11 décembre 2026 à 10:30 · 3 pages, 1 non auditable',
         'À relire',
+        '0 / 212 critères',
         // Étape 5.5 : colonne « Taux », remplie pour un audit terminé seulement.
         '—',
       ],
       [
-        'Essai',
-        '10 décembre 2026 à 13:00',
-        '3 pages (2 auditées, 1 non auditable)',
-        '2 critères décidés sur 212',
+        'Essai 10 décembre 2026 à 13:00 · 3 pages, 1 non auditable',
         'À relire',
+        '2 / 212 critères',
         '—',
       ],
     ]);
+  });
+
+  it('en-tête : bouton « Nouvel audit » sur la ligne du titre, phrase de résumé (spec UI.1, §5.3)', async () => {
+    const { page } = await open(web.full, '/');
+    const main = page.getByRole('main');
+    const title = await main.getByRole('heading', { level: 1 }).boundingBox();
+    const button = await main.getByRole('link', { name: 'Nouvel audit' }).boundingBox();
+    if (title === null || button === null) throw new Error('titre ou bouton invisible');
+    expect(button.x).toBeGreaterThan(title.x + title.width);
+    expect(button.y).toBeLessThan(title.y + title.height);
+    expect(await main.getByText(/^2 audits\s:\s2 à relire\.$/).count()).toBe(1);
   });
 
   it('nom de l’audit : lien vers sa vue d’ensemble', async () => {
@@ -158,6 +166,11 @@ describe('états des données (spec 5.1, §5)', () => {
     const main = page.getByRole('main');
     expect(await main.getByRole('heading', { name: 'Aucun audit enregistré' }).count()).toBe(1);
     expect(await main.textContent()).toMatch(/pnpm a11y-audit .*--data/);
+    // Spec UI.1, §5.3 : bouton principal « Créer un audit ».
+    const create = main.getByRole('link', { name: 'Créer un audit' });
+    expect(await create.getAttribute('href')).toBe('/audits/nouveau');
+    expect(await create.getAttribute('data-variant')).toBe('primary');
+    expect(await main.getByRole('link', { name: 'Nouvel audit' }).count()).toBe(0);
   });
 
   it('sans A11Y_DATA_DIR : « Dossier de données non configuré »', async () => {

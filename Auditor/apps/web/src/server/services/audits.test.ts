@@ -4,6 +4,7 @@ import {
   openSqliteAuditRepository,
   PROPOSED_STATUSES,
   type AuditRepository,
+  type AuditStatus,
   type PageAggregation,
   type ProposedStatus,
   type SampleAudit,
@@ -14,6 +15,7 @@ import { testContext } from '../testing.ts';
 import {
   AuditNotFoundError,
   PAGE_TYPE_LABELS,
+  auditListSummary,
   getAuditOverview,
   listAudits,
   type StatusCount,
@@ -84,11 +86,15 @@ describe('listAudits (spec 5.1, §6.1)', () => {
         title: 'Essai',
         href: `/audits/${AUDIT_ID}`,
         dateLabel: '10 décembre 2026 à 13:00',
-        pagesLabel: '3 pages (2 auditées, 1 non auditable)',
-        progress: { decided: 0, total: 212, label: '0 critère décidé sur 212' },
+        // Spec UI.1, §5.1 : état, auditeur, niveau ; libellés courts des pages et de l'avancement.
+        status: 'review',
+        auditor: null,
+        pagesLabel: '3 pages, 1 non auditable',
+        progress: { decided: 0, total: 212, label: '0 / 212 critères' },
         statusLabel: 'À relire',
         // Étape 5.5 : taux d'un audit terminé seulement.
         rateLabel: '—',
+        levelLabel: null,
       },
     ]);
   });
@@ -106,7 +112,7 @@ describe('listAudits (spec 5.1, §6.1)', () => {
     });
   });
 
-  it('avancement : singulier puis pluriel, après des décisions', async () => {
+  it('avancement : libellé court, après des décisions (spec UI.1, §5.1)', async () => {
     const { ctx, repository, save } = setup();
     await save();
     const decide = (criterion: '1.1' | '1.2') =>
@@ -115,10 +121,10 @@ describe('listAudits (spec 5.1, §6.1)', () => {
     expect(listAudits(ctx)[0]?.progress).toEqual({
       decided: 1,
       total: 212,
-      label: '1 critère décidé sur 212',
+      label: '1 / 212 critères',
     });
     decide('1.2');
-    expect(listAudits(ctx)[0]?.progress.label).toBe('2 critères décidés sur 212');
+    expect(listAudits(ctx)[0]?.progress.label).toBe('2 / 212 critères');
   });
 
   it('pages : toutes auditées, une seule page', async () => {
@@ -146,7 +152,35 @@ describe('listAudits (spec 5.1, §6.1)', () => {
     audit.pages.push(copy);
     audit.plan.pages.push(copy.planned);
     await save({ audit });
-    expect(listAudits(ctx)[0]?.pagesLabel).toBe('4 pages (2 auditées, 2 non auditables)');
+    expect(listAudits(ctx)[0]?.pagesLabel).toBe('4 pages, 2 non auditables');
+  });
+});
+
+describe('auditListSummary (spec UI.1, §5.1)', () => {
+  const NBSP = '\u00a0';
+  const items = (...statuses: AuditStatus[]) => statuses.map((status) => ({ status }));
+
+  it('liste vide : pas de phrase', () => {
+    expect(auditListSummary([])).toBeNull();
+  });
+
+  it('un audit : singulier', () => {
+    expect(auditListSummary(items('review'))).toBe(`1 audit${NBSP}: 1 à relire.`);
+  });
+
+  it('états dans l’ordre en cours, interrompu, à relire, terminé, brouillon ; absents omis', () => {
+    expect(auditListSummary(items('draft', 'done', 'review', 'draft', 'review'))).toBe(
+      `5 audits${NBSP}: 2 à relire, 1 terminé, 2 brouillons.`,
+    );
+    expect(auditListSummary(items('draft', 'interrupted', 'running'))).toBe(
+      `3 audits${NBSP}: 1 en cours, 1 interrompu, 1 brouillon.`,
+    );
+  });
+
+  it('accords au pluriel', () => {
+    expect(
+      auditListSummary(items('running', 'running', 'interrupted', 'interrupted', 'done', 'done')),
+    ).toBe(`6 audits${NBSP}: 2 en cours, 2 interrompus, 2 terminés.`);
   });
 });
 

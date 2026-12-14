@@ -335,6 +335,9 @@ describe('liste et vue d’ensemble selon l’état (spec 5.2, §6.2)', () => {
     const id = created();
     expect(listAudits(ctx)[0]).toMatchObject({
       id,
+      // Spec UI.1, §5.1 : état et auditeur.
+      status: 'draft',
+      auditor: 'Camille',
       statusLabel: 'Brouillon',
       pagesLabel: '2 pages prévues',
       progress: { decided: 0, total: 0, label: '—' },
@@ -350,7 +353,7 @@ describe('liste et vue d’ensemble selon l’état (spec 5.2, §6.2)', () => {
       pagesLabel: '1 page prévue',
     });
     advance(120_001);
-    expect(listAudits(ctx)[0]?.statusLabel).toBe('Interrompu');
+    expect(listAudits(ctx)[0]).toMatchObject({ status: 'interrupted', statusLabel: 'Interrompu' });
   });
 
   it('brouillon : pages prévues, auditeur, actions lancer, modifier, supprimer', () => {

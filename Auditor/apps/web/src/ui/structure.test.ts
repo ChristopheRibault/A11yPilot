@@ -56,7 +56,8 @@ describe('le style vit dans ui/ (spec 5.1, §6.4)', () => {
   it('un module CSS par composant', () => {
     const ui = files('./');
     const components = ui.filter((file) => /^[A-Z]\w+\.tsx$/.test(file));
-    expect(components.length).toBe(13);
+    // Spec UI.1 : PageHeader, ProgressBar, SecondaryLine (16 au lieu de 13).
+    expect(components.length).toBe(16);
     // StatusTag n'a pas de style propre : il compose Tag (spec UI.0, §5.3).
     const missing = components.filter(
       (file) => file !== 'StatusTag.tsx' && !ui.includes(file.replace(/\.tsx$/, '.module.css')),

@@ -146,3 +146,58 @@ describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', 
     expect(overflow).toBeLessThanOrEqual(1);
   });
 });
+
+describe('liste des audits (spec UI.1, §5.3)', () => {
+  /** Cellule `column` (0 = Audit) de la ligne dont le nom commence par `name`. */
+  const cellOf = (page: Page, name: string, column: number) =>
+    page
+      .getByRole('table', { name: 'Audits enregistrés' })
+      .locator('tbody tr')
+      .filter({ has: page.getByRole('link', { name, exact: true }) })
+      .locator('th, td')
+      .nth(column);
+
+  it('état : étiquette pleine, ton selon l’état', async () => {
+    const { page } = await open(web.review, '/');
+    const tag = (name: string) => cellOf(page, name, 1).locator('[data-tone]');
+    expect(await tag('Maison des associations').getAttribute('data-tone')).toBe('success');
+    expect(await tag('Maison des associations').getAttribute('data-fill')).toBe('solid');
+    expect(await tag('Médiathèque des Tilleuls').getAttribute('data-tone')).toBe('pending');
+  });
+
+  it('avancement : barre décorative à côté du texte', async () => {
+    const { page } = await open(web.review, '/');
+    const cell = cellOf(page, 'Médiathèque des Tilleuls', 2);
+    expect(await cell.locator('[aria-hidden="true"]').count()).toBe(1);
+    expect(await cell.textContent()).toMatch(/^\d+ \/ \d+ critères$/);
+  });
+
+  it('320 px : lignes empilées, aucun mot coupé sur deux lignes', async () => {
+    const { page } = await open(web.review, '/');
+    await page.setViewportSize({ width: 320, height: 640 });
+    const table = page.getByRole('table', { name: 'Audits enregistrés' });
+    expect(
+      await table
+        .locator('tbody td')
+        .first()
+        .evaluate((td) => getComputedStyle(td).display),
+    ).not.toBe('table-cell');
+    // Chaque mot du corps du tableau tient sur une seule ligne (un seul rectangle).
+    const cut = await table.locator('tbody').evaluate((tbody) => {
+      const words: string[] = [];
+      const walker = document.createTreeWalker(tbody, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent ?? '';
+        for (const match of text.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + match[0].length);
+          const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+          if (tops.size > 1) words.push(match[0]);
+        }
+      }
+      return words;
+    });
+    expect(cut).toEqual([]);
+  });
+});

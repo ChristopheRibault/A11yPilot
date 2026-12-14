@@ -226,11 +226,19 @@ describe('liste des audits : colonne « Taux » (spec 5.5, §5.3)', () => {
     expect(listAudits(ctx)[0]?.rateLabel).toBe('—');
   });
 
+  it('niveau sous le taux : audit terminé seulement (spec UI.1, §5.1)', async () => {
+    const { ctx, repository } = await setup();
+    recordStatuses(repository, AUDIT_ID, EXAMPLE);
+    expect(listAudits(ctx)[0]?.levelLabel).toBeNull();
+    finishAudit(ctx, AUDIT_ID);
+    expect(listAudits(ctx)[0]?.levelLabel).toBe('Conformité partielle');
+  });
+
   it('audit terminé entièrement non applicable : « Sans objet »', async () => {
     const { ctx, repository } = await setup();
     const na = Object.fromEntries(referential.criteria.map((c) => [c.id, 'NA' as const]));
     recordStatuses(repository, AUDIT_ID, { 'page-1': na, 'page-3': na });
     finishAudit(ctx, AUDIT_ID);
-    expect(listAudits(ctx)[0]?.rateLabel).toBe('Sans objet');
+    expect(listAudits(ctx)[0]).toMatchObject({ rateLabel: 'Sans objet', levelLabel: null });
   });
 });

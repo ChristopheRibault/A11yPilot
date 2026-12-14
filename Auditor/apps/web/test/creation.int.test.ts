@@ -47,8 +47,8 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
   it('accès depuis l’écran « Aucun audit enregistré » ; base pas encore créée', async () => {
     const { page } = await open(base, '/');
     expect(existsSync(join(web.creationDataDir, 'audits.db'))).toBe(false);
-    // Lien de la zone principale (l'en-tête a le même depuis UI.0).
-    await page.getByRole('main').getByRole('link', { name: 'Nouvel audit' }).click();
+    // Spec UI.1, §5.3 : bouton « Créer un audit » de l'état vide.
+    await page.getByRole('main').getByRole('link', { name: 'Créer un audit' }).click();
     await page.waitForURL('**/audits/nouveau');
     expect(await page.title()).toBe('Nouvel audit – A11Y Auditor');
   });
@@ -178,13 +178,14 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
       1,
     );
     const rows = await rowsOf(page, 'Audits enregistrés');
-    const draft = rows.find((row) => row[0] === 'Fixtures du site');
+    // Spec UI.1, §5.3 : quatre colonnes ; date, auditeur et pages sous le nom de l'audit.
+    const draft = rows.find((row) => row[0]?.startsWith('Fixtures du site ') === true);
     expect(draft).toEqual([
-      'Fixtures du site',
-      expect.stringMatching(/^\d+ \S+ \d{4} à \d{2}:\d{2}$/),
-      '2 pages prévues',
-      '—',
+      expect.stringMatching(
+        /^Fixtures du site \d+ \S+ \d{4} à \d{2}:\d{2} · Camille · 2 pages prévues$/,
+      ),
       'Brouillon',
+      '—',
       // Étape 5.5 : colonne « Taux ».
       '—',
     ]);

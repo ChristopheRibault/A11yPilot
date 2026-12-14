@@ -11,7 +11,10 @@ import {
   EmptyState,
   MAIN_ID,
   Notice,
+  PageHeader,
   PageTitle,
+  ProgressBar,
+  SecondaryLine,
   SiteFooter,
   SiteHeader,
   SkipLink,
@@ -194,6 +197,112 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     );
     expect(html).toMatch(element('h2', 'Aucun audit enregistré'));
     expect(html).toContain('<p>Lancez un audit.</p>');
+  });
+
+  it('DataTable : lignes empilées sur écran étroit, sur demande seulement (spec UI.1, §5.3)', () => {
+    const table = (stack?: boolean) =>
+      renderToStaticMarkup(
+        <DataTable
+          caption="Audits"
+          columns={[
+            { key: 'a', header: 'Audit' },
+            { key: 'b', header: 'État' },
+          ]}
+          rows={[{ key: '1', header: 'Essai', cells: ['À relire'] }]}
+          {...(stack === undefined ? {} : { stackOnNarrow: stack })}
+        />,
+      );
+    expect(table()).not.toContain('data-stack');
+    expect(table()).not.toContain('data-label');
+    const stacked = table(true);
+    expect(stacked).toContain('data-stack=""');
+    // Nom de la colonne repris par la feuille de style devant chaque cellule.
+    expect(stacked).toMatch(element('td', 'À relire', 'data-label="État"'));
+    // Aucun rôle explicite : ARIA in HTML les interdit sur les lignes et cellules d'un tableau.
+    expect(stacked).not.toContain('role=');
+  });
+
+  it('EmptyState : ton neutre par défaut, avertissement, erreur (spec UI.1, §5.2)', () => {
+    const neutral = renderToStaticMarkup(<EmptyState title="Vide">x</EmptyState>);
+    expect(neutral).toContain('data-tone="neutral"');
+    expect(
+      renderToStaticMarkup(
+        <EmptyState title="Vide" tone="warning">
+          x
+        </EmptyState>,
+      ),
+    ).toContain('data-tone="warning"');
+    expect(
+      renderToStaticMarkup(
+        <EmptyState title="Vide" tone="error">
+          x
+        </EmptyState>,
+      ),
+    ).toContain('data-tone="error"');
+  });
+
+  it('EmptyState : action affichée après l’explication', () => {
+    const html = renderToStaticMarkup(
+      <EmptyState
+        title="Aucun audit enregistré"
+        action={
+          <ButtonLink href="/audits/nouveau" variant="primary">
+            Créer un audit
+          </ButtonLink>
+        }
+      >
+        <p>Explication.</p>
+      </EmptyState>,
+    );
+    expect(html.indexOf('Explication.')).toBeLessThan(html.indexOf('Créer un audit'));
+    expect(html).toMatch(element('a', 'Créer un audit', 'data-variant="primary"'));
+  });
+
+  it('PageHeader : titre de niveau 1, actions, puis contenu sous le titre', () => {
+    const html = renderToStaticMarkup(
+      <PageHeader
+        title="Audits"
+        actions={
+          <ButtonLink href="/audits/nouveau" variant="primary">
+            Nouvel audit
+          </ButtonLink>
+        }
+      >
+        <p>5 audits.</p>
+      </PageHeader>,
+    );
+    expect(html).toMatch(element('h1', 'Audits'));
+    expect(html.indexOf('Audits</h1>')).toBeLessThan(html.indexOf('Nouvel audit'));
+    expect(html.indexOf('Nouvel audit')).toBeLessThan(html.indexOf('5 audits.'));
+  });
+
+  it('PageHeader : sans actions ni contenu', () => {
+    const html = renderToStaticMarkup(<PageHeader title="Audits" />);
+    expect(html).toMatch(element('h1', 'Audits'));
+    expect(html).not.toContain('<p');
+  });
+
+  it('ProgressBar : décorative, largeur proportionnelle', () => {
+    const html = renderToStaticMarkup(<ProgressBar value={53} max={212} />);
+    expect(html).toMatch(/^<span[^>]*aria-hidden="true"/);
+    expect(html).toContain('width:25%');
+  });
+
+  it.each([
+    [0, 212, '0%'],
+    [300, 212, '100%'],
+    [-1, 212, '0%'],
+    [0, 0, '0%'],
+  ])('ProgressBar : %i sur %i → %s', (value, max, width) => {
+    expect(renderToStaticMarkup(<ProgressBar value={value} max={max} />)).toContain(
+      `width:${width}`,
+    );
+  });
+
+  it('SecondaryLine : texte secondaire rendu', () => {
+    expect(renderToStaticMarkup(<SecondaryLine>Camille</SecondaryLine>)).toMatch(
+      element('span', 'Camille'),
+    );
   });
 
   it('DefaultSubmit : bouton d’envoi, hors de la tabulation et des technologies d’assistance', () => {

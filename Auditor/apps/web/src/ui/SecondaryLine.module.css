@@ -1,0 +1,9 @@
+@layer components {
+  .line {
+    display: block;
+    margin-block-start: var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: normal;
+    color: var(--color-text-muted);
+  }
+}

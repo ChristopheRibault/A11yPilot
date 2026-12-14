@@ -97,8 +97,10 @@ describe('liste des audits : colonne « Taux » (spec 5.5, §5.3)', () => {
   it('taux d’un audit terminé, « — » pour les autres', async () => {
     const { page } = await open(base, '/');
     const rows = await rowsOf(page, 'Audits enregistrés');
-    const rateOf = (name: string) => rows.find((row) => row[0] === name)?.[5];
-    expect(rateOf('Maison des associations')).toBe('86,7 %');
+    // Spec UI.1, §5.3 : « Taux » est la quatrième colonne, le niveau s'affiche sous le taux.
+    const rateOf = (name: string) =>
+      rows.find((row) => row[0]?.startsWith(`${name} `) === true)?.[3];
+    expect(rateOf('Maison des associations')).toBe('86,7 % Conformité partielle');
     expect(rateOf('Médiathèque des Tilleuls')).toBe('—');
     // Terminé sans que tout soit décidé (base modifiée à la main) : pas de taux.
     expect(rateOf('Office de tourisme')).toBe('—');

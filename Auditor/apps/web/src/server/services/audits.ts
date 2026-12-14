@@ -11,8 +11,16 @@ import {
   type StoredPage,
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
-import { aiLabel, auditTitle, formatDateTime, pagesLabel, progressLabel } from './format.ts';
 import {
+  aiLabel,
+  auditTitle,
+  formatDateTime,
+  pagesLabel,
+  progressLabel,
+  shortProgressLabel,
+} from './format.ts';
+import {
+  CONFORMITY_LEVEL_LABELS,
   NOTHING_TO_FINISH,
   rateLabelOf,
   rateSummary,
@@ -33,7 +41,7 @@ export class AuditNotFoundError extends Error {
 export interface Progress {
   decided: number;
   total: number;
-  /** « 2 critères décidés sur 212 ». */
+  /** « 2 critères décidés sur 212 » ; dans la liste : « 2 / 212 critères » (spec UI.1, §5.1). */
   label: string;
 }
 
@@ -44,13 +52,18 @@ export interface AuditListItem {
   href: string;
   /** « 10 décembre 2026 à 13:00 ». */
   dateLabel: string;
-  /** « 3 pages (2 auditées, 1 non auditable) », « 2 pages » ; sans résultats : « 2 pages prévues ». */
+  status: AuditStatus;
+  /** Auditeur, s'il est connu. */
+  auditor: string | null;
+  /** « 3 pages, 1 non auditable », « 2 pages » ; sans résultats : « 2 pages prévues ». */
   pagesLabel: string;
   progress: Progress;
   /** « Brouillon », « En cours »… */
   statusLabel: string;
   /** Taux d'un audit terminé : « 86,7 % », « Sans objet » ; sinon « — » (spec 5.5, §5.3). */
   rateLabel: string;
+  /** Niveau d'un audit terminé et complet (« Conformité partielle »…) ; `null` sinon. */
+  levelLabel: string | null;
 }
 
 export interface StatusCount {
@@ -203,22 +216,59 @@ function listItem(ctx: ServiceContext, summary: StoredAuditSummary): AuditListIt
     title: auditTitle(summary.name, summary.createdAt, timeZone),
     href: `/audits/${summary.id}`,
     dateLabel: formatDateTime(summary.createdAt, timeZone),
+    status: summary.status,
+    auditor: summary.auditor,
     ...(hasResults(summary.status)
       ? {
           pagesLabel: pagesLabel(summary.pageCount, summary.failedPages),
-          progress: progress(summary.decidedCount, summary.verdictCount),
+          progress: {
+            decided: summary.decidedCount,
+            total: summary.verdictCount,
+            label: shortProgressLabel(summary.decidedCount, summary.verdictCount),
+          },
         }
       : { pagesLabel: plannedPagesLabel(summary.pageCount), progress: NO_PROGRESS }),
     statusLabel: AUDIT_STATUS_LABELS[summary.status],
-    rateLabel: listRateLabel(ctx, summary),
+    ...listRate(ctx, summary),
   };
 }
 
-/** Taux d'un audit terminé (spec 5.5, §5.3) ; « — » pour tout autre état. */
-function listRateLabel(ctx: ServiceContext, summary: StoredAuditSummary): string {
-  if (summary.status !== 'done') return '—';
+/** Taux et niveau d'un audit terminé (spec 5.5, §5.3 ; UI.1, §5.1) ; « — » pour tout autre état. */
+function listRate(
+  ctx: ServiceContext,
+  summary: StoredAuditSummary,
+): Pick<AuditListItem, 'rateLabel' | 'levelLabel'> {
+  const none = { rateLabel: '—', levelLabel: null };
+  if (summary.status !== 'done') return none;
   const report = ctx.repository.getAuditReport(summary.id);
-  return report === null ? '—' : rateLabelOf(reportRate(report, criterionIds(ctx)));
+  if (report === null) return none;
+  const rate = reportRate(report, criterionIds(ctx));
+  return {
+    rateLabel: rateLabelOf(rate),
+    levelLabel:
+      rate.kind === 'complete' && rate.level !== null ? CONFORMITY_LEVEL_LABELS[rate.level] : null,
+  };
+}
+
+/** Ordre des états dans la phrase de résumé, et leurs accords (spec UI.1, §5.1). */
+const SUMMARY_PARTS: readonly (readonly [AuditStatus, string, string])[] = [
+  ['running', 'en cours', 'en cours'],
+  ['interrupted', 'interrompu', 'interrompus'],
+  ['review', 'à relire', 'à relire'],
+  ['done', 'terminé', 'terminés'],
+  ['draft', 'brouillon', 'brouillons'],
+];
+
+/** « 5 audits : 2 à relire, 1 terminé, 2 brouillons. » ; `null` pour une liste vide. */
+export function auditListSummary(items: readonly Pick<AuditListItem, 'status'>[]): string | null {
+  if (items.length === 0) return null;
+  const parts = SUMMARY_PARTS.flatMap(([status, one, many]) => {
+    const count = items.filter((item) => item.status === status).length;
+    if (count === 0) return [];
+    return [`${count} ${count > 1 ? many : one}`];
+  });
+  const audits = `${items.length} audit${items.length > 1 ? 's' : ''}`;
+  return `${audits}\u00a0: ${parts.join(', ')}.`;
 }
 
 const criterionIds = (ctx: ServiceContext) => ctx.referential.criteria.map((c) => c.id);
