@@ -1,0 +1,56 @@
+@layer components {
+  .group {
+    position: relative;
+    padding: var(--space-3);
+    border: none;
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+
+  /* Légende en tête de la carte (et non dans une bordure). */
+  .legend {
+    float: inline-start;
+    inline-size: 100%;
+    margin-block-end: var(--space-2);
+    padding: 0;
+  }
+
+  /* Boutons de la carte, en haut à droite (la légende garde sa ligne). */
+  .actions {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  /* La légende prend la hauteur des boutons : les champs ne passent pas dessous. */
+  .group:has(> .actions) > .legend {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-height);
+    /* Place des trois boutons, sans dépasser la carte (`border-box`). */
+    box-sizing: border-box;
+    padding-inline-end: calc(3 * var(--control-height) + 3 * var(--space-1));
+  }
+
+  .fields {
+    clear: both;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+
+    & > * {
+      margin-block: 0;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .group[data-layout='row'] .fields {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-3);
+    }
+  }
+}

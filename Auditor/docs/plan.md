@@ -165,7 +165,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 
 - [x] **UI.0 Socle visuel commun** (spec : `docs/specs/ui-0-socle-visuel.md`) : à faire en premier, car toutes les pages en héritent. Mise en page et largeur de lecture, en-tête et pied de page, typographie et titres, boutons (principal, secondaire, action destructrice), champs de formulaire, tableaux, encadrés et messages, fil d'Ariane, étiquettes de statut.
 - [x] **UI.1 Liste des audits** (spec : `docs/specs/ui-1-liste-audits.md`) (`/`) : tableau des audits, accès à « Nouvel audit », état vide.
-- [ ] **UI.2 Nouvel audit et modification** (`/audits/nouveau`, `/audits/<id>/modifier`) : formulaire (nom, auditeur, IA, pages de l'échantillon), ajout de page, erreurs de saisie.
+- [x] **UI.2 Nouvel audit et modification** (spec : `docs/specs/ui-2-formulaire-audit.md`) (`/audits/nouveau`, `/audits/<id>/modifier`) : formulaire (nom, auditeur, IA, pages de l'échantillon), ajout de page, erreurs de saisie.
 - [ ] **UI.3 Suppression d'un brouillon** (`/audits/<id>/supprimer`) : écran de confirmation.
 - [ ] **UI.4 Vue d'ensemble d'un audit** (`/audits/<id>`) : informations, actions selon l'état, avancement en direct, section « Fin d'audit » et taux, propositions de l'outil, pages de l'échantillon, message d'action refusée.
 - [ ] **UI.5 Grille d'une page** (`/audits/<id>/pages/<page-n>`) : preuves de la page, filtres, 106 critères par thématique.

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getEditForm } from '../../../../server/services/index.ts';
-import { Breadcrumb, PageTitle } from '../../../../ui/index.ts';
+import { Breadcrumb, PageHeader } from '../../../../ui/index.ts';
 import { DataStateNotice } from '../../../_components/DataStateNotice.tsx';
 import { AuditForm } from '../../_components/AuditForm.tsx';
 import { formStateFrom, formTitle, type FormSearchParams } from '../../_components/form-state.ts';
@@ -29,15 +29,15 @@ export default async function EditAuditPage({ params, searchParams }: Readonly<P
   if (loaded.unavailable !== undefined) {
     return (
       <>
-        <PageTitle>Modifier</PageTitle>
+        <PageHeader title="Modifier" />
         <DataStateNotice state={loaded.unavailable} />
       </>
     );
   }
-  const { title, editable, fields: stored, ai } = loaded.value;
+  const { title, editable, stateNote, fields: stored, ai } = loaded.value;
   // Audit lancé : plus rien à modifier, retour à sa vue d'ensemble.
   if (!editable) redirect(`/audits/${id}`);
-  const { fields, errors, rows } = formStateFrom(await searchParams, () => stored);
+  const { fields, errors, rows, focusRow } = formStateFrom(await searchParams, () => stored);
   return (
     <>
       <Breadcrumb
@@ -47,14 +47,18 @@ export default async function EditAuditPage({ params, searchParams }: Readonly<P
           { label: 'Modifier' },
         ]}
       />
-      <PageTitle>Modifier « {title} »</PageTitle>
+      <PageHeader title={`Modifier « ${title} »`}>
+        {stateNote !== null && <p>{stateNote}</p>}
+      </PageHeader>
       <AuditForm
         fields={fields}
         rows={rows}
+        focusRow={focusRow}
         errors={errors}
         aiAvailable={ai}
         submitLabel="Enregistrer"
         action={postPaths.update(id)}
+        cancelHref={`/audits/${id}`}
       />
     </>
   );

@@ -35,6 +35,8 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
     ['--color-focus', `--color-${tone}-bg`, 3] as const,
   ]),
   ['--color-link', '--color-info-bg', 4.5],
+  // Spec UI.2 : liens du récapitulatif d'erreurs, sur le fond d'erreur.
+  ['--color-link', '--color-danger-bg', 4.5],
   ...FOCUS_BACKGROUNDS.map((bg) => ['--color-focus', bg, 3] as const),
   ['--color-border', '--color-bg', 3],
   ['--color-border', '--color-surface', 3],

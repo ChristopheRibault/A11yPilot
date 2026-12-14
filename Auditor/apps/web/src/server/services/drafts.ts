@@ -72,16 +72,23 @@ function currentSummary(ctx: ServiceContext, auditId: string): StoredAuditSummar
 export function getEditForm(
   ctx: ServiceContext,
   auditId: string,
-): { title: string; editable: boolean; fields: AuditFormFields } {
+): { title: string; editable: boolean; stateNote: string | null; fields: AuditFormFields } {
   ctx.repository.expireStaleRuns();
   const audit = ctx.repository.getAudit(auditId);
   if (audit === null) throw new AuditNotFoundError(auditId);
   return {
     title: auditTitle(audit.name, audit.createdAt, ctx.timeZone),
     editable: audit.status === 'draft' || audit.status === 'interrupted',
+    stateNote: EDIT_STATE_NOTES[audit.status] ?? null,
     fields: auditFormFrom(audit),
   };
 }
+
+/** Rappel de l'état sous le titre de « Modifier » (spec UI.2, §4). */
+const EDIT_STATE_NOTES: Partial<Record<AuditStatus, string>> = {
+  draft: 'Brouillon : l’audit n’est pas encore lancé.',
+  interrupted: 'Audit interrompu : il sera relancé depuis le début.',
+};
 
 /** Crée un brouillon (spec 5.2, §6.1). */
 export function createAudit(ctx: ServiceContext, fields: AuditFormFields): SaveResult {

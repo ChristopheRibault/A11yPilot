@@ -2,6 +2,8 @@ import { loadRgaaReferential, openSqliteAuditRepository, engine } from '@a11y-au
 import { describe, expect, it, onTestFinished } from 'vitest';
 import {
   INITIAL_PAGE_ROWS,
+  applyRowAction,
+  parseRowIntent,
   auditFormFrom,
   emptyAuditForm,
   formRows,
@@ -25,25 +27,26 @@ function fields(overrides: Partial<AuditFormFields> = {}): AuditFormFields {
 }
 
 describe('emptyAuditForm, formRows (spec 5.2, §6.1)', () => {
-  it('formulaire vierge : 5 lignes vides de type « autre »', () => {
-    expect(INITIAL_PAGE_ROWS).toBe(5);
+  // Spec UI.2, §4 : 3 lignes vides au départ (5 avant).
+  it('formulaire vierge : 3 lignes vides de type « autre »', () => {
+    expect(INITIAL_PAGE_ROWS).toBe(3);
     expect(emptyAuditForm()).toEqual({
       name: '',
       auditor: '',
       noAi: false,
-      pages: [blank(), blank(), blank(), blank(), blank()],
+      pages: [blank(), blank(), blank()],
     });
   });
 
-  it('saisies gardées à leur place, lignes complétées jusqu’à 5', () => {
+  it('saisies gardées à leur place, lignes complétées jusqu’à 3', () => {
     const rows = formRows(fields({ pages: [blank(), page('https://exemple.fr/b')] }));
-    expect(rows).toEqual([blank(), page('https://exemple.fr/b'), blank(), blank(), blank()]);
+    expect(rows).toEqual([blank(), page('https://exemple.fr/b'), blank()]);
   });
 
   it('« Ajouter une page » : une ligne de plus, 50 au plus', () => {
     const six = Array.from({ length: 6 }, (_, i) => page(`https://exemple.fr/${i}`));
     expect(formRows(fields({ pages: six }), { addPage: true })).toHaveLength(7);
-    expect(formRows(fields({ pages: [] }), { addPage: true })).toHaveLength(6);
+    expect(formRows(fields({ pages: [] }), { addPage: true })).toHaveLength(4);
     const fifty = Array.from({ length: 50 }, (_, i) => page(`https://exemple.fr/${i}`));
     expect(formRows(fields({ pages: fifty }), { addPage: true })).toHaveLength(50);
   });
@@ -233,7 +236,8 @@ describe('parseAuditForm : erreurs par champ', () => {
 });
 
 describe('auditFormFrom', () => {
-  it('formulaire prérempli depuis un brouillon (lignes complétées jusqu’à 5)', () => {
+  // Spec UI.2, §4 : lignes complétées jusqu'à 3 (5 avant).
+  it('formulaire prérempli depuis un brouillon (lignes complétées jusqu’à 3)', () => {
     const repository = openSqliteAuditRepository(':memory:');
     onTestFinished(() => repository.close());
     repository.createDraft({
@@ -258,9 +262,82 @@ describe('auditFormFrom', () => {
         page('https://exemple.fr/', 'Accueil', 'accueil'),
         page('https://exemple.fr/b'),
         blank(),
-        blank(),
-        blank(),
       ],
     });
+  });
+});
+
+describe('actions sur les lignes de pages (spec UI.2, §9.3)', () => {
+  const a = page('https://exemple.fr/a');
+  const b = page('https://exemple.fr/b');
+  const c = page('https://exemple.fr/c');
+
+  it.each([
+    ['retirer:1', { kind: 'remove', index: 1 }],
+    ['monter:0', { kind: 'up', index: 0 }],
+    ['descendre:12', { kind: 'down', index: 12 }],
+  ] as const)('intention %s', (value, expected) => {
+    expect(parseRowIntent(value)).toEqual(expected);
+  });
+
+  it.each([
+    null,
+    '',
+    'ajouter-page',
+    'retirer:',
+    'retirer:-1',
+    'retirer:1.5',
+    'monter:x',
+    'effacer:1',
+  ])('intention invalide %s : aucune action', (value) => {
+    expect(parseRowIntent(value)).toBeNull();
+  });
+
+  it('retirer : les lignes suivantes remontent ; focus sur la ligne qui prend la place', () => {
+    expect(applyRowAction(fields({ pages: [a, b, c] }), { kind: 'remove', index: 1 })).toEqual({
+      fields: fields({ pages: [a, c] }),
+      focusRow: 1,
+    });
+  });
+
+  it('retirer la dernière ligne : focus sur la précédente', () => {
+    expect(applyRowAction(fields({ pages: [a, b, c] }), { kind: 'remove', index: 2 })).toEqual({
+      fields: fields({ pages: [a, b] }),
+      focusRow: 1,
+    });
+  });
+
+  it('monter et descendre : lignes échangées ; focus sur la ligne déplacée', () => {
+    expect(applyRowAction(fields({ pages: [a, b, c] }), { kind: 'up', index: 2 })).toEqual({
+      fields: fields({ pages: [a, c, b] }),
+      focusRow: 1,
+    });
+    expect(applyRowAction(fields({ pages: [a, b, c] }), { kind: 'down', index: 0 })).toEqual({
+      fields: fields({ pages: [b, a, c] }),
+      focusRow: 1,
+    });
+  });
+
+  it.each([
+    ['première ligne qui monte', { kind: 'up', index: 0 }],
+    ['dernière ligne qui descend', { kind: 'down', index: 2 }],
+    ['ligne inconnue', { kind: 'remove', index: 7 }],
+  ] as const)('%s : sans effet', (_name, action) => {
+    expect(applyRowAction(fields({ pages: [a, b, c] }), action)).toEqual({
+      fields: fields({ pages: [a, b, c] }),
+      focusRow: null,
+    });
+  });
+
+  it('dernière ligne restante : jamais retirée', () => {
+    expect(applyRowAction(fields({ pages: [a] }), { kind: 'remove', index: 0 })).toEqual({
+      fields: fields({ pages: [a] }),
+      focusRow: null,
+    });
+  });
+
+  it('formRows sans complément : lignes telles quelles', () => {
+    expect(formRows(fields({ pages: [a] }), { pad: false })).toEqual([a]);
+    expect(formRows(fields({ pages: [a] }))).toHaveLength(3);
   });
 });

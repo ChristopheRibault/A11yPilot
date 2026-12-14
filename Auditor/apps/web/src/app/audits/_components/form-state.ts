@@ -27,7 +27,15 @@ export function formStateFrom(
   const kept = getFlash<AuditFormState>(searchParams.saisie);
   const fields = kept?.fields ?? initial();
   const errors = kept?.errors ?? [];
-  return { fields, errors, rows: formRows(fields, { addPage: kept?.addPage === true }) };
+  const addPage = kept?.addPage === true;
+  // Après une action sur les lignes (spec UI.2, §9.3) : lignes telles quelles, focus donné.
+  if (kept?.rowFocus !== undefined) {
+    return { fields, errors, rows: formRows(fields, { pad: false }), focusRow: kept.rowFocus };
+  }
+  const rows = formRows(fields, { addPage });
+  // Ligne ajoutée (sans JavaScript) : la dernière, qui reçoit le focus (spec UI.2, §8).
+  const focusRow = addPage && rows.length > formRows(fields).length ? rows.length - 1 : null;
+  return { fields, errors, rows, focusRow };
 }
 
 /** Titre du document : préfixé « Erreur : » quand le formulaire est réaffiché avec des erreurs. */

@@ -1,0 +1,27 @@
+@layer components {
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border-subtle);
+
+    & > * {
+      margin-block: 0;
+    }
+
+    /* Première section : pas de trait sous l'en-tête de l'écran. */
+    &:first-child {
+      padding-block-start: 0;
+      border-block-start: none;
+    }
+  }
+
+  .description {
+    color: var(--color-text-muted);
+
+    & > * + * {
+      margin-block-start: var(--space-2);
+    }
+  }
+}

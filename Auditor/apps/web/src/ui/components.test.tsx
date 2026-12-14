@@ -9,6 +9,11 @@ import {
   DataTable,
   DefaultSubmit,
   EmptyState,
+  ErrorSummary,
+  FieldGroup,
+  FormActions,
+  FormSection,
+  IconButton,
   MAIN_ID,
   Notice,
   PageHeader,
@@ -303,6 +308,83 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(renderToStaticMarkup(<SecondaryLine>Camille</SecondaryLine>)).toMatch(
       element('span', 'Camille'),
     );
+  });
+
+  it('FormSection : section titrée (niveau 2), explication sous le titre (spec UI.2, §5.2)', () => {
+    const html = renderToStaticMarkup(
+      <FormSection id="pages" title="Pages de l’échantillon" description={<p>Explication.</p>}>
+        <p>Champs.</p>
+      </FormSection>,
+    );
+    expect(html).toMatch(/^<section[^>]*aria-labelledby="pages-titre"/);
+    expect(html).toMatch(element('h2', 'Pages de l’échantillon', 'id="pages-titre"'));
+    expect(html.indexOf('Explication.')).toBeLessThan(html.indexOf('Champs.'));
+  });
+
+  it('FieldGroup : groupe et légende ; disposition en ligne sur demande', () => {
+    const html = renderToStaticMarkup(
+      <FieldGroup legend="Page 1" row>
+        <p>Adresse</p>
+      </FieldGroup>,
+    );
+    expect(html).toMatch(/^<fieldset[^>]*data-layout="row"/);
+    expect(html).toMatch(element('legend', 'Page 1'));
+    expect(renderToStaticMarkup(<FieldGroup legend="Page 1">x</FieldGroup>)).not.toContain(
+      'data-layout',
+    );
+  });
+
+  it('FieldGroup : actions en tête de la carte, après la légende (spec UI.2, §9.1)', () => {
+    const html = renderToStaticMarkup(
+      <FieldGroup legend="Page 2" actions={<button type="button">Retirer</button>}>
+        <p>Adresse</p>
+      </FieldGroup>,
+    );
+    expect(html.indexOf('Page 2')).toBeLessThan(html.indexOf('Retirer'));
+    expect(html.indexOf('Retirer')).toBeLessThan(html.indexOf('Adresse'));
+  });
+
+  it('IconButton : libellé complet en texte masqué, icône masquée aux technologies d’assistance', () => {
+    const html = renderToStaticMarkup(
+      <IconButton
+        icon="×"
+        label="Retirer la page 2"
+        type="submit"
+        name="intent"
+        value="retirer:1"
+      />,
+    );
+    expect(html).toMatch(/^<button[^>]*type="submit"/);
+    expect(html).toContain('data-variant="icon"');
+    expect(html).toContain('value="retirer:1"');
+    expect(html).toMatch(element('span', '×', 'aria-hidden="true"'));
+    expect(html).toMatch(element('span', 'Retirer la page 2'));
+    expect(html).not.toContain('aria-label');
+  });
+
+  it('ErrorSummary : encadré qui reçoit le focus, titre de niveau 2, liens vers les champs', () => {
+    const html = renderToStaticMarkup(
+      <ErrorSummary
+        id="erreurs"
+        title="Le formulaire contient 1 erreur"
+        items={[{ href: '#name', label: 'Indiquez le nom de l’audit.' }]}
+      />,
+    );
+    expect(html).toMatch(/^<section[^>]*id="erreurs"/);
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('aria-labelledby="erreurs-titre"');
+    expect(html).toMatch(element('h2', 'Le formulaire contient 1 erreur', 'id="erreurs-titre"'));
+    expect(html).toMatch(element('a', 'Indiquez le nom de l’audit.', 'href="#name"'));
+  });
+
+  it('FormActions : actions rendues dans l’ordre', () => {
+    const html = renderToStaticMarkup(
+      <FormActions>
+        <Button variant="primary">Enregistrer</Button>
+        <ButtonLink href="/">Annuler</ButtonLink>
+      </FormActions>,
+    );
+    expect(html.indexOf('Enregistrer')).toBeLessThan(html.indexOf('Annuler'));
   });
 
   it('DefaultSubmit : bouton d’envoi, hors de la tabulation et des technologies d’assistance', () => {

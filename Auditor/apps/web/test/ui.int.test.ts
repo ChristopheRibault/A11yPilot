@@ -17,7 +17,8 @@ const DANGER = 'rgb(180, 35, 24)';
  * « button » ne suffit pas : un champ de fichier l'a aussi.
  */
 async function buttonVariants(page: Page): Promise<Record<string, string | null>> {
-  const buttons = page.locator('button:not([aria-hidden="true"])');
+  // Spec UI.2, §9.1 : les boutons à icône (variante `icon`) ont leur propre test.
+  const buttons = page.locator('button:not([aria-hidden="true"], [data-variant="icon"])');
   const entries: [string, string | null][] = [];
   for (const button of await buttons.all()) {
     if (!(await button.isVisible())) continue;
@@ -122,7 +123,8 @@ describe('champs : erreur visible autrement que par le texte (spec UI.0, §5.2)'
       return [css.borderTopColor, css.borderTopWidth];
     });
     expect(border).toEqual([DANGER, '2px']);
-    const describedBy = (await name.getAttribute('aria-describedby')) ?? '';
+    // Spec UI.2, §5.3 : l'aide précède l'erreur dans `aria-describedby`.
+    const describedBy = ((await name.getAttribute('aria-describedby')) ?? '').split(' ').at(-1);
     expect(
       await page
         .locator(`[id="${describedBy}"]`)
@@ -199,5 +201,66 @@ describe('liste des audits (spec UI.1, §5.3)', () => {
       return words;
     });
     expect(cut).toEqual([]);
+  });
+});
+
+describe('formulaire d’un audit (spec UI.2, §5)', () => {
+  /** Rectangles des trois champs de la page 1. */
+  async function pageFields(page: Page) {
+    const row = page.getByRole('group', { name: 'Page 1' });
+    const boxes = await Promise.all(
+      ['Adresse', 'Libellé', 'Type de page'].map((label) => row.getByLabel(label).boundingBox()),
+    );
+    return boxes.map((box) => {
+      if (box === null) throw new Error('champ invisible');
+      return box;
+    });
+  }
+
+  it('1280 px : les champs d’une page sur une ligne, l’adresse la plus large', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau');
+    const [url, label, type] = await pageFields(page);
+    expect(Math.abs((label?.y ?? 0) - (url?.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(Math.abs((type?.y ?? 0) - (url?.y ?? 0))).toBeLessThanOrEqual(1);
+    expect(url?.width ?? 0).toBeGreaterThan(label?.width ?? 0);
+  });
+
+  it('320 px : les champs d’une page empilés', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau');
+    await page.setViewportSize({ width: 320, height: 640 });
+    const [url, label, type] = await pageFields(page);
+    expect(label?.y ?? 0).toBeGreaterThan((url?.y ?? 0) + (url?.height ?? 0));
+    expect(type?.y ?? 0).toBeGreaterThan((label?.y ?? 0) + (label?.height ?? 0));
+  });
+
+  it('message d’erreur dans le bloc de son champ (pas de paragraphe imbriqué)', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau', { javaScript: false });
+    await page.locator('form').evaluate((form) => form.setAttribute('novalidate', ''));
+    await page.getByRole('group', { name: 'Page 1' }).getByLabel('Adresse').fill('exemple.fr');
+    await page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    await expect.poll(() => page.locator('[id="name-erreur"]').count()).toBe(1);
+    for (const field of ['name', 'page-0-url']) {
+      expect(
+        await page
+          .locator(`[id="${field}"]`)
+          .evaluate(
+            (input, id) => input.parentElement?.querySelector(`[id="${id}"]`) !== null,
+            `${field}-erreur`,
+          ),
+        field,
+      ).toBe(true);
+    }
+  });
+
+  it('récapitulatif d’erreurs : encadré sur fond d’erreur', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau', { javaScript: false });
+    await page.locator('form').evaluate((form) => form.setAttribute('novalidate', ''));
+    await page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    const summary = page.getByRole('region', { name: /Le formulaire contient/ });
+    await expect.poll(() => summary.count()).toBe(1);
+    expect(await summary.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(await summary.evaluate((el) => getComputedStyle(el).borderInlineStartWidth)).toBe('4px');
   });
 });

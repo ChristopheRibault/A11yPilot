@@ -40,16 +40,16 @@ export type AuditFormResult =
   { ok: true; draft: DraftValues } | { ok: false; errors: FieldError[] };
 
 /** Lignes de pages affichées au départ. */
-export const INITIAL_PAGE_ROWS = 5;
+export const INITIAL_PAGE_ROWS = 3;
 
 /** Pages d'un plan au plus (comme `parseAuditPlan`). */
-const MAX_PAGES = 50;
+export const MAX_FORM_PAGES = 50;
 const MAX_NAME_LENGTH = 200;
 const MAX_AUDITOR_LENGTH = 100;
 const MAX_LABEL_LENGTH = 200;
-const DEFAULT_TYPE = 'autre';
+export const BLANK_PAGE_TYPE = 'autre';
 
-const blankPage = (): AuditFormPage => ({ url: '', label: '', type: DEFAULT_TYPE });
+const blankPage = (): AuditFormPage => ({ url: '', label: '', type: BLANK_PAGE_TYPE });
 
 /** Formulaire vierge : lignes vides, type « autre ». */
 export function emptyAuditForm(): AuditFormFields {
@@ -72,13 +72,13 @@ function stringField(formData: FormData, name: string): string | undefined {
 /** Champs lus dans l'envoi du formulaire (`name`, `auditor`, `noAi`, `page-<n>-url|label|type`). */
 export function readAuditForm(formData: FormData): AuditFormFields {
   const pages: AuditFormPage[] = [];
-  for (let index = 0; index < MAX_PAGES; index++) {
+  for (let index = 0; index < MAX_FORM_PAGES; index++) {
     const url = stringField(formData, `page-${index}-url`);
     const label = stringField(formData, `page-${index}-label`);
     const type = stringField(formData, `page-${index}-type`);
     if (url === undefined && label === undefined && type === undefined) continue;
     while (pages.length < index) pages.push(blankPage());
-    pages.push({ url: url ?? '', label: label ?? '', type: type ?? DEFAULT_TYPE });
+    pages.push({ url: url ?? '', label: label ?? '', type: type ?? BLANK_PAGE_TYPE });
   }
   return {
     name: stringField(formData, 'name') ?? '',
@@ -134,10 +134,10 @@ function pageErrors(pages: readonly AuditFormPage[]): {
     if (url === '' && label === '') return;
     filled++;
     const field = (name: string) => `page-${index}-${name}`;
-    if (filled > MAX_PAGES) {
+    if (filled > MAX_FORM_PAGES) {
       // Une seule erreur, sur la première ligne en trop.
-      if (filled === MAX_PAGES + 1) {
-        errors.push({ fieldId: field('url'), message: `${MAX_PAGES} pages au plus.` });
+      if (filled === MAX_FORM_PAGES + 1) {
+        errors.push({ fieldId: field('url'), message: `${MAX_FORM_PAGES} pages au plus.` });
       }
       return;
     }
@@ -190,13 +190,16 @@ export function parseAuditForm(fields: AuditFormFields): AuditFormResult {
   };
 }
 
-/** Lignes à afficher : saisies gardées en place, complétées jusqu'à 5, une de plus sur demande, 50 au plus. */
+/**
+ * Lignes à afficher : saisies gardées en place, complétées jusqu'à `INITIAL_PAGE_ROWS` (sauf
+ * `pad: false`, après une action sur les lignes), une de plus sur demande, 50 au plus.
+ */
 export function formRows(
   fields: AuditFormFields,
-  options: { addPage?: boolean } = {},
+  options: { addPage?: boolean; pad?: boolean } = {},
 ): AuditFormPage[] {
-  const rows = padRows(fields.pages);
-  if (options.addPage === true && rows.length < MAX_PAGES) rows.push(blankPage());
+  const rows = options.pad === false ? [...fields.pages] : padRows(fields.pages);
+  if (options.addPage === true && rows.length < MAX_FORM_PAGES) rows.push(blankPage());
   return rows;
 }
 
@@ -210,8 +213,59 @@ export function auditFormFrom(audit: StoredAudit): AuditFormFields {
       audit.plan.pages.map((planned) => ({
         url: planned.url,
         label: planned.label ?? '',
-        type: planned.type ?? DEFAULT_TYPE,
+        type: planned.type ?? BLANK_PAGE_TYPE,
       })),
     ),
   };
+}
+
+/** Action sur une ligne de pages : retirer, monter, descendre (spec UI.2, §9). */
+export interface RowAction {
+  kind: 'remove' | 'up' | 'down';
+  /** Rang de la ligne, à partir de 0. */
+  index: number;
+}
+
+const ROW_INTENTS: Readonly<Record<string, RowAction['kind']>> = {
+  retirer: 'remove',
+  monter: 'up',
+  descendre: 'down',
+};
+
+/**
+ * Action lue dans la valeur `intent` d'un envoi (`retirer:1`, `monter:0`, `descendre:2`, écrite par
+ * `rowIntent` de `app/audits/_lib/intents.ts`) ; `null` si ce n'en est pas une.
+ */
+export function parseRowIntent(value: FormDataEntryValue | null): RowAction | null {
+  if (typeof value !== 'string') return null;
+  const match = /^([a-z]+):(\d+)$/.exec(value);
+  const kind = match?.[1] === undefined ? undefined : ROW_INTENTS[match[1]];
+  if (kind === undefined || match?.[2] === undefined) return null;
+  return { kind, index: Number(match[2]) };
+}
+
+/**
+ * Action appliquée aux lignes ; `focusRow` : ligne déplacée, ou celle qui prend la place de la
+ * ligne retirée ; `null` (lignes inchangées) si l'action est impossible.
+ */
+export function applyRowAction(
+  fields: AuditFormFields,
+  action: RowAction,
+): { fields: AuditFormFields; focusRow: number | null } {
+  const pages = [...fields.pages];
+  const { index } = action;
+  const unchanged = { fields, focusRow: null };
+  if (index >= pages.length) return unchanged;
+  if (action.kind === 'remove') {
+    if (pages.length === 1) return unchanged;
+    pages.splice(index, 1);
+    return { fields: { ...fields, pages }, focusRow: Math.min(index, pages.length - 1) };
+  }
+  const target = action.kind === 'up' ? index - 1 : index + 1;
+  const moved = pages[index];
+  const other = pages[target];
+  if (moved === undefined || other === undefined) return unchanged;
+  pages[target] = moved;
+  pages[index] = other;
+  return { fields: { ...fields, pages }, focusRow: target };
 }

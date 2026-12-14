@@ -53,13 +53,14 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     expect(await page.title()).toBe('Nouvel audit – A11Y Auditor');
   });
 
-  it('champs étiquetés, 5 lignes de pages, IA non configurée annoncée', async () => {
+  // Spec UI.2, §4 : 3 lignes de pages au départ (5 avant).
+  it('champs étiquetés, 3 lignes de pages, IA non configurée annoncée', async () => {
     const { page, status: code } = await open(base, '/audits/nouveau');
     expect(code).toBe(200);
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Nouvel audit');
     expect(await page.getByLabel('Nom de l’audit').getAttribute('required')).not.toBeNull();
     expect(await page.getByLabel('Auditeur ou auditrice').count()).toBe(1);
-    expect(await page.getByRole('group', { name: /^Page \d+$/ }).count()).toBe(5);
+    expect(await page.getByRole('group', { name: /^Page \d+$/ }).count()).toBe(3);
     const first = pageRow(page, 1);
     expect(await first.getByLabel('Adresse').getAttribute('type')).toBe('url');
     expect(await first.getByLabel('Type de page').inputValue()).toBe('autre');
@@ -67,18 +68,157 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     expect(await page.getByLabel('Ne pas utiliser l’IA').count()).toBe(0);
   });
 
-  it('« Ajouter une page » : une ligne de plus, saisies conservées (sans JavaScript)', async () => {
+  it('sections titrées, aides à la saisie, « Annuler » vers la liste (spec UI.2, §4)', async () => {
     const { page } = await open(base, '/audits/nouveau');
+    const main = page.getByRole('main');
+    const headings = await main.getByRole('heading', { level: 2 }).allTextContents();
+    expect(headings).toEqual([
+      'Informations',
+      'Pages de l’échantillon',
+      'Intelligence artificielle',
+    ]);
+    const name = page.getByLabel('Nom de l’audit');
+    expect(await name.getAttribute('aria-describedby')).toBe('name-aide');
+    expect(await page.locator('[id="name-aide"]').textContent()).toBe(
+      'Par exemple le nom du site ou du service audité.',
+    );
+    const pages = main.getByRole('region', { name: 'Pages de l’échantillon' });
+    // Spec UI.2, §9.1 : boutons de ligne (le texte « videz son adresse » est remplacé).
+    expect(await pages.textContent()).toContain('la montent, la descendent ou la retirent');
+    expect(await pages.textContent()).toContain('https://exemple.fr/contact');
+    const cancel = main.getByRole('link', { name: 'Annuler' });
+    expect(await cancel.getAttribute('href')).toBe('/');
+    expect(await cancel.getAttribute('data-variant')).toBe('secondary');
+  });
+
+  it('« Ajouter une page » : une ligne de plus, saisies conservées (sans JavaScript)', async () => {
+    // Sans JavaScript explicite : avec, la ligne est ajoutée sans envoi (test suivant).
+    const { page } = await open(base, '/audits/nouveau', { javaScript: false });
     await fill(page, {
       name: 'Brouillon en cours de saisie',
       pages: [{ url: 'https://exemple.fr/' }],
     });
     await page.getByRole('button', { name: 'Ajouter une page' }).click();
-    await expect.poll(() => page.getByRole('group', { name: /^Page \d+$/ }).count()).toBe(6);
+    await expect.poll(() => page.getByRole('group', { name: /^Page \d+$/ }).count()).toBe(4);
     expect(await page.getByLabel('Nom de l’audit').inputValue()).toBe(
       'Brouillon en cours de saisie',
     );
     expect(await pageRow(page, 1).getByLabel('Adresse').inputValue()).toBe('https://exemple.fr/');
+    // Spec UI.2, §8 : la nouvelle ligne reçoit le focus (la page s'y place au lieu du haut).
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('page-3-url');
+  });
+
+  it('« Ajouter une page » avec JavaScript : ligne ajoutée sur place, sans envoi (spec UI.2, §8)', async () => {
+    const { page } = await open(base, '/audits/nouveau');
+    // Attente de la prise en charge par React (bouton actif côté client).
+    await page.waitForFunction(() => document.querySelector('[data-enhanced="pages"]') !== null);
+    const before = page.url();
+    await pageRow(page, 1).getByLabel('Adresse').fill(fixtureUrl('site/accueil.html'));
+    const add = page.getByRole('button', { name: 'Ajouter une page' });
+    await add.scrollIntoViewIfNeeded();
+    const scrolled = await page.evaluate(() => window.scrollY);
+    expect(scrolled).toBeGreaterThan(0);
+    await add.click();
+    await expect.poll(() => page.getByRole('group', { name: /^Page \d+$/ }).count()).toBe(4);
+    expect(page.url()).toBe(before);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('page-3-url');
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect(await pageRow(page, 1).getByLabel('Adresse').inputValue()).toBe(
+      fixtureUrl('site/accueil.html'),
+    );
+    // La ligne ajoutée est envoyée avec le formulaire.
+    await page.getByLabel('Nom de l’audit').fill('Ligne ajoutée sur place');
+    await pageRow(page, 4).getByLabel('Adresse').fill(fixtureUrl('site/rubrique-1.html'));
+    await page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    await page.waitForURL(/\/audits\/[0-9a-f-]{36}$/);
+    expect((await rowsOf(page, 'Pages prévues')).map((row) => row[0])).toEqual([
+      'page-1',
+      'page-2',
+    ]);
+  });
+
+  it('retirer et déplacer une page avec JavaScript : sur place, focus, annonce (spec UI.2, §9.2)', async () => {
+    const { page } = await open(base, '/audits/nouveau');
+    await page.waitForFunction(() => document.querySelector('[data-enhanced="pages"]') !== null);
+    const before = page.url();
+    const [a, b, c] = ['site/accueil.html', 'site/rubrique-1.html', 'site/rubrique-2.html'].map(
+      (path) => fixtureUrl(path),
+    );
+    await fill(page, {
+      name: 'Ordre des pages',
+      pages: [{ url: a ?? '' }, { url: b ?? '' }, { url: c ?? '' }],
+    });
+    const urls = () =>
+      page
+        .getByRole('group', { name: /^Page \d+$/ })
+        .evaluateAll((groups) => groups.map((group) => group.querySelector('input')?.value));
+    const status = page.getByRole('status');
+
+    await page.getByRole('button', { name: 'Retirer la page 2' }).click();
+    await expect.poll(urls).toEqual([a, c]);
+    expect(page.url()).toBe(before);
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('page-1-url');
+    await expect.poll(() => status.textContent()).toBe('Page 2 retirée.');
+
+    await page.getByRole('button', { name: 'Monter la page 2' }).click();
+    await expect.poll(urls).toEqual([c, a]);
+    // La ligne est en tête : plus de « Monter », le focus passe à « Descendre ».
+    expect(
+      await page.evaluate(() => document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toBe('↓ Descendre la page 1');
+    await expect.poll(() => status.textContent()).toBe('Page 2 déplacée en position 1.');
+
+    await page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    await page.waitForURL(/\/audits\/[0-9a-f-]{36}$/);
+    expect((await rowsOf(page, 'Pages prévues')).map((row) => row[1])).toEqual([c, a]);
+  });
+
+  it('boutons de ligne : ni « Monter » en tête, ni « Descendre » en fin, ni « Retirer » seul', async () => {
+    const { page } = await open(base, '/audits/nouveau');
+    await page.waitForFunction(() => document.querySelector('[data-enhanced="pages"]') !== null);
+    const buttons = () =>
+      page
+        .getByRole('group', { name: /^Page \d+$/ })
+        .getByRole('button')
+        .evaluateAll((all) => all.map((button) => button.textContent?.replace(/^\S+\s*/, '')));
+    expect(await buttons()).toEqual([
+      'Descendre la page 1',
+      'Retirer la page 1',
+      'Monter la page 2',
+      'Descendre la page 2',
+      'Retirer la page 2',
+      'Monter la page 3',
+      'Retirer la page 3',
+    ]);
+    await page.getByRole('button', { name: 'Retirer la page 3' }).click();
+    await page.getByRole('button', { name: 'Retirer la page 2' }).click();
+    await expect.poll(buttons).toEqual([]);
+  });
+
+  it('retirer et déplacer une page sans JavaScript : envoi, ordre et focus (spec UI.2, §9.3)', async () => {
+    const { page } = await open(base, '/audits/nouveau', { javaScript: false });
+    await fill(page, {
+      name: 'Sans JavaScript',
+      pages: [
+        { url: 'https://exemple.fr/a' },
+        { url: 'https://exemple.fr/b' },
+        { url: 'https://exemple.fr/c' },
+      ],
+    });
+    const urls = () =>
+      page
+        .getByRole('group', { name: /^Page \d+$/ })
+        .evaluateAll((groups) => groups.map((group) => group.querySelector('input')?.value));
+    await page.getByRole('button', { name: 'Retirer la page 1' }).click();
+    // Pas de ligne vide ajoutée après une action (sinon la ligne retirée réapparaîtrait).
+    await expect.poll(urls).toEqual(['https://exemple.fr/b', 'https://exemple.fr/c']);
+    // `autofocus` s'applique au rendu suivant le chargement : attente.
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('page-0-url');
+    await page.getByRole('button', { name: 'Descendre la page 1' }).click();
+    await expect.poll(urls).toEqual(['https://exemple.fr/c', 'https://exemple.fr/b']);
+    // `autofocus` s'applique au rendu suivant le chargement : attente.
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('page-1-url');
+    expect(await page.getByLabel('Nom de l’audit').inputValue()).toBe('Sans JavaScript');
   });
 
   it('erreurs : récapitulatif en tête qui reçoit le focus, liens vers les champs, champs signalés', async () => {
@@ -103,8 +243,10 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     ).toBe('#name');
     const name = page.getByLabel('Nom de l’audit');
     expect(await name.getAttribute('aria-invalid')).toBe('true');
-    const describedBy = (await name.getAttribute('aria-describedby')) ?? '';
-    expect(await page.locator(`[id="${describedBy}"]`).textContent()).toContain(
+    // Spec UI.2, §5.3 : aide et erreur reliées au champ ; l'erreur est le dernier identifiant.
+    const describedBy = ((await name.getAttribute('aria-describedby')) ?? '').split(' ');
+    expect(describedBy).toEqual(['name-aide', 'name-erreur']);
+    expect(await page.locator('[id="name-erreur"]').textContent()).toContain(
       'Indiquez le nom de l’audit.',
     );
     const url = pageRow(page, 1).getByLabel('Adresse');
@@ -149,6 +291,12 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
     expect(await page.title()).toBe('Modifier « Avant modification » – A11Y Auditor');
     expect(await pageRow(page, 1).getByLabel('Adresse').inputValue()).toBe(
       fixtureUrl('site/accueil.html'),
+    );
+    // Spec UI.2, §4 : rappel de l'état sous le titre, « Annuler » vers la vue d'ensemble.
+    const main = page.getByRole('main');
+    expect(await main.getByText('Brouillon : l’audit n’est pas encore lancé.').count()).toBe(1);
+    expect(await main.getByRole('link', { name: 'Annuler' }).getAttribute('href')).toBe(
+      `/audits/${id}`,
     );
     await page.getByLabel('Nom de l’audit').fill('Après modification');
     await page.getByRole('button', { name: 'Enregistrer' }).click();

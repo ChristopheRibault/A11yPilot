@@ -13,7 +13,9 @@ import {
   deleteAudit,
   finishAudit,
   launchAudit,
+  applyRowAction,
   parseAuditForm,
+  parseRowIntent,
   prefillReview,
   readAuditForm,
   readReviewForm,
@@ -37,6 +39,11 @@ export interface AuditFormState {
   fields: AuditFormFields;
   errors: FieldError[];
   addPage: boolean;
+  /**
+   * Après une action sur les lignes (spec UI.2, §9.3) : ligne dont l'adresse reçoit le focus ; les
+   * lignes ne sont alors pas complétées jusqu'à 3.
+   */
+  rowFocus?: number | null;
 }
 
 /** Saisie d'un critère gardée entre deux envois (spec 5.3, §6.3). */
@@ -70,8 +77,9 @@ export interface ActionNotice {
   runningAuditId: string | null;
 }
 
-/** Valeur du bouton « Ajouter une page » (`name="intent"`). */
-export const ADD_PAGE_INTENT = 'ajouter-page';
+import { ADD_PAGE_INTENT } from './intents.ts';
+
+export { ADD_PAGE_INTENT };
 
 /** Adresses des envois. */
 export const postPaths = {
@@ -113,9 +121,19 @@ function onAudit(auditId: string, work: (ctx: ServiceContext) => Outcome): Outco
 
 const addPageRequested = (formData: FormData) => formData.get('intent') === ADD_PAGE_INTENT;
 
+/** Action sur une ligne de pages (sans JavaScript) : formulaire réaffiché, rien d'enregistré. */
+function rowActionState(fields: AuditFormFields, formData: FormData): AuditFormState | null {
+  const action = parseRowIntent(formData.get('intent'));
+  if (action === null) return null;
+  const result = applyRowAction(fields, action);
+  return { fields: result.fields, errors: [], addPage: false, rowFocus: result.focusRow };
+}
+
 export function postCreate(formData: FormData): Outcome {
   const fields = readAuditForm(formData);
   if (addPageRequested(formData)) return redisplay(null, { fields, errors: [], addPage: true });
+  const rowAction = rowActionState(fields, formData);
+  if (rowAction !== null) return redisplay(null, rowAction);
   // Formulaire invalide : rien n'est créé, pas même la base.
   const parsed = parseAuditForm(fields);
   if (!parsed.ok) return redisplay(null, { fields, errors: parsed.errors, addPage: false });
@@ -130,6 +148,8 @@ export function postCreate(formData: FormData): Outcome {
 export function postUpdate(auditId: string, formData: FormData): Outcome {
   const fields = readAuditForm(formData);
   if (addPageRequested(formData)) return redisplay(auditId, { fields, errors: [], addPage: true });
+  const rowAction = rowActionState(fields, formData);
+  if (rowAction !== null) return redisplay(auditId, rowAction);
   return onAudit(auditId, (ctx) => {
     const result = updateAudit(ctx, auditId, fields);
     return result.ok

@@ -149,7 +149,8 @@ describe('getEditForm (écran « Modifier »)', () => {
       editable: true,
       fields: { name: 'Médiathèque des Tilleuls', auditor: 'Camille', noAi: true },
     });
-    expect(getEditForm(ctx, id).fields.pages).toHaveLength(5);
+    // Spec UI.2, §4 : lignes complétées jusqu'à 3 (5 avant).
+    expect(getEditForm(ctx, id).fields.pages).toHaveLength(3);
     await cliAudit();
     expect(getEditForm(ctx, CLI_ID)).toMatchObject({ title: 'Par la CLI', editable: false });
     expect(() => getEditForm(ctx, FIRST_ID.replace('1', '9'))).toThrow(AuditNotFoundError);
@@ -162,6 +163,17 @@ describe('getEditForm (écran « Modifier »)', () => {
     expect(getEditForm(ctx, id).editable).toBe(false);
     advance(120_001);
     expect(getEditForm(ctx, id).editable).toBe(true);
+  });
+
+  it('rappel de l’état sous le titre (spec UI.2, §4)', () => {
+    const { ctx, advance, created } = setup();
+    const id = created();
+    expect(getEditForm(ctx, id).stateNote).toBe('Brouillon : l’audit n’est pas encore lancé.');
+    launchAudit(ctx, id);
+    advance(120_001);
+    expect(getEditForm(ctx, id).stateNote).toBe(
+      'Audit interrompu : il sera relancé depuis le début.',
+    );
   });
 });
 

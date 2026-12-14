@@ -110,7 +110,14 @@ Le développeur travaille en JS/TS, React, Next.js.
   - ARIA in HTML interdit les rôles explicites sur les lignes et cellules d'un `table` : le Nu Html Checker les refuse (8.2).
   - Le détecteur `text-zoom` signale (« à examiner ») un texte masqué visuellement par `clip-path`.
   - `rowsOf` lit `textContent` : séparer par une espace les éléments en ligne d'une même cellule.
-- Prochaine étape : **UI.2 Nouvel audit et modification** (voir `docs/plan.md`).
+- Étape **UI.2 Nouvel audit et modification** terminée (spec : `docs/specs/ui-2-formulaire-audit.md`) :
+  - **Formulaire** : sections titrées « Informations », « Pages de l'échantillon », « Intelligence artificielle » ; une carte par page, champs sur une ligne au-delà de 48rem ; aides à la saisie (`TextField` `hint`, `<id>-aide` puis `<id>-erreur` dans `aria-describedby`) ; « Annuler » ; **3 lignes vides au départ** (`INITIAL_PAGE_ROWS`) ; rappel de l'état sous le titre de « Modifier » (`getEditForm().stateNote`).
+  - **Composants `ui/`** : `FormSection`, `FieldGroup` (option `row`), `ErrorSummary` (encadré d'erreur ; focus et liens gérés par `fields.tsx`), `FormActions` ; `.field-hint` dans `base.css`.
+  - **Correctif** : le message d'erreur d'un champ est un `span` (un `p` dans `p.field` était fermé par le navigateur).
+  - **« Ajouter une page » sans rechargement** (§8) : composant client `PageRows` (ligne ajoutée sur place, focus dans la nouvelle adresse) ; sans JavaScript, envoi au serveur et `autofocus` sur la ligne ajoutée.
+  - **Retirer, monter, descendre une page** (§9) : boutons à icône (`IconButton`, libellé masqué) en haut à droite de chaque carte ; avec JavaScript, sur place (clés stables, focus, annonce dans une zone `role="status"`) ; sans JavaScript, `intent` = `retirer:<i>`, `monter:<i>`, `descendre:<i>` (`parseRowIntent`, `applyRowAction`, purs).
+- Point d'attention (UI.2) : ne jamais mettre de bloc (`p`, `div`) dans un `p.field` ; le parseur HTML ferme le paragraphe et le contenu sort du champ.
+- Prochaine étape : **UI.3 Suppression d'un brouillon** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.
