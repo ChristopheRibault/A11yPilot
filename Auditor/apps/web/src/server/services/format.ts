@@ -20,6 +20,14 @@ export function formatDateTime(iso: string, timeZone: string): string {
   return `${formatDay(iso, timeZone)} à ${time}`;
 }
 
+/** Espace insécable (typographie française : avant « ? », « : », à l'intérieur des guillemets). */
+export const NBSP = '\u00a0';
+
+/** Texte entre guillemets français, espaces insécables à l'intérieur (spec UI.3, §5.1). */
+export function quoted(text: string): string {
+  return `«\u00a0${text}\u00a0»`;
+}
+
 /** Nom de l'audit, sinon « Audit du <date> ». */
 export function auditTitle(name: string | null, createdAt: string, timeZone: string): string {
   return name ?? `Audit du ${formatDay(createdAt, timeZone)}`;

@@ -117,7 +117,9 @@ Le développeur travaille en JS/TS, React, Next.js.
   - **« Ajouter une page » sans rechargement** (§8) : composant client `PageRows` (ligne ajoutée sur place, focus dans la nouvelle adresse) ; sans JavaScript, envoi au serveur et `autofocus` sur la ligne ajoutée.
   - **Retirer, monter, descendre une page** (§9) : boutons à icône (`IconButton`, libellé masqué) en haut à droite de chaque carte ; avec JavaScript, sur place (clés stables, focus, annonce dans une zone `role="status"`) ; sans JavaScript, `intent` = `retirer:<i>`, `monter:<i>`, `descendre:<i>` (`parseRowIntent`, `applyRowAction`, purs).
 - Point d'attention (UI.2) : ne jamais mettre de bloc (`p`, `div`) dans un `p.field` ; le parseur HTML ferme le paragraphe et le contenu sort du champ.
-- Prochaine étape : **UI.3 Suppression d'un brouillon** (voir `docs/plan.md`).
+- Étape **UI.3 Suppression d'un brouillon** terminée (spec : `docs/specs/ui-3-suppression-brouillon.md`) : titre « Supprimer le brouillon « … » ? » ; avertissement `warning` ; récapitulatif en carte (`getDeleteScreen` : nom, date, auditeur, pages prévues, 5 adresses puis « et n autres ») ; actions `FormActions` ; retour à la liste avec le message « Brouillon « … » supprimé. » (`deleteAudit` rend le titre, jeton `message` de `server/flash.ts`, zone `role="status"` toujours présente). Guillemets français : `quoted` et `NBSP` (services, `format.ts`), aussi dans « Modifier ».
+- Point d'attention (UI.3) : écrire l'espace insécable `\u00a0` (constante `NBSP`) ; un caractère brut est refusé par ESLint.
+- Prochaine étape : **UI.4 Vue d'ensemble d'un audit** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.

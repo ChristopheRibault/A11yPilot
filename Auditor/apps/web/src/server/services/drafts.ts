@@ -13,7 +13,7 @@ import {
   type FieldError,
 } from './audit-form.ts';
 import { AUDIT_STATUS_LABELS, AuditNotFoundError } from './audits.ts';
-import { auditTitle } from './format.ts';
+import { auditTitle, formatDateTime } from './format.ts';
 
 /** Action refusée dans l'état actuel de l'audit : `message` est affiché tel quel. */
 export class AuditActionError extends Error {
@@ -118,10 +118,50 @@ export function updateAudit(
 }
 
 /** Supprime un brouillon. */
-export function deleteAudit(ctx: ServiceContext, auditId: string): void {
+/** Supprime un brouillon ; rend son titre (message de la liste, spec UI.3, §5.1). */
+export function deleteAudit(ctx: ServiceContext, auditId: string): string {
+  const audit = ctx.repository.getAudit(auditId);
+  if (audit === null) throw new AuditNotFoundError(auditId);
   guarded(auditId, 'Seul un brouillon peut être supprimé.', () => {
     ctx.repository.deleteDraft(auditId);
   });
+  return auditTitle(audit.name, audit.createdAt, ctx.timeZone);
+}
+
+/** Adresses citées dans le récapitulatif de la suppression. */
+const DELETE_SCREEN_PAGES = 5;
+
+/** Écran de confirmation de la suppression (spec UI.3, §5.1). */
+export interface DeleteScreen {
+  title: string;
+  /** Brouillon seulement ; sinon l'écran renvoie à la vue d'ensemble. */
+  deletable: boolean;
+  dateLabel: string;
+  auditor: string | null;
+  /** « 1 page prévue », « 2 pages prévues ». */
+  pagesLabel: string;
+  /** Les 5 premières adresses du plan. */
+  pages: string[];
+  /** « et 2 autres », « et 1 autre » ; `null` s'il n'y en a pas. */
+  morePages: string | null;
+}
+
+export function getDeleteScreen(ctx: ServiceContext, auditId: string): DeleteScreen {
+  const audit = ctx.repository.getAudit(auditId);
+  if (audit === null) throw new AuditNotFoundError(auditId);
+  const urls = audit.plan.pages.map((page) => page.url);
+  const count = urls.length;
+  const more = count - DELETE_SCREEN_PAGES;
+  const s = count > 1 ? 's' : '';
+  return {
+    title: auditTitle(audit.name, audit.createdAt, ctx.timeZone),
+    deletable: audit.status === 'draft',
+    dateLabel: formatDateTime(audit.createdAt, ctx.timeZone),
+    auditor: audit.auditor,
+    pagesLabel: `${count} page${s} prévue${s}`,
+    pages: urls.slice(0, DELETE_SCREEN_PAGES),
+    morePages: more > 0 ? `et ${more} autre${more > 1 ? 's' : ''}` : null,
+  };
 }
 
 /**

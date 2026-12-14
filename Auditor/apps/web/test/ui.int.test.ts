@@ -264,3 +264,55 @@ describe('formulaire d’un audit (spec UI.2, §5)', () => {
     expect(await summary.evaluate((el) => getComputedStyle(el).borderInlineStartWidth)).toBe('4px');
   });
 });
+
+describe('suppression d’un brouillon (spec UI.3)', () => {
+  it('320 px : sans débordement, actions espacées, guillemet ouvrant jamais seul en fin de ligne', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau');
+    await page.getByLabel('Nom de l’audit').fill('Jardin botanique');
+    await page
+      .getByRole('group', { name: 'Page 1' })
+      .getByLabel('Adresse')
+      .fill('https://exemple.fr/');
+    await page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    await page.waitForURL(/\/audits\/[0-9a-f-]{36}$/);
+    await page.goto(`${page.url()}/supprimer`);
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    const remove = await page
+      .getByRole('button', { name: 'Supprimer définitivement' })
+      .boundingBox();
+    const cancel = await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Annuler' })
+      .boundingBox();
+    if (remove === null || cancel === null) throw new Error('action invisible');
+    const gap =
+      cancel.y >= remove.y + remove.height
+        ? cancel.y - (remove.y + remove.height)
+        : cancel.x - (remove.x + remove.width);
+    expect(gap).toBeGreaterThanOrEqual(8);
+    // Aucune ligne du titre ne se termine par « « ».
+    const lines = await page.getByRole('heading', { level: 1 }).evaluate((heading) => {
+      const text = heading.firstChild;
+      if (text === null) return [];
+      const content = text.textContent ?? '';
+      const ends: string[] = [];
+      let top: number | null = null;
+      for (let i = 0; i < content.length; i++) {
+        const range = document.createRange();
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        const rect = range.getBoundingClientRect();
+        if (rect.width === 0) continue;
+        if (top !== null && Math.round(rect.top) > top) ends.push(content.slice(0, i).trimEnd());
+        top = Math.round(rect.top);
+      }
+      return ends;
+    });
+    expect(lines.filter((line) => line.endsWith('«'))).toEqual([]);
+  });
+});

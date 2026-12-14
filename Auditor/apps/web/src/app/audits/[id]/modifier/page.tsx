@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getEditForm } from '../../../../server/services/index.ts';
+import { getEditForm, quoted } from '../../../../server/services/index.ts';
 import { Breadcrumb, PageHeader } from '../../../../ui/index.ts';
 import { DataStateNotice } from '../../../_components/DataStateNotice.tsx';
 import { AuditForm } from '../../_components/AuditForm.tsx';
@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { id } = await params;
   const loaded = loadAudit((ctx) => getEditForm(ctx, id).title);
   if (loaded.unavailable !== undefined) return { title: 'Modifier' };
-  return { title: formTitle(`Modifier « ${loaded.value} »`, await searchParams) };
+  return { title: formTitle(`Modifier ${quoted(loaded.value)}`, await searchParams) };
 }
 
 /** Modification d'un brouillon ou d'un audit interrompu (spec 5.2, §6.2). */
@@ -47,7 +47,7 @@ export default async function EditAuditPage({ params, searchParams }: Readonly<P
           { label: 'Modifier' },
         ]}
       />
-      <PageHeader title={`Modifier « ${title} »`}>
+      <PageHeader title={`Modifier ${quoted(title)}`}>
         {stateNote !== null && <p>{stateNote}</p>}
       </PageHeader>
       <AuditForm

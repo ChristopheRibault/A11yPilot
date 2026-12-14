@@ -16,6 +16,7 @@ import {
   applyRowAction,
   parseAuditForm,
   parseRowIntent,
+  quoted,
   prefillReview,
   readAuditForm,
   readReviewForm,
@@ -158,10 +159,19 @@ export function postUpdate(auditId: string, formData: FormData): Outcome {
   });
 }
 
+/** Message de la liste après une action (spec UI.3, §5.3), gardé par `server/flash.ts`. */
+export interface ListNotice {
+  message: string;
+}
+
+/** Paramètre de l'adresse de la liste qui porte le jeton du message. */
+export const LIST_NOTICE_PARAM = 'message';
+
 export const postDelete = (auditId: string): Outcome =>
   onAudit(auditId, (ctx) => {
-    deleteAudit(ctx, auditId);
-    return '/';
+    const title = deleteAudit(ctx, auditId);
+    const notice: ListNotice = { message: `Brouillon ${quoted(title)} supprimé.` };
+    return `/?${LIST_NOTICE_PARAM}=${putFlash(notice)}`;
   });
 
 export const postLaunch = (auditId: string): Outcome =>

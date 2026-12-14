@@ -16,6 +16,7 @@ import {
   createAudit,
   deleteAudit,
   getAuditProgress,
+  getDeleteScreen,
   getEditForm,
   launchAudit,
   updateAudit,
@@ -116,7 +117,8 @@ describe('createAudit, updateAudit, deleteAudit (spec 5.2, §6.1)', () => {
   it('suppression d’un brouillon', () => {
     const { ctx, repository, created } = setup();
     const id = created();
-    deleteAudit(ctx, id);
+    // Spec UI.3, §5.1 : le titre de l'audit supprimé est rendu (message de la liste).
+    expect(deleteAudit(ctx, id)).toBe('Médiathèque des Tilleuls');
     expect(repository.getAudit(id)).toBeNull();
   });
 
@@ -429,5 +431,59 @@ describe('liste et vue d’ensemble selon l’état (spec 5.2, §6.2)', () => {
   it('identifiants tirés par le contexte : un par création', () => {
     const { created } = setup();
     expect([created(), created()]).toEqual([FIRST_ID, SECOND_ID]);
+  });
+});
+
+describe('getDeleteScreen (spec UI.3, §5.1)', () => {
+  it('récapitulatif d’un brouillon : nom, date, auditeur, pages prévues', () => {
+    const { ctx, created } = setup();
+    const id = created();
+    expect(getDeleteScreen(ctx, id)).toEqual({
+      title: 'Médiathèque des Tilleuls',
+      deletable: true,
+      dateLabel: '10 décembre 2026 à 13:00',
+      auditor: 'Camille',
+      pagesLabel: '2 pages prévues',
+      pages: ['https://exemple.fr/', 'https://exemple.fr/contact'],
+      morePages: null,
+    });
+  });
+
+  it('auditeur inconnu ; une page : singulier', () => {
+    const { ctx, created } = setup();
+    const id = created(
+      form({ auditor: '', pages: [{ url: 'https://exemple.fr/', label: '', type: 'autre' }] }),
+    );
+    expect(getDeleteScreen(ctx, id)).toMatchObject({
+      auditor: null,
+      pagesLabel: '1 page prévue',
+      pages: ['https://exemple.fr/'],
+      morePages: null,
+    });
+  });
+
+  it('plus de 5 pages : les 5 premières adresses, puis « et n autres »', () => {
+    const { ctx, created } = setup();
+    const pages = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        url: `https://exemple.fr/${i + 1}`,
+        label: '',
+        type: 'autre',
+      }));
+    const seven = created(form({ pages: pages(7) }));
+    expect(getDeleteScreen(ctx, seven)).toMatchObject({
+      pagesLabel: '7 pages prévues',
+      pages: [1, 2, 3, 4, 5].map((n) => `https://exemple.fr/${n}`),
+      morePages: 'et 2 autres',
+    });
+    const six = created(form({ name: 'Six pages', pages: pages(6) }));
+    expect(getDeleteScreen(ctx, six).morePages).toBe('et 1 autre');
+  });
+
+  it('audit lancé : non supprimable ; audit inconnu : AuditNotFoundError', async () => {
+    const { ctx, cliAudit } = setup();
+    await cliAudit();
+    expect(getDeleteScreen(ctx, CLI_ID).deletable).toBe(false);
+    expect(() => getDeleteScreen(ctx, FIRST_ID)).toThrow(AuditNotFoundError);
   });
 });

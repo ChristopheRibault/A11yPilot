@@ -288,7 +288,8 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
     const id = await createDraft(page, 'Avant modification', [fixtureUrl('site/accueil.html')]);
     await page.getByRole('link', { name: 'Modifier' }).click();
     await page.waitForURL(`**/audits/${id}/modifier`);
-    expect(await page.title()).toBe('Modifier « Avant modification » – A11Y Auditor');
+    // Spec UI.3, §5.4 : espaces insécables à l'intérieur des guillemets.
+    expect(await page.title()).toBe('Modifier «\u00a0Avant modification\u00a0» – A11Y Auditor');
     expect(await pageRow(page, 1).getByLabel('Adresse').inputValue()).toBe(
       fixtureUrl('site/accueil.html'),
     );
@@ -309,15 +310,32 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
     const id = await createDraft(page, 'À supprimer', [fixtureUrl('site/accueil.html')]);
     await page.getByRole('link', { name: 'Supprimer le brouillon' }).click();
     await page.waitForURL(`**/audits/${id}/supprimer`);
+    // Spec UI.3, §5.2 : espaces insécables dans les guillemets et avant « ? ».
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe(
-      'Supprimer le brouillon « À supprimer » ?',
+      'Supprimer le brouillon «\u00a0À supprimer\u00a0»\u00a0?',
     );
-    expect(await page.getByRole('link', { name: 'Annuler' }).getAttribute('href')).toBe(
+    expect(await page.title()).toBe(
+      'Supprimer le brouillon «\u00a0À supprimer\u00a0»\u00a0? – A11Y Auditor',
+    );
+    const main = page.getByRole('main');
+    expect(await main.textContent()).toContain(
+      'Cette action est définitive : le brouillon et ses pages prévues seront supprimés.',
+    );
+    // Récapitulatif : nom, date, pages prévues (pas d'auditeur saisi).
+    const terms = await main.locator('dt').allTextContents();
+    expect(terms).toEqual(['Nom', 'Créé le', 'Pages prévues']);
+    expect(await main.locator('dd').first().textContent()).toBe('À supprimer');
+    expect(await main.textContent()).toContain(fixtureUrl('site/accueil.html'));
+    expect(await main.getByRole('link', { name: 'Annuler' }).getAttribute('href')).toBe(
       `/audits/${id}`,
     );
     await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
-    await page.waitForURL(`${base}/`);
+    // Spec UI.3, §5.3 : retour à la liste avec un message (jeton dans l'adresse).
+    await page.waitForURL(`${base}/?message=*`);
     expect(await page.getByRole('link', { name: 'À supprimer' }).count()).toBe(0);
+    expect(await page.getByRole('status').textContent()).toBe(
+      'Brouillon «\u00a0À supprimer\u00a0» supprimé.',
+    );
   });
 
   it('liste : colonne « État », brouillons avec leurs pages prévues', async () => {
