@@ -21,6 +21,7 @@ export { PAGE_TYPES, pageIdOf } from '../sample/plan.ts';
 export type {
   DetectorRun,
   Finding,
+  Level,
   Evidence,
   ProposedStatus,
   CriterionId,

@@ -4,3 +4,5 @@ export * from './audits.ts';
 export * from './drafts.ts';
 export * from './review-form.ts';
 export * from './review.ts';
+export * from './attachments.ts';
+export * from './evidence.ts';

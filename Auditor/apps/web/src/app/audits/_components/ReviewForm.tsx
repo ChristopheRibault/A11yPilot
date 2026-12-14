@@ -10,6 +10,7 @@ import {
 } from '../../../server/services/index.ts';
 import { DefaultSubmit, StatusTag } from '../../../ui/index.ts';
 import { FieldMessage, TextAreaField, TextField, errorProps } from './fields.tsx';
+import { FindingDetails } from './FindingDetails.tsx';
 
 // Formulaire de saisie d'un critère (spec 5.3, §6.3) : formulaire HTML ordinaire, sans JavaScript.
 // Il englobe la proposition de l'outil, dont les boutons de reprise l'envoient : un bouton par défaut
@@ -146,7 +147,7 @@ export function Proposal({ screen }: Readonly<{ screen: CriterionScreen }>) {
 function FindingGroupItem({
   group,
   editable,
-}: Readonly<{ group: FindingGroup; editable: boolean }>) {
+}: Readonly<{ group: CriterionScreen['proposal']['groups'][number]; editable: boolean }>) {
   return (
     <li>
       <p>
@@ -163,6 +164,7 @@ function FindingGroupItem({
         </ul>
       )}
       {group.recommendation !== null && <p>{group.recommendation}</p>}
+      <FindingDetails findings={group.findings} />
       {editable && (
         <p>
           <button

@@ -70,6 +70,7 @@ export default async function PageGridScreen(props: Readonly<Props>) {
         <dd>{grid.decidedLabel}</dd>
       </dl>
       {!grid.editable && <p>Cet audit n’est plus à relire : la grille est en lecture seule.</p>}
+      <PageEvidence grid={grid} />
       <Filters grid={grid} />
       <p>
         {grid.shownCount} critère{s} affiché{s} sur 106
@@ -80,6 +81,28 @@ export default async function PageGridScreen(props: Readonly<Props>) {
         grid.themes.map((theme) => <ThemeTable key={theme.number} theme={theme} />)
       )}
     </>
+  );
+}
+
+/** Preuves de la page (spec 5.4, §4.2) et constats hors grille (§5). */
+function PageEvidence({ grid }: Readonly<{ grid: PageGrid }>) {
+  return (
+    <section aria-labelledby="preuves-page">
+      <h2 id="preuves-page">Preuves de la page</h2>
+      <ul>
+        <li>
+          <a href={grid.evidence.screenshotHref}>Capture pleine page (PNG)</a>
+        </li>
+        <li>
+          <a href={grid.evidence.domHref}>DOM rendu (texte)</a>
+        </li>
+        {grid.unmapped !== null && (
+          <li>
+            <a href={grid.unmapped.href}>{grid.unmapped.label}</a>
+          </li>
+        )}
+      </ul>
+    </section>
   );
 }
 
@@ -133,6 +156,7 @@ function ThemeTable({ theme }: Readonly<{ theme: GridTheme }>) {
           { key: 'proposed', header: 'Proposition' },
           { key: 'findings', header: 'Constats' },
           { key: 'final', header: 'Statut final' },
+          { key: 'images', header: 'Images' },
         ]}
         rows={theme.rows.map((row) => ({
           key: row.criterion,
@@ -142,6 +166,7 @@ function ThemeTable({ theme }: Readonly<{ theme: GridTheme }>) {
             <StatusTag key="proposed" status={row.proposedStatus} />,
             row.findingsLabel,
             row.finalLabel,
+            row.attachmentCount === 0 ? '' : String(row.attachmentCount),
           ],
         }))}
       />

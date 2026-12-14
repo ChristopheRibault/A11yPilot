@@ -32,6 +32,7 @@ import {
   type GridFilters,
 } from './review.ts';
 import { AuditNotFoundError } from './audits.ts';
+import { findingView } from './evidence.ts';
 
 // Grille de saisie préremplie (spec 5.3) : fonctions pures, puis services sur une base en mémoire.
 
@@ -434,6 +435,7 @@ describe('getPageGrid : grille d’une page (spec 5.3, §6.2)', () => {
       findingsLabel: '2 certains',
       finalStatus: null,
       finalLabel: 'Non testé',
+      attachmentCount: 0, // Depuis 5.4.
     });
     expect(row('12.9')?.findingsLabel).toBe('1 certain');
     expect(row('3.2')?.findingsLabel).toBe('1 à vérifier');
@@ -576,7 +578,13 @@ describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => 
       coveredBy: ['axe'],
       failedDetectors: [],
       notApplicableBy: [],
-      groups: findingGroups(fixtureVerdict('page-1', '1.1')),
+      // Depuis 5.4 : chaque groupe porte le détail de ses constats.
+      groups: findingGroups(fixtureVerdict('page-1', '1.1')).map((group) => ({
+        ...group,
+        findings: fixtureVerdict('page-1', '1.1')
+          .findings.filter((f) => `${f.detector}/${f.ruleId}` === group.source)
+          .map((f) => findingView(f, AUDIT_ID)),
+      })),
       proposedFinal: 'NC',
     });
     expect(getCriterionScreen(ctx, AUDIT_ID, 'page-1', '10.11').proposal).toMatchObject({
@@ -907,5 +915,141 @@ describe('prefillReview : boutons de reprise (spec 5.3, §6.3)', () => {
     expect(() => prefillReview(ctx, AUDIT_ID, 'page-2', '1.1', fields(), intent)).toThrow(
       ReviewNotFoundError,
     );
+  });
+});
+
+describe('grille : preuves de la page, constats hors grille, images (spec 5.4, §4.2, §5, §6.4)', () => {
+  it('liens vers la capture pleine page et le DOM rendu de la page', async () => {
+    const { ctx, saveFixture } = setup();
+    await saveFixture();
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-1', NO_FILTER).evidence).toEqual({
+      screenshotHref: `/audits/${AUDIT_ID}/preuves/page-1/snapshot/capture.png`,
+      domHref: `/audits/${AUDIT_ID}/preuves/page-1/snapshot/dom.html`,
+    });
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-3', NO_FILTER).evidence).toEqual({
+      screenshotHref: `/audits/${AUDIT_ID}/preuves/page-3/snapshot/capture.png`,
+      domHref: `/audits/${AUDIT_ID}/preuves/page-3/snapshot/dom.html`,
+    });
+  });
+
+  it('constats hors grille : lien avec leur nombre, absent quand il n’y en a pas', async () => {
+    const { ctx, saveFixture } = setup();
+    await saveFixture();
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-1', NO_FILTER).unmapped).toEqual({
+      label: 'Constats hors grille (1)',
+      href: `/audits/${AUDIT_ID}/pages/page-1/hors-grille`,
+    });
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-3', NO_FILTER).unmapped).toBeNull();
+  });
+
+  it('nombre d’images par ligne, filtres inchangés', async () => {
+    const { ctx, repository, saveFixture } = setup();
+    await saveFixture();
+    for (const criterion of ['1.1', '1.1', '3.2']) {
+      repository.addAttachment({
+        auditId: AUDIT_ID,
+        pageId: 'page-1',
+        criterion,
+        file: `${ctx.newId()}.png`,
+        mediaType: 'image/png',
+        size: 10,
+        caption: 'Capture de l’auditrice.',
+      });
+    }
+    const rows = getPageGrid(ctx, AUDIT_ID, 'page-1', NO_FILTER).themes.flatMap((t) => t.rows);
+    expect(rows.find((r) => r.criterion === '1.1')?.attachmentCount).toBe(2);
+    expect(rows.find((r) => r.criterion === '3.2')?.attachmentCount).toBe(1);
+    expect(rows.find((r) => r.criterion === '6.1')?.attachmentCount).toBe(0);
+  });
+});
+
+describe('écran d’un critère : détail des constats et images (spec 5.4, §3 et §6.4)', () => {
+  it('chaque groupe porte tous ses constats, au-delà des 3 sélecteurs affichés', async () => {
+    const { ctx, repository } = setup();
+    const audit = auditWithAxeFindings((findings) => [
+      ...findings.filter((f) => f.criterion !== '1.1'),
+      ...Array.from({ length: 5 }, (_, i) =>
+        finding({ level: 'certain', evidence: [{ kind: 'element', selector: `#e${i}` }] }),
+      ),
+    ]);
+    await repository.saveAudit({
+      id: AUDIT_ID,
+      audit,
+      info: reportInfoFixture(referential),
+      artifacts: createMemoryArtifactStore(),
+    });
+    const [group] = getCriterionScreen(ctx, AUDIT_ID, 'page-1', '1.1').proposal.groups;
+    expect(group?.selectors).toHaveLength(3);
+    expect(group?.findings).toHaveLength(5);
+    expect(group?.findings.map((f) => f.evidence[0])).toEqual(
+      Array.from({ length: 5 }, (_, i) => ({ kind: 'element', selector: `#e${i}`, html: null })),
+    );
+  });
+
+  it('images : adresse, légende en texte de remplacement, date, suppression nommée', async () => {
+    const { ctx, repository, saveFixture, setNow } = setup();
+    await saveFixture();
+    const add = (caption: string) =>
+      repository.addAttachment({
+        auditId: AUDIT_ID,
+        pageId: 'page-1',
+        criterion: '1.1',
+        file: `${ctx.newId()}.png`,
+        mediaType: 'image/png',
+        size: 10,
+        caption,
+      });
+    const first = add('Logo du bandeau.');
+    setNow('2026-12-14T10:30:00.000Z');
+    const second = add('Pied de page.');
+    const screen = getCriterionScreen(ctx, AUDIT_ID, 'page-1', '1.1');
+    expect(screen.attachments).toEqual([
+      {
+        id: first.id,
+        href: `/audits/${AUDIT_ID}/images/${first.id}`,
+        alt: 'Logo du bandeau.',
+        dateLabel: 'Ajoutée le 14 décembre 2026 à 10:00',
+        deleteHref: `/audits/${AUDIT_ID}/pages/page-1/criteres/1.1/images/${first.id}/supprimer`,
+        deleteLabel: 'Supprimer l’image : Logo du bandeau.',
+      },
+      {
+        id: second.id,
+        href: `/audits/${AUDIT_ID}/images/${second.id}`,
+        alt: 'Pied de page.',
+        dateLabel: 'Ajoutée le 14 décembre 2026 à 11:30',
+        deleteHref: `/audits/${AUDIT_ID}/pages/page-1/criteres/1.1/images/${second.id}/supprimer`,
+        deleteLabel: 'Supprimer l’image : Pied de page.',
+      },
+    ]);
+    expect(screen.addAttachmentHref).toBe(`/audits/${AUDIT_ID}/pages/page-1/criteres/1.1/images`);
+    expect(screen.canAddAttachment).toBe(true);
+    expect(getCriterionScreen(ctx, AUDIT_ID, 'page-1', '3.2').attachments).toEqual([]);
+  });
+
+  it('ajout possible seulement « à relire » et sous 10 images', async () => {
+    const { ctx, repository, saveFixture } = setup();
+    await saveFixture();
+    for (let n = 0; n < 10; n++) {
+      repository.addAttachment({
+        auditId: AUDIT_ID,
+        pageId: 'page-1',
+        criterion: '1.1',
+        file: `${ctx.newId()}.png`,
+        mediaType: 'image/png',
+        size: 10,
+        caption: `Image ${n + 1}`,
+      });
+    }
+    expect(getCriterionScreen(ctx, AUDIT_ID, 'page-1', '1.1').canAddAttachment).toBe(false);
+    expect(getCriterionScreen(ctx, AUDIT_ID, 'page-1', '3.2').canAddAttachment).toBe(true);
+    // Audit qui n'est plus « à relire » : lecture seule.
+    const done = testContext({
+      ...repository,
+      getCriterionReview: (...args) => {
+        const review = repository.getCriterionReview(...args);
+        return review === null ? null : { ...review, auditStatus: 'done' };
+      },
+    });
+    expect(getCriterionScreen(done, AUDIT_ID, 'page-1', '3.2').canAddAttachment).toBe(false);
   });
 });

@@ -33,6 +33,13 @@ import {
   REVIEW_LIMITS,
   ReviewConflictError,
   ReviewLimitError,
+  ATTACHMENT_LIMITS,
+  AttachmentLimitError,
+  UnknownAttachmentError,
+  type Attachment,
+  type AttachmentInput,
+  type AttachmentMediaType,
+  type UnmappedReview,
   USER_IMPACTS,
   type AuditRepository,
   type AuditRun,
@@ -808,6 +815,8 @@ function reviewedPage(row: Row): ReviewedPage {
     planned: readPlanned(row),
     finalUrl: text(row, 'final_url'),
     title: optionalText(row, 'title'),
+    domRef: text(row, 'dom_ref'),
+    screenshotRef: text(row, 'screenshot_ref'),
   };
 }
 
@@ -825,7 +834,8 @@ function getPageReview(db: DatabaseSync, auditId: string, pageId: string): PageR
       `SELECT v.criterion, v.proposed_status, v.final_status, v.comment,
          ${findingCountSql('certain')} AS certain, ${findingCountSql('review')} AS review,
          ${findingCountSql('ai')} AS ai,
-         (SELECT count(*) FROM non_conformity n WHERE n.verdict_rowid = v.id) AS nc_count
+         (SELECT count(*) FROM non_conformity n WHERE n.verdict_rowid = v.id) AS nc_count,
+         (SELECT count(*) FROM attachment a WHERE a.verdict_rowid = v.id) AS attachment_count
        FROM criterion_verdict v WHERE v.page_rowid = ? ORDER BY v.position`,
     )
     .all(integer(page, 'id'))
@@ -840,6 +850,7 @@ function getPageReview(db: DatabaseSync, auditId: string, pageId: string): PageR
       },
       nonConformityCount: integer(row, 'nc_count'),
       hasComment: optionalText(row, 'comment') !== null,
+      attachmentCount: integer(row, 'attachment_count'),
     }));
   return {
     auditId,
@@ -849,6 +860,7 @@ function getPageReview(db: DatabaseSync, auditId: string, pageId: string): PageR
     page: reviewedPage(page),
     criteria,
     decidedCount: criteria.filter((row) => row.finalStatus !== null).length,
+    unmappedCount: unmappedCount(db, integer(page, 'id')),
   };
 }
 
@@ -894,6 +906,7 @@ function getCriterionReview(
     revision: integer(row, 'revision'),
     updatedAt: optionalText(row, 'updated_at'),
     decisions: listDecisions(db, auditId, pageId, criterion),
+    attachments: readAttachments(db, 'a.verdict_rowid = ?', integer(row, 'id')),
   };
 }
 
@@ -1071,6 +1084,167 @@ export function openSqliteAuditRepository(
     getCriterionReview: (auditId, pageId, criterion) =>
       getCriterionReview(db, auditId, pageId, criterion),
     saveReview: (input) => saveReview(db, input, now().toISOString()),
+    getUnmappedReview: (auditId, pageId) => getUnmappedReview(db, auditId, pageId),
+    isAuditArtifact: (auditId, key) => isAuditArtifact(db, auditId, key),
+    listAttachments: (auditId, pageId, criterion) =>
+      readAttachments(db, 'a.verdict_rowid = ?', verdictRowid(db, auditId, pageId, criterion)),
+    addAttachment: (input) => addAttachment(db, input, now().toISOString()),
+    getAttachment: (auditId, attachmentId) => getAttachment(db, auditId, attachmentId),
+    deleteAttachment: (auditId, attachmentId) => deleteAttachment(db, auditId, attachmentId),
     close: () => db.close(),
   };
+}
+
+// --- Preuves (spec 5.4) ---
+
+/** Constats de la page dont le critère n'a pas de verdict (`?` ou hors référentiel). */
+function unmappedCount(db: DatabaseSync, pageRowid: number): number {
+  const row = db
+    .prepare(
+      `SELECT count(*) AS n FROM finding f JOIN detector_run r ON f.run_rowid = r.id
+       WHERE r.page_rowid = ? AND NOT EXISTS (
+         SELECT 1 FROM criterion_verdict v WHERE v.page_rowid = r.page_rowid AND v.criterion = f.criterion)`,
+    )
+    .get(pageRowid);
+  return row === undefined ? 0 : integer(row, 'n');
+}
+
+function getUnmappedReview(
+  db: DatabaseSync,
+  auditId: string,
+  pageId: string,
+): UnmappedReview | null {
+  const audit = db.prepare('SELECT name, status, created_at FROM audit WHERE id = ?').get(auditId);
+  if (audit === undefined) return null;
+  const page = auditedPageRow(db, auditId, pageId, '?');
+  const pageRowid = integer(page, 'id');
+  const verdictRows = db
+    .prepare('SELECT * FROM criterion_verdict WHERE page_rowid = ? ORDER BY position')
+    .all(pageRowid);
+  return {
+    auditId,
+    auditName: optionalText(audit, 'name'),
+    auditCreatedAt: text(audit, 'created_at'),
+    auditStatus: text(audit, 'status') as AuditStatus,
+    page: reviewedPage(page),
+    findings: readAggregation(verdictRows, readRuns(db, pageRowid), []).unmapped,
+  };
+}
+
+/**
+ * Clé citée par une preuve `screenshot` ou par l'instantané d'une page de l'audit. Seule une preuve
+ * `screenshot` a un champ `ref` (schéma `evidenceSchema`).
+ */
+function isAuditArtifact(db: DatabaseSync, auditId: string, key: string): boolean {
+  const row = db
+    .prepare(
+      `SELECT EXISTS (
+         SELECT 1 FROM page p WHERE p.audit_id = ?1 AND (p.dom_ref = ?2 OR p.screenshot_ref = ?2)
+       ) OR EXISTS (
+         SELECT 1 FROM evidence e
+         JOIN finding f ON e.finding_rowid = f.id
+         JOIN detector_run r ON f.run_rowid = r.id
+         JOIN page p ON r.page_rowid = p.id
+         WHERE p.audit_id = ?1 AND e.data ->> '$.ref' = ?2
+       ) AS cited`,
+    )
+    .get(auditId, key);
+  return row !== undefined && integer(row, 'cited') === 1;
+}
+
+/** Rang du verdict (page auditée, critère du référentiel) ; `UnknownVerdictError` sinon. */
+function verdictRowid(
+  db: DatabaseSync,
+  auditId: string,
+  pageId: string,
+  criterion: string,
+): number {
+  const row = db
+    .prepare(
+      `SELECT v.id FROM criterion_verdict v JOIN page p ON v.page_rowid = p.id
+       WHERE p.audit_id = ? AND p.page_id = ? AND v.criterion = ?`,
+    )
+    .get(auditId, pageId, criterion);
+  if (row === undefined) throw new UnknownVerdictError(auditId, pageId, criterion);
+  return integer(row, 'id');
+}
+
+const ATTACHMENT_SELECT = `
+  SELECT a.*, p.page_id, v.criterion FROM attachment a
+  JOIN criterion_verdict v ON a.verdict_rowid = v.id
+  JOIN page p ON v.page_rowid = p.id`;
+
+function readAttachment(row: Row): Attachment {
+  return {
+    id: integer(row, 'id'),
+    pageId: text(row, 'page_id'),
+    criterion: text(row, 'criterion'),
+    file: text(row, 'file'),
+    mediaType: text(row, 'media_type') as AttachmentMediaType,
+    size: integer(row, 'size'),
+    caption: text(row, 'caption'),
+    createdAt: text(row, 'created_at'),
+  };
+}
+
+function readAttachments(
+  db: DatabaseSync,
+  where: string,
+  ...values: SQLInputValue[]
+): Attachment[] {
+  return db
+    .prepare(`${ATTACHMENT_SELECT} WHERE ${where} ORDER BY a.id`)
+    .all(...values)
+    .map(readAttachment);
+}
+
+function getAttachment(db: DatabaseSync, auditId: string, attachmentId: number): Attachment | null {
+  const [attachment] = readAttachments(db, 'p.audit_id = ? AND a.id = ?', auditId, attachmentId);
+  return attachment ?? null;
+}
+
+function addAttachment(db: DatabaseSync, input: AttachmentInput, at: string): Attachment {
+  const { auditId, pageId, criterion } = input;
+  return transaction(db, () => {
+    const status = statusOf(db, auditId);
+    if (status !== 'review') throw new AuditStateError(auditId, status, 'joindre une image');
+    const verdictId = verdictRowid(db, auditId, pageId, criterion);
+    if (input.caption.trim() === '') throw new ReviewLimitError('légende vide.');
+    if (input.caption.length > ATTACHMENT_LIMITS.caption) {
+      throw new ReviewLimitError(`légende de plus de ${ATTACHMENT_LIMITS.caption} caractères.`);
+    }
+    const count = db
+      .prepare('SELECT count(*) AS n FROM attachment WHERE verdict_rowid = ?')
+      .get(verdictId);
+    if (count !== undefined && integer(count, 'n') >= ATTACHMENT_LIMITS.perCriterion) {
+      throw new AttachmentLimitError(ATTACHMENT_LIMITS.perCriterion);
+    }
+    const result = db
+      .prepare(
+        `INSERT INTO attachment (verdict_rowid, file, media_type, size, caption, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(verdictId, input.file, input.mediaType, input.size, input.caption, at);
+    return {
+      id: Number(result.lastInsertRowid),
+      pageId,
+      criterion,
+      file: input.file,
+      mediaType: input.mediaType,
+      size: input.size,
+      caption: input.caption,
+      createdAt: at,
+    };
+  });
+}
+
+function deleteAttachment(db: DatabaseSync, auditId: string, attachmentId: number): Attachment {
+  return transaction(db, () => {
+    const attachment = getAttachment(db, auditId, attachmentId);
+    if (attachment === null) throw new UnknownAttachmentError(auditId, attachmentId);
+    const status = statusOf(db, auditId);
+    if (status !== 'review') throw new AuditStateError(auditId, status, 'supprimer une image');
+    db.prepare('DELETE FROM attachment WHERE id = ?').run(attachmentId);
+    return attachment;
+  });
 }

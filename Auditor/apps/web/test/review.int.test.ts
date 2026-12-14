@@ -77,6 +77,8 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
       'Non conforme',
       '2 certains',
       'Non testé',
+      // Colonne « Images » (depuis 5.4) : vide sans image.
+      '',
     ]);
     expect(await gridRow(page, 'Couleurs', '3.2')).toEqual([
       '3.2',
@@ -84,6 +86,7 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
       'À vérifier',
       '1 à vérifier',
       'Non testé',
+      '',
     ]);
     const link = page
       .getByRole('table', { name: 'Images' })

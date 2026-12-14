@@ -1,9 +1,9 @@
 import {
+  ATTACHMENT_LIMITS,
   AuditStateError,
   PROPOSED_STATUSES,
   REVIEW_LIMITS,
   ReviewConflictError,
-  UnknownVerdictError,
   type CriterionReview,
   type CriterionVerdict,
   type DecisionOrigin,
@@ -14,7 +14,7 @@ import {
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
 import type { FieldError } from './audit-form.ts';
-import { AuditNotFoundError } from './audits.ts';
+import { findingView, type FindingView } from './evidence.ts';
 import { auditTitle, formatDateTime, progressLabel } from './format.ts';
 import {
   PROPOSAL_ORIGIN,
@@ -25,22 +25,14 @@ import {
   type NonConformityFields,
   type ReviewFormFields,
 } from './review-form.ts';
+import { guarded, pageView } from './review-access.ts';
 import { reviewPaths } from './review-paths.ts';
 
+export { ReviewNotFoundError } from './review-access.ts';
 export { reviewPaths } from './review-paths.ts';
 
 // Grille de saisie préremplie (spec 5.3) : grille d'une page, écran d'un critère, reprise des
 // propositions, enregistrement. Ni Next ni React ici (spec 5.1, §4).
-
-/** Page inconnue, non auditable, ou critère inconnu : écran introuvable (404). */
-export class ReviewNotFoundError extends Error {
-  constructor(auditId: string, pageId: string, criterion?: string) {
-    super(
-      `Saisie introuvable : audit ${auditId}, ${pageId}${criterion === undefined ? '' : `, critère ${criterion}`}.`,
-    );
-    this.name = 'ReviewNotFoundError';
-  }
-}
 
 /** Libellés des statuts finaux, « Non testé » compris (spec 5.3, §3). */
 export const FINAL_STATUS_LABELS: Readonly<Record<FinalStatus | 'NT', string>> = {
@@ -242,6 +234,8 @@ export interface GridRow {
   finalStatus: FinalStatus | null;
   /** « Conforme »… « Non testé ». */
   finalLabel: string;
+  /** Images de l'auditeur (spec 5.4, §6.4). */
+  attachmentCount: number;
 }
 
 export interface GridTheme {
@@ -264,6 +258,10 @@ export interface PageGrid {
   shownCount: number;
   /** Thématiques ayant au moins un critère retenu. */
   themes: GridTheme[];
+  /** Preuves de la page (spec 5.4, §4.2). */
+  evidence: { screenshotHref: string; domHref: string };
+  /** Lien vers les constats hors grille ; `null` s'il n'y en a pas (spec 5.4, §5). */
+  unmapped: { label: string; href: string } | null;
 }
 
 export function getPageGrid(
@@ -292,6 +290,7 @@ export function getPageGrid(
         findingsLabel: findingsLabel(row.findings),
         finalStatus: row.finalStatus,
         finalLabel: FINAL_STATUS_LABELS[row.finalStatus ?? 'NT'],
+        attachmentCount: row.attachmentCount,
       });
     }
     shownCount += rows.length;
@@ -307,6 +306,17 @@ export function getPageGrid(
     filters,
     shownCount,
     themes,
+    evidence: {
+      screenshotHref: reviewPaths.evidence(auditId, review.page.screenshotRef),
+      domHref: reviewPaths.evidence(auditId, review.page.domRef),
+    },
+    unmapped:
+      review.unmappedCount === 0
+        ? null
+        : {
+            label: `Constats hors grille (${review.unmappedCount})`,
+            href: reviewPaths.unmapped(auditId, pageId),
+          },
   };
 }
 
@@ -317,6 +327,19 @@ export interface DecisionView {
   toLabel: string;
   originLabel: string;
   reason: string | null;
+}
+
+/** Image de l'auditeur, prête à afficher (spec 5.4, §6.4). */
+export interface AttachmentView {
+  id: number;
+  href: string;
+  /** Légende : texte de remplacement de l'image. */
+  alt: string;
+  /** « Ajoutée le 14 décembre 2026 à 10:00 ». */
+  dateLabel: string;
+  deleteHref: string;
+  /** « Supprimer l’image : <légende> ». */
+  deleteLabel: string;
 }
 
 export interface CriterionScreen {
@@ -336,8 +359,8 @@ export interface CriterionScreen {
     coveredBy: string[];
     failedDetectors: string[];
     notApplicableBy: string[];
-    /** Groupes de constats, 3 sélecteurs au plus chacun. */
-    groups: FindingGroup[];
+    /** Groupes de constats, 3 sélecteurs au plus chacun, avec le détail des constats (spec 5.4, §3). */
+    groups: (FindingGroup & { findings: FindingView[] })[];
     /** Statut repris par « Reprendre la proposition » ; `null` : pas de bouton. */
     proposedFinal: FinalStatus | null;
   };
@@ -351,6 +374,11 @@ export interface CriterionScreen {
   previousHref: string | null;
   nextHref: string | null;
   saveHref: string;
+  /** Images de l'auditeur, dans l'ordre d'ajout (spec 5.4, §6.4). */
+  attachments: AttachmentView[];
+  /** Formulaire d'ajout : audit « à relire » et moins de 10 images. */
+  canAddAttachment: boolean;
+  addAttachmentHref: string;
 }
 
 export function getCriterionScreen(
@@ -386,6 +414,9 @@ export function getCriterionScreen(
       groups: findingGroups(verdict).map((group) => ({
         ...group,
         selectors: group.selectors.slice(0, SHOWN_SELECTORS),
+        findings: verdict.findings
+          .filter((finding) => `${finding.detector}/${finding.ruleId}` === group.source)
+          .map((finding) => findingView(finding, auditId)),
       })),
       proposedFinal: proposalDraft(verdict)?.status ?? null,
     },
@@ -402,6 +433,17 @@ export function getCriterionScreen(
     previousHref: neighbour(ids[index - 1]),
     nextHref: neighbour(ids[index + 1]),
     saveHref: reviewPaths.save(auditId, pageId, criterion),
+    attachments: review.attachments.map((attachment) => ({
+      id: attachment.id,
+      href: reviewPaths.attachment(auditId, attachment.id),
+      alt: attachment.caption,
+      dateLabel: `Ajoutée le ${formatDateTime(attachment.createdAt, ctx.timeZone)}`,
+      deleteHref: reviewPaths.deleteAttachment(auditId, pageId, criterion, attachment.id),
+      deleteLabel: `Supprimer l’image : ${attachment.caption}`,
+    })),
+    canAddAttachment:
+      review.auditStatus === 'review' && review.attachments.length < ATTACHMENT_LIMITS.perCriterion,
+    addAttachmentHref: reviewPaths.addAttachment(auditId, pageId, criterion),
   };
 }
 
@@ -528,34 +570,6 @@ function findingsLabel({ certain, review, ai }: FindingCounts): string {
 }
 
 /** Libellé, sinon titre du document, sinon adresse demandée. */
-function pageView(page: CriterionReview['page']): { id: string; title: string; url: string } {
-  return {
-    id: page.id,
-    title: page.planned.label ?? page.title ?? page.planned.url,
-    url: page.planned.url,
-  };
-}
-
-/** Lecture du dépôt : audit inconnu → `AuditNotFoundError` ; verdict absent → `ReviewNotFoundError`. */
-function guarded<T>(
-  auditId: string,
-  pageId: string,
-  criterion: string | undefined,
-  read: () => T | null,
-): T {
-  let value: T | null;
-  try {
-    value = read();
-  } catch (error) {
-    if (error instanceof UnknownVerdictError) {
-      throw new ReviewNotFoundError(auditId, pageId, criterion);
-    }
-    throw error;
-  }
-  if (value === null) throw new AuditNotFoundError(auditId);
-  return value;
-}
-
 function criterionReview(
   ctx: ServiceContext,
   auditId: string,

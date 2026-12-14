@@ -6,7 +6,14 @@ import {
   type AuditFormFields,
   type ReviewFormFields,
 } from '../../../server/services/index.ts';
-import type { AuditFormState, ReviewFormState } from '../_lib/form-posts.ts';
+import {
+  IMAGE_OUTCOMES,
+  IMAGE_PARAM,
+  IMAGE_STATE_PARAM,
+  type AuditFormState,
+  type ImageFormState,
+  type ReviewFormState,
+} from '../_lib/form-posts.ts';
 
 export interface FormSearchParams {
   saisie?: string | string[];
@@ -45,4 +52,29 @@ export function reviewStateFrom(searchParams: FormSearchParams, stored: ReviewFo
 export function reviewHasErrors(searchParams: FormSearchParams): boolean {
   const kept = getFlash<ReviewFormState>(searchParams.saisie);
   return kept !== undefined && kept.errors.length > 0;
+}
+
+export interface ImageSearchParams {
+  [IMAGE_PARAM]?: string | string[];
+  [IMAGE_STATE_PARAM]?: string | string[];
+}
+
+const IMAGE_STATUS_MESSAGES: Readonly<Record<string, string>> = {
+  [IMAGE_OUTCOMES.added]: 'Image ajoutée.',
+  [IMAGE_OUTCOMES.removed]: 'Image supprimée.',
+};
+
+/** Section des images (spec 5.4, §6.4) : refus du dernier envoi, message d'état d'une réussite. */
+export function imageStateFrom(searchParams: ImageSearchParams): ImageFormState & {
+  status: string | null;
+} {
+  const kept = getFlash<ImageFormState>(searchParams[IMAGE_STATE_PARAM]);
+  const outcome = searchParams[IMAGE_PARAM];
+  const status = typeof outcome === 'string' ? (IMAGE_STATUS_MESSAGES[outcome] ?? null) : null;
+  return {
+    errors: kept?.errors ?? [],
+    caption: kept?.caption ?? '',
+    message: kept?.message ?? null,
+    status,
+  };
 }

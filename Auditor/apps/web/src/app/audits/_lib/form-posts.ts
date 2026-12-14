@@ -1,8 +1,13 @@
 import { getDataState, type ServiceContext } from '../../../server/context.ts';
 import { putFlash } from '../../../server/flash.ts';
 import {
+  ATTACHMENT_MESSAGES,
   AuditActionError,
   AuditNotFoundError,
+  IMAGE_FIELD_ID,
+  addCriterionAttachment,
+  removeCriterionAttachment,
+  uploadTooLarge,
   cancelAudit,
   createAudit,
   deleteAudit,
@@ -44,6 +49,18 @@ export interface ReviewFormState {
 
 /** Paramètre de l'adresse après un enregistrement : critère enregistré. */
 export const SAVED_PARAM = 'enregistre';
+
+/** Envoi d'image refusé (spec 5.4, §6.4) : erreurs et légende, ou message (suppression). */
+export interface ImageFormState {
+  errors: FieldError[];
+  caption: string;
+  message: string | null;
+}
+
+/** Paramètres de l'adresse après un envoi d'image : issue (`ajoutee`, `supprimee`), refus gardé. */
+export const IMAGE_PARAM = 'image';
+export const IMAGE_STATE_PARAM = 'image-saisie';
+export const IMAGE_OUTCOMES = { added: 'ajoutee', removed: 'supprimee' } as const;
 
 /** Refus d'une action, affiché sur la vue d'ensemble. */
 export interface ActionNotice {
@@ -181,6 +198,88 @@ export function postReview(
   }
 }
 
+/** Retour à la section des images de l'écran du critère, avec l'issue ou le refus. */
+function imagesOutcome(
+  auditId: string,
+  pageId: string,
+  criterion: string,
+  result: { outcome: string } | ImageFormState,
+): Outcome {
+  const self = reviewPaths.criterion(auditId, pageId, criterion);
+  const query =
+    'outcome' in result
+      ? `${IMAGE_PARAM}=${result.outcome}`
+      : `${IMAGE_STATE_PARAM}=${putFlash(result)}`;
+  return `${self}?${query}#images`;
+}
+
+/** Envoi d'une image (spec 5.4, §6.4) : enregistrée aussitôt, puis retour à la section. */
+export async function postAddImage(
+  auditId: string,
+  pageId: string,
+  criterion: string,
+  formData: FormData,
+): Promise<Outcome> {
+  const state = getDataState();
+  if (state.kind !== 'ready') return '/';
+  try {
+    const result = await addCriterionAttachment(
+      state.context,
+      auditId,
+      pageId,
+      criterion,
+      formData,
+    );
+    return imagesOutcome(
+      auditId,
+      pageId,
+      criterion,
+      result.ok
+        ? { outcome: IMAGE_OUTCOMES.added }
+        : { errors: result.errors, caption: result.caption, message: null },
+    );
+  } catch (error) {
+    if (error instanceof AuditNotFoundError || error instanceof ReviewNotFoundError) {
+      return reviewPaths.criterion(auditId, pageId, criterion);
+    }
+    throw error;
+  }
+}
+
+/** Corps trop lourd, refusé avant lecture (spec 5.4, §6.6). */
+export const imageTooLarge = (auditId: string, pageId: string, criterion: string): Outcome =>
+  imagesOutcome(auditId, pageId, criterion, {
+    errors: [{ fieldId: IMAGE_FIELD_ID, message: ATTACHMENT_MESSAGES.tooLarge }],
+    caption: '',
+    message: null,
+  });
+
+/** Suppression d'une image (spec 5.4, §6.4) : aussitôt, puis retour à la section. */
+export async function postRemoveImage(
+  auditId: string,
+  pageId: string,
+  criterion: string,
+  attachmentId: string,
+): Promise<Outcome> {
+  const state = getDataState();
+  if (state.kind !== 'ready') return '/';
+  const result = await removeCriterionAttachment(
+    state.context,
+    auditId,
+    pageId,
+    criterion,
+    attachmentId,
+  );
+  return imagesOutcome(
+    auditId,
+    pageId,
+    criterion,
+    result.ok
+      ? { outcome: IMAGE_OUTCOMES.removed }
+      : { errors: [], caption: '', message: result.message },
+  );
+}
+
 /**
  * Envoi venu d'une page de l'application ? Next ne vérifie l'origine que pour les Server Actions :
  * ici, l'en-tête `Origin` doit être celui de l'application (protection contre les envois d'autres sites).
@@ -191,13 +290,29 @@ function sameOrigin(request: Request): boolean {
   return origin !== null && host !== null && new URL(origin).host === host;
 }
 
+const redirect = (location: Outcome) => new Response(null, { status: 303, headers: { location } });
+
+const forbidden = () => new Response('Envoi refusé : origine inconnue.', { status: 403 });
+
 /** Route Handler d'un envoi : origine vérifiée, puis redirection 303 vers l'écran suivant. */
 export async function handlePost(
   request: Request,
-  work: (formData: FormData) => Outcome,
+  work: (formData: FormData) => Outcome | Promise<Outcome>,
 ): Promise<Response> {
-  if (!sameOrigin(request))
-    return new Response('Envoi refusé : origine inconnue.', { status: 403 });
-  const location = work(await request.formData());
-  return new Response(null, { status: 303, headers: { location } });
+  if (!sameOrigin(request)) return forbidden();
+  return redirect(await work(await request.formData()));
+}
+
+/**
+ * Route Handler d'un envoi de fichier : origine vérifiée, puis taille annoncée du corps (refus avant
+ * lecture, `tooLarge`), puis `work`.
+ */
+export async function handleUpload(
+  request: Request,
+  tooLarge: () => Outcome,
+  work: (formData: FormData) => Promise<Outcome>,
+): Promise<Response> {
+  if (!sameOrigin(request)) return forbidden();
+  if (uploadTooLarge(request.headers.get('content-length'))) return redirect(tooLarge());
+  return redirect(await work(await request.formData()));
 }

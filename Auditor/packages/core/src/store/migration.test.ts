@@ -14,7 +14,9 @@ import {
   type AuditRun,
   type AuditStatus,
   type DecisionRecord,
+  type FinalStatus,
   type FinalVerdict,
+  type NonConformity,
   type StoredAuditSummary,
 } from './index.ts';
 import type { AuditPlan } from '../sample/index.ts';
@@ -68,11 +70,11 @@ describe('migration de la base : version 1 → 2 (spec 5.2, §4.1)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 });
   });
 
-  it('ouverture : dernière version (3 depuis la 5.3), table audit_run, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (4 depuis la 5.4), table audit_run, clés étrangères cohérentes', async () => {
     const file = await v1Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
     expect(
       db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'audit_run'")
@@ -204,11 +206,11 @@ describe('migration de la base : version 2 → 3 (spec 5.3, §4.4)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
   });
 
-  it('ouverture : version 3, table non_conformity, colonnes ajoutées, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (4 depuis la 5.4), table non_conformity, colonnes ajoutées, clés étrangères cohérentes', async () => {
     const file = await v2Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
     const columns = (table: string) =>
       db
         .prepare(`SELECT name FROM pragma_table_info('${table}')`)
@@ -303,5 +305,134 @@ describe('migration de la base : version 2 → 3 (spec 5.3, §4.4)', () => {
       name: 'origin',
     });
     expect(db.prepare('SELECT count(*) AS n FROM audit').get()).toEqual({ n: 4 });
+  });
+});
+
+/**
+ * Base enregistrée par l'outil en version 3 du schéma (étape 5.3, avant tout changement de la 5.4) :
+ * mêmes audits que la base version 2, plus deux saisies de Sami sur l'audit de l'application
+ * (1.1 non conforme avec deux non-conformités et un commentaire ; 8.1 non testé avec un commentaire).
+ */
+const V3_DB = fileURLToPath(new URL('./__fixtures__/audits-v3.db', import.meta.url));
+const V3_EXPECTED = fileURLToPath(
+  new URL('./__fixtures__/audits-v3.expected.json', import.meta.url),
+);
+
+interface ExpectedV3 extends Omit<ExpectedV2, 'decisions'> {
+  decisions: DecisionRecord[];
+  appDecisions: DecisionRecord[];
+  reviews: Record<
+    string,
+    {
+      comment: string | null;
+      nonConformities: NonConformity[];
+      revision: number;
+      updatedAt: string | null;
+      finalStatus: FinalStatus | null;
+    }
+  >;
+}
+
+async function v3Copy(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'a11y-migration-v3-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'audits.db');
+  await copyFile(V3_DB, file);
+  return file;
+}
+
+const readExpectedV3 = async () => JSON.parse(await readFile(V3_EXPECTED, 'utf8')) as ExpectedV3;
+
+describe('migration de la base : version 3 → 4 (spec 5.4, §6.2)', () => {
+  it('la fixture est bien une base version 3', async () => {
+    const db = raw(await v3Copy());
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+  });
+
+  it('ouverture : version 4, table attachment, clés étrangères cohérentes', async () => {
+    const file = await v3Copy();
+    openSqliteAuditRepository(file).close();
+    const db = raw(file);
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
+    expect(
+      db
+        .prepare("SELECT name FROM pragma_table_info('attachment')")
+        .all()
+        .map((row) => row['name']),
+    ).toEqual(
+      expect.arrayContaining([
+        'verdict_rowid',
+        'file',
+        'media_type',
+        'size',
+        'caption',
+        'created_at',
+      ]),
+    );
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+  });
+
+  it('données identiques : résumés, rapports JSON, audits, lancements, journaux, saisies', async () => {
+    const expected = await readExpectedV3();
+    const repository = open(await v3Copy());
+    expect(repository.listAudits()).toEqual(expected.summaries);
+    for (const [id, report] of Object.entries(expected.reports)) {
+      const audit = repository.getAudit(id);
+      if (audit === null) throw new Error(`audit ${id} absent`);
+      expect(JSON.parse(JSON.stringify(buildSampleJsonReport(audit, info)))).toEqual(report);
+    }
+    for (const [id, summary] of Object.entries(expected.audits)) {
+      expect(repository.getAudit(id)).toMatchObject({
+        name: summary.name,
+        auditor: summary.auditor,
+        status: summary.status,
+        useAi: summary.useAi,
+        plan: summary.plan,
+      });
+      expect(repository.getRun(id)).toEqual(expected.runs[id]);
+    }
+    expect(repository.listDecisions(V2_CLI_ID)).toEqual(expected.decisions);
+    expect(repository.listDecisions(V2_APP_ID)).toEqual(expected.appDecisions);
+    for (const [key, review] of Object.entries(expected.reviews)) {
+      const [pageId = '', criterion = ''] = key.split('/');
+      expect(repository.getCriterionReview(V2_APP_ID, pageId, criterion)).toMatchObject({
+        ...review,
+        attachments: [],
+      });
+    }
+  });
+
+  it('images après migration : aucune, puis ajout possible sur l’audit de l’application', async () => {
+    const repository = open(await v3Copy());
+    expect(repository.listAttachments(V2_APP_ID, 'page-1', '1.1')).toEqual([]);
+    const added = repository.addAttachment({
+      auditId: V2_APP_ID,
+      pageId: 'page-1',
+      criterion: '1.1',
+      file: '3f2a1b0c-4d5e-4f60-8a7b-9c0d1e2f3a4b.png',
+      mediaType: 'image/png',
+      size: 1234,
+      caption: 'Logo du bandeau, sans alternative.',
+    });
+    expect(repository.listAttachments(V2_APP_ID, 'page-1', '1.1')).toEqual([added]);
+    expect(
+      repository.getPageReview(V2_APP_ID, 'page-1')?.criteria.find((r) => r.criterion === '1.1'),
+    ).toMatchObject({ attachmentCount: 1, nonConformityCount: 2 });
+  });
+
+  it('échec au milieu de la migration : base intacte, toujours en version 3', async () => {
+    const file = await v3Copy();
+    // Objet qui gêne la migration : la table des images existe déjà, avec un autre schéma.
+    const blocker = new DatabaseSync(file);
+    blocker.exec('CREATE TABLE attachment (x INTEGER)');
+    blocker.close();
+    expect(() => openSqliteAuditRepository(file)).toThrow(StoreOpenError);
+    const db = raw(file);
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    expect(db.prepare("SELECT name FROM pragma_table_info('attachment')").all()).toEqual([
+      { name: 'x' },
+    ]);
+    expect(db.prepare('SELECT count(*) AS n FROM non_conformity').get()).toEqual({ n: 2 });
   });
 });

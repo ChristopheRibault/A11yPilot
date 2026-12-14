@@ -9,10 +9,13 @@ import {
 import { Breadcrumb, DataTable, PageTitle } from '../../../../../../../ui/index.ts';
 import { DataStateNotice } from '../../../../../../_components/DataStateNotice.tsx';
 import { ErrorSummary } from '../../../../../_components/fields.tsx';
+import { CriterionImages } from '../../../../../_components/CriterionImages.tsx';
 import {
+  imageStateFrom,
   reviewHasErrors,
   reviewStateFrom,
   type FormSearchParams,
+  type ImageSearchParams,
 } from '../../../../../_components/form-state.ts';
 import { loadAudit } from '../../../../../_components/load.ts';
 import { Proposal, ReviewForm } from '../../../../../_components/ReviewForm.tsx';
@@ -22,7 +25,9 @@ export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{ id: string; pageId: string; criterion: string }>;
-  searchParams: Promise<FormSearchParams & { [SAVED_PARAM]?: string | string[] }>;
+  searchParams: Promise<
+    FormSearchParams & ImageSearchParams & { [SAVED_PARAM]?: string | string[] }
+  >;
 }
 
 async function load(params: Props['params']) {
@@ -35,7 +40,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (loaded.unavailable !== undefined) return { title: 'Critère' };
   const { criterion, page } = loaded.value;
   const title = `Critère ${criterion.id} – ${page.title}`;
-  return { title: reviewHasErrors(await searchParams) ? `Erreur : ${title}` : title };
+  const query = await searchParams;
+  const hasErrors = reviewHasErrors(query) || imageStateFrom(query).errors.length > 0;
+  return { title: hasErrors ? `Erreur : ${title}` : title };
 }
 
 /** Écran d'un critère : proposition de l'outil, saisie, journal (spec 5.3, §6.3). */
@@ -53,6 +60,7 @@ export default async function CriterionReviewScreen({ params, searchParams }: Re
   const query = await searchParams;
   const { fields, errors, conflict, rows } = reviewStateFrom(query, screen.form);
   const saved = typeof query[SAVED_PARAM] === 'string' ? query[SAVED_PARAM] : undefined;
+  const images = imageStateFrom(query);
   return (
     <>
       <Breadcrumb
@@ -83,6 +91,10 @@ export default async function CriterionReviewScreen({ params, searchParams }: Re
           <StoredVersion stored={screen.form} />
         </>
       )}
+      {(images.status ?? images.message) !== null && (
+        <p role="status">{images.status ?? images.message}</p>
+      )}
+      <CriterionImages screen={screen} errors={images.errors} caption={images.caption} />
       <Journal screen={screen} />
       <CriterionNavigation screen={screen} />
     </>

@@ -71,9 +71,26 @@
     outline-offset: var(--focus-offset);
   }
 
-  code {
+  code,
+  pre {
     font-family: var(--font-mono);
     font-size: 0.95em;
+  }
+
+  /* Extrait HTML d'un constat (spec 5.4, §3) : retours à la ligne gardés, jamais de défilement. */
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Captures et images de l'auditeur (spec 5.4, §4.2) : image entière, 25rem de haut au plus. */
+  img {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 25rem;
+    inline-size: auto;
+    block-size: auto;
   }
 
   dl {

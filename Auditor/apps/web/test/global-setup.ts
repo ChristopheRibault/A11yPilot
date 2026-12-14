@@ -15,7 +15,17 @@ import {
 import coreSetup from '@a11y-auditor/core/testing/global-setup';
 import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
 import type { TestProject } from 'vitest/node';
-import { AUDIT_ID, CORRUPT_ID, OTHER_ID, REVIEW_ID, type WebServers } from './web-fixtures.ts';
+import {
+  AUDIT_ID,
+  CORRUPT_ID,
+  DONE_ID,
+  EVIDENCE_ID,
+  OTHER_ID,
+  REVIEW_ID,
+  SCRIPT_EXCERPT,
+  TINY_PNG,
+  type WebServers,
+} from './web-fixtures.ts';
 
 declare module 'vitest' {
   interface ProvidedContext {
@@ -83,22 +93,50 @@ async function prepareDatabase(dataDir: string): Promise<void> {
   }
 }
 
-/** Base de la grille de saisie (spec 5.3) : un audit « à relire », auditrice Camille, rien de décidé. */
+/** Fixture de 4.3 dont l'extrait HTML du premier constat du 1.1 contient un script (spec 5.4, §3). */
+function evidenceAudit(referential: ReturnType<typeof loadRgaaReferential>) {
+  const audit = sampleAuditFixture(referential);
+  const page = audit.pages[0];
+  const run = page?.audit.ok === true ? page.audit.runs[0] : undefined;
+  const first = run?.outcome === 'succeeded' ? run.result.findings[0] : undefined;
+  if (first === undefined) throw new Error('constat 1.1 de la fixture attendu');
+  first.evidence = first.evidence.map((evidence) =>
+    evidence.kind === 'element' ? { ...evidence, html: SCRIPT_EXCERPT } : evidence,
+  );
+  return audit;
+}
+
+/**
+ * Base de la grille de saisie (spec 5.3) : un audit « à relire », auditrice Camille, rien de décidé ;
+ * pour les preuves (spec 5.4) : un audit dont la capture du piège clavier existe, et un audit
+ * « terminé ».
+ */
 async function prepareReviewDatabase(dataDir: string): Promise<void> {
   const referential = loadRgaaReferential('4.1.2');
   const repository = openSqliteAuditRepository(join(dataDir, 'audits.db'));
   try {
-    await repository.saveAudit({
-      id: REVIEW_ID,
-      name: 'Médiathèque des Tilleuls',
-      auditor: 'Camille',
-      audit: sampleAuditFixture(referential),
-      info: reportInfoFixture(referential),
-      artifacts: createDirectoryArtifactStore(join(dataDir, 'artifacts', REVIEW_ID)),
-    });
+    const save = (id: string, name: string, audit = sampleAuditFixture(referential)) =>
+      repository.saveAudit({
+        id,
+        name,
+        auditor: 'Camille',
+        audit,
+        info: reportInfoFixture(referential),
+        artifacts: createDirectoryArtifactStore(join(dataDir, 'artifacts', id)),
+      });
+    await save(REVIEW_ID, 'Médiathèque des Tilleuls');
+    await save(EVIDENCE_ID, 'Jardin botanique', evidenceAudit(referential));
+    await createDirectoryArtifactStore(join(dataDir, 'artifacts', EVIDENCE_ID)).put(
+      'page-1/keyboard/piege.png',
+      new Uint8Array(TINY_PNG),
+    );
+    await save(DONE_ID, 'Office de tourisme');
   } finally {
     repository.close();
   }
+  const db = new DatabaseSync(join(dataDir, 'audits.db'));
+  db.prepare("UPDATE audit SET status = 'done' WHERE id = ?").run(DONE_ID);
+  db.close();
 }
 
 function freePort(): Promise<number> {
@@ -200,6 +238,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
       creationDataDir: creationDir,
       corrupt,
       review,
+      reviewDataDir: reviewDir,
     });
   } catch (error) {
     await teardown();

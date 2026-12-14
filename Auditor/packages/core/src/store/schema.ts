@@ -193,6 +193,21 @@ const MIGRATIONS: readonly string[] = [
 
   CREATE INDEX non_conformity_verdict ON non_conformity (verdict_rowid);
   `,
+  // Version 4 (spec 5.4, §6.2) : images de l'auditeur. Ajout seulement ; les fichiers sont hors de la
+  // base (`<A11Y_DATA_DIR>/attachments/<audit>/<file>`).
+  `
+  CREATE TABLE attachment (
+    id INTEGER PRIMARY KEY,
+    verdict_rowid INTEGER NOT NULL REFERENCES criterion_verdict (id),
+    file TEXT NOT NULL UNIQUE,
+    media_type TEXT NOT NULL CHECK (media_type IN ('image/png', 'image/jpeg', 'image/webp')),
+    size INTEGER NOT NULL CHECK (size > 0),
+    caption TEXT NOT NULL CHECK (length(caption) BETWEEN 1 AND 300),
+    created_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE INDEX attachment_verdict ON attachment (verdict_rowid);
+  `,
 ];
 
 /** Version du schéma de la base (`PRAGMA user_version`). */

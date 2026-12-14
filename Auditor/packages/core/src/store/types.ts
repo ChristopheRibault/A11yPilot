@@ -1,7 +1,7 @@
 import type { CriterionVerdict, PageAggregation } from '../aggregate/index.ts';
 import type { ArtifactStore } from '../artifacts/index.ts';
 import type { CollectError, PageSnapshot } from '../collect/index.ts';
-import type { CriterionId, DetectorRun, ProposedStatus } from '../model/index.ts';
+import type { CriterionId, DetectorRun, Finding, ProposedStatus } from '../model/index.ts';
 import type { ReportAi, ReportInfo } from '../report/index.ts';
 import type { AuditPlan, PlannedPage, SampleAggregation, SampleAudit } from '../sample/index.ts';
 
@@ -173,6 +173,8 @@ export interface PageReviewRow {
   findings: FindingCounts;
   nonConformityCount: number;
   hasComment: boolean;
+  /** Images de l'auditeur jointes au critère (spec 5.4, §6.4). */
+  attachmentCount: number;
 }
 
 /** Page auditée vue par la grille. */
@@ -181,6 +183,9 @@ export interface ReviewedPage {
   planned: PlannedPage;
   finalUrl: string;
   title: string | null;
+  /** DOM rendu et capture pleine page dans l'entrepôt de l'audit (spec 5.4, §4.2). */
+  domRef: string;
+  screenshotRef: string;
 }
 
 /** Grille d'une page : 106 critères dans l'ordre du référentiel. */
@@ -193,6 +198,8 @@ export interface PageReview {
   page: ReviewedPage;
   criteria: PageReviewRow[];
   decidedCount: number;
+  /** Constats sans critère du référentiel (critère `?` ou hors référentiel ; spec 5.4, §5). */
+  unmappedCount: number;
 }
 
 /** Tout ce qu'il faut pour l'écran d'un critère (spec 5.3, §5.1). */
@@ -212,6 +219,61 @@ export interface CriterionReview {
   updatedAt: string | null;
   /** Journal du critère, dans l'ordre d'écriture. */
   decisions: DecisionRecord[];
+  /** Images de l'auditeur, dans l'ordre d'ajout (spec 5.4, §6). */
+  attachments: Attachment[];
+}
+
+/** Constats hors grille d'une page (spec 5.4, §5). */
+export interface UnmappedReview {
+  auditId: string;
+  auditName: string | null;
+  auditCreatedAt: string;
+  auditStatus: AuditStatus;
+  page: ReviewedPage;
+  /** Dans l'ordre des exécutions, puis des constats. */
+  findings: Finding[];
+}
+
+// --- Images de l'auditeur (spec 5.4, §6) ---
+
+export type AttachmentMediaType = 'image/png' | 'image/jpeg' | 'image/webp';
+
+export const ATTACHMENT_MEDIA_TYPES: readonly AttachmentMediaType[] = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+];
+
+/** Limites des images (spec 5.4, §6.1). */
+export const ATTACHMENT_LIMITS = {
+  /** Octets par image : 5 Mio. */
+  bytes: 5 * 1024 * 1024,
+  caption: 300,
+  perCriterion: 10,
+} as const;
+
+/** Image jointe par l'auditeur à un critère d'une page. */
+export interface Attachment {
+  id: number;
+  pageId: string;
+  criterion: CriterionId;
+  /** Nom du fichier dans le dossier des images de l'audit : `<uuid>.<png|jpg|webp>`. */
+  file: string;
+  mediaType: AttachmentMediaType;
+  size: number;
+  caption: string;
+  /** Date ISO 8601. */
+  createdAt: string;
+}
+
+export interface AttachmentInput {
+  auditId: string;
+  pageId: string;
+  criterion: CriterionId;
+  file: string;
+  mediaType: AttachmentMediaType;
+  size: number;
+  caption: string;
 }
 
 /** Enregistrement de la saisie d'un critère (spec 5.3, §5.2). */
@@ -323,6 +385,22 @@ export interface AuditRepository {
    * `AuditStateError` ; révision dépassée → `ReviewConflictError` ; limites → `ReviewLimitError`.
    */
   saveReview(input: ReviewInput): ReviewSaved;
+  /** Constats hors grille d'une page (spec 5.4, §5) ; audit inconnu : `null` ; page sans verdict : `UnknownVerdictError`. */
+  getUnmappedReview(auditId: string, pageId: string): UnmappedReview | null;
+  /** La clé est-elle une preuve citée dans la base pour cet audit (spec 5.4, §4.3) ? */
+  isAuditArtifact(auditId: string, key: string): boolean;
+  /** Images d'un critère, dans l'ordre d'ajout ; verdict absent : `UnknownVerdictError`. */
+  listAttachments(auditId: string, pageId: string, criterion: CriterionId): Attachment[];
+  /**
+   * Joint une image (spec 5.4, §6.7), dans une transaction : audit inconnu → `UnknownAuditError` ;
+   * hors `review` → `AuditStateError` ; verdict absent → `UnknownVerdictError` ; légende vide ou trop
+   * longue → `ReviewLimitError` ; déjà 10 images → `AttachmentLimitError`.
+   */
+  addAttachment(input: AttachmentInput): Attachment;
+  /** Image de cet audit ; `null` sinon. */
+  getAttachment(auditId: string, attachmentId: number): Attachment | null;
+  /** Supprime la ligne et la rend (fichier à effacer) ; `UnknownAttachmentError`, `AuditStateError`. */
+  deleteAttachment(auditId: string, attachmentId: number): Attachment;
   close(): void;
 }
 
@@ -432,5 +510,21 @@ export class ReviewLimitError extends Error {
   constructor(message: string) {
     super(`Saisie refusée : ${message}`);
     this.name = 'ReviewLimitError';
+  }
+}
+
+/** Déjà 10 images pour ce critère de cette page (spec 5.4, §6.1). */
+export class AttachmentLimitError extends Error {
+  constructor(limit: number) {
+    super(`Image refusée : ${limit} images au plus par critère.`);
+    this.name = 'AttachmentLimitError';
+  }
+}
+
+/** Image inconnue, ou d'un autre audit. */
+export class UnknownAttachmentError extends Error {
+  constructor(auditId: string, attachmentId: number) {
+    super(`Image inconnue : audit ${auditId}, image ${attachmentId}.`);
+    this.name = 'UnknownAttachmentError';
   }
 }

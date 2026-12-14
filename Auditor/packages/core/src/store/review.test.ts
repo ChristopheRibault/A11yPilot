@@ -118,6 +118,9 @@ describe('getPageReview : grille d’une page (spec 5.3, §5.1)', () => {
       planned: { url: 'https://exemple.fr/contact?x=1', type: 'contact', group: 'blog' },
       finalUrl: 'https://exemple.fr/contact',
       title: null,
+      // Depuis 5.4 : clés de l'instantané (preuves de la page).
+      domRef: 'page-3/snapshot/dom.html',
+      screenshotRef: 'page-3/snapshot/capture.png',
     });
   });
 
@@ -135,7 +138,13 @@ describe('getPageReview : grille d’une page (spec 5.3, §5.1)', () => {
   it('constats comptés par niveau ; rien de décidé ni de saisi', async () => {
     const { repository } = await setup();
     const rows = new Map(pageReview(repository).criteria.map((row) => [row.criterion, row]));
-    const empty = { finalStatus: null, nonConformityCount: 0, hasComment: false };
+    // `attachmentCount` : depuis 5.4.
+    const empty = {
+      finalStatus: null,
+      nonConformityCount: 0,
+      hasComment: false,
+      attachmentCount: 0,
+    };
     expect(rows.get('1.1')).toEqual({
       criterion: '1.1',
       proposedStatus: 'non_conforme',

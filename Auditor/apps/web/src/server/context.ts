@@ -8,9 +8,12 @@ import {
   openSqliteAuditRepository,
   StoreOpenError,
   StoreVersionError,
+  createDirectoryArtifactStore,
+  type ArtifactStore,
   type AuditRepository,
   type RgaaReferential,
 } from '@a11y-auditor/core/store';
+import { createAttachmentFiles, type AttachmentFiles } from './services/attachment-files.ts';
 import { createProcessJobRunner, type JobRunner } from './jobs/job-runner.ts';
 
 /** Dépendances des services (spec 5.1, §4 ; 5.2, §7) : construites ici, seul endroit qui lit l'environnement. */
@@ -26,6 +29,10 @@ export interface ServiceContext {
   newId: () => string;
   /** Un fournisseur d'IA est-il configuré (case « Ne pas utiliser l'IA » proposée) ? */
   aiAvailable: boolean;
+  /** Entrepôt des preuves de l'outil d'un audit (`<A11Y_DATA_DIR>/artifacts/<id>`, spec 5.4, §2). */
+  artifactsFor: (auditId: string) => ArtifactStore;
+  /** Images de l'auditeur (`<A11Y_DATA_DIR>/attachments`, spec 5.4, §6.3). */
+  attachmentFiles: AttachmentFiles;
 }
 
 /** État des données (spec 5.1, §5) : chaque cas a son écran. */
@@ -83,6 +90,9 @@ export function resolveDataState(env: DataEnv, options: ResolveOptions = {}): Da
         jobRunner: options.jobRunner ?? createProcessJobRunner({ logDir: join(dataDir, 'logs') }),
         newId: options.newId ?? randomUUID,
         aiAvailable: aiConfigured(env),
+        artifactsFor: (auditId) =>
+          createDirectoryArtifactStore(join(dataDir, 'artifacts', auditId)),
+        attachmentFiles: createAttachmentFiles(join(dataDir, 'attachments')),
       },
     };
   } catch (error) {

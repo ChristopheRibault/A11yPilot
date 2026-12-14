@@ -84,12 +84,12 @@ function storedAudit(repository: AuditRepository, id = AUDIT_ID): StoredAudit {
 }
 
 describe('openSqliteAuditRepository : ouverture et version du schéma (spec 4.3, §5.1)', () => {
-  it('base neuve sur disque : schéma créé, version 3 (spec 5.3), journal WAL', async () => {
+  it('base neuve sur disque : schéma créé, version 4 (spec 5.4), journal WAL', async () => {
     const file = join(await temporaryDir(), 'audits.db');
     openSqliteAuditRepository(file).close();
     const db = rawDatabase(file);
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: STORE_SCHEMA_VERSION });
-    expect(STORE_SCHEMA_VERSION).toBe(3);
+    expect(STORE_SCHEMA_VERSION).toBe(4);
     expect(db.prepare('PRAGMA journal_mode').get()).toEqual({ journal_mode: 'wal' });
     const tables = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -106,6 +106,7 @@ describe('openSqliteAuditRepository : ouverture et version du schéma (spec 4.3,
         'decision',
         'audit_run',
         'non_conformity',
+        'attachment',
       ]),
     );
   });
@@ -119,18 +120,18 @@ describe('openSqliteAuditRepository : ouverture et version du schéma (spec 4.3,
     const second = openSqliteAuditRepository(file);
     onTestFinished(() => second.close());
     expect(storedAudit(second)).toEqual(before);
-    expect(rawDatabase(file).prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+    expect(rawDatabase(file).prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
   });
 
   it('base d’une version plus récente : StoreVersionError, aucune écriture', async () => {
     const file = join(await temporaryDir(), 'audits.db');
     const db = new DatabaseSync(file);
-    db.exec('PRAGMA user_version = 4');
+    db.exec('PRAGMA user_version = 5');
     db.close();
     expect(() => openSqliteAuditRepository(file)).toThrow(StoreVersionError);
-    expect(() => openSqliteAuditRepository(file)).toThrow(/version 4/);
+    expect(() => openSqliteAuditRepository(file)).toThrow(/version 5/);
     const raw = rawDatabase(file);
-    expect(raw.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
+    expect(raw.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
     expect(
       raw.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table'").get(),
     ).toEqual({
