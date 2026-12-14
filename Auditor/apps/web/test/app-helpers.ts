@@ -68,6 +68,27 @@ export function rowsOf(page: Page, caption: string): Promise<string[][]> {
     );
 }
 
+/**
+ * Cartes d'une liste de la région `region` (spec UI.4, §5.2) : texte de chaque élément de la liste
+ * placée directement dans la région, espaces ramenés à une espace simple.
+ */
+export function cardsOf(page: Page, region: string): Promise<string[]> {
+  return page
+    .getByRole('region', { name: region, exact: true })
+    .locator(':scope > ul > li')
+    .evaluateAll((items) =>
+      items.map((item) => (item.textContent ?? '').replace(/\s+/g, ' ').trim()),
+    );
+}
+
+/** Titres de niveau 3 de la région `region` (titres des cartes), dans l'ordre. */
+export function cardHeadingsOf(page: Page, region: string): Promise<string[]> {
+  return page
+    .getByRole('region', { name: region, exact: true })
+    .getByRole('heading', { level: 3 })
+    .allTextContents();
+}
+
 /** Détecteurs du moteur de l'outil passés sur les écrans de l'application (sans IA). */
 const DETECTORS = () => [
   createAxeDetector(),

@@ -2,7 +2,15 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixtureUrl } from '@a11y-auditor/core/testing';
 import { describe, expect, inject, it } from 'vitest';
-import { axeViolationsOf, certainFindingsOf, open, rowsOf, type Page } from './app-helpers.ts';
+import {
+  axeViolationsOf,
+  cardHeadingsOf,
+  cardsOf,
+  certainFindingsOf,
+  open,
+  rowsOf,
+  type Page,
+} from './app-helpers.ts';
 import { CORRUPT_ID } from './web-fixtures.ts';
 
 const web = inject('web');
@@ -131,10 +139,8 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     await pageRow(page, 4).getByLabel('Adresse').fill(fixtureUrl('site/rubrique-1.html'));
     await page.getByRole('button', { name: 'Créer le brouillon' }).click();
     await page.waitForURL(/\/audits\/[0-9a-f-]{36}$/);
-    expect((await rowsOf(page, 'Pages prévues')).map((row) => row[0])).toEqual([
-      'page-1',
-      'page-2',
-    ]);
+    // Spec UI.4, §5.2 : pages prévues en cartes (tableau avant).
+    expect(await cardHeadingsOf(page, 'Pages prévues')).toEqual(['Page 1', 'Page 2']);
   });
 
   it('retirer et déplacer une page avec JavaScript : sur place, focus, annonce (spec UI.2, §9.2)', async () => {
@@ -170,7 +176,11 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
 
     await page.getByRole('button', { name: 'Créer le brouillon' }).click();
     await page.waitForURL(/\/audits\/[0-9a-f-]{36}$/);
-    expect((await rowsOf(page, 'Pages prévues')).map((row) => row[1])).toEqual([c, a]);
+    // Spec UI.4, §5.2 : pages prévues en cartes (tableau avant).
+    const planned = await cardsOf(page, 'Pages prévues');
+    expect(
+      planned.map((text) => [a, c].find((url) => url !== undefined && text.includes(url))),
+    ).toEqual([c, a]);
   });
 
   it('boutons de ligne : ni « Monter » en tête, ni « Descendre » en fin, ni « Retirer » seul', async () => {
@@ -273,14 +283,31 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Fixtures du site');
     expect(await status(page)).toBe('Brouillon');
     expect(await page.getByRole('main').textContent()).toContain('Camille');
-    expect((await rowsOf(page, 'Pages prévues')).map((row) => row.slice(0, 3))).toEqual([
-      ['page-1', 'Accueil', 'Accueil'],
-      // Type « Autre » : le formulaire enregistre toujours un type (« Autre » par défaut).
-      ['page-2', fixtureUrl('site/rubrique-1.html'), 'Autre'],
-    ]);
-    expect(await page.getByRole('button', { name: 'Lancer l’audit' }).count()).toBe(1);
-    expect(await page.getByRole('link', { name: 'Modifier' }).count()).toBe(1);
-    expect(await page.getByRole('link', { name: 'Supprimer le brouillon' }).count()).toBe(1);
+    // Spec UI.4, §5.2 : pages prévues en cartes (tableau avant) ; l'adresse n'est plus répétée en titre.
+    expect(await cardHeadingsOf(page, 'Pages prévues')).toEqual(['Page 1 · Accueil', 'Page 2']);
+    const planned = await cardsOf(page, 'Pages prévues');
+    expect(planned[0]).toContain(fixtureUrl('site/accueil.html'));
+    // Type « Autre » : le formulaire enregistre toujours un type (« Autre » par défaut).
+    expect(planned[1]).toContain(fixtureUrl('site/rubrique-1.html'));
+    expect(planned[1]).toContain('Autre');
+    // Spec UI.4, §5.1 : actions de l'état dans l'en-tête, sans liste à puces.
+    const main = page.getByRole('main');
+    const launch = main.getByRole('button', { name: 'Lancer l’audit' });
+    expect(await launch.getAttribute('data-variant')).toBe('primary');
+    expect(await main.getByRole('link', { name: 'Modifier' }).getAttribute('data-variant')).toBe(
+      'secondary',
+    );
+    expect(
+      await main.getByRole('link', { name: 'Supprimer le brouillon' }).getAttribute('data-variant'),
+    ).toBe('secondary');
+    expect(await main.getByRole('listitem').filter({ hasText: 'Modifier' }).count()).toBe(0);
+    const title = await main.getByRole('heading', { level: 1 }).boundingBox();
+    const box = await launch.boundingBox();
+    if (title === null || box === null) throw new Error('titre ou bouton invisible');
+    expect(box.y).toBeLessThan(title.y + title.height);
+    expect(
+      await page.getByTestId('audit-status').locator('[data-tone]').getAttribute('data-tone'),
+    ).toBe('neutral');
   });
 
   it('modification : formulaire prérempli, nouveau nom enregistré', async () => {
@@ -374,12 +401,15 @@ describe('lancement du moteur (spec 5.2, §5 et §6.3)', () => {
       .toContain('Audit terminé : résultats disponibles.');
     await page.getByRole('link', { name: 'Afficher les résultats' }).click();
     await expect.poll(() => status(page)).toBe('À relire');
-    const proposals = await rowsOf(page, 'Propositions de l’outil pour l’échantillon');
-    expect(proposals.reduce((sum, row) => sum + Number(row[1]), 0)).toBe(106);
-    expect((await rowsOf(page, 'Pages de l’échantillon')).map((row) => row[0])).toEqual([
-      'page-1',
-      'page-2',
-    ]);
+    // Spec UI.4, §5.2 : propositions en étiquettes et pages en cartes (tableaux avant).
+    const proposals = await page
+      .getByRole('region', { name: 'Propositions de l’outil', exact: true })
+      .getByRole('listitem')
+      .allTextContents();
+    expect(
+      proposals.reduce((sum, text) => sum + Number(/(\d+)\s*$/.exec(text)?.[1] ?? 'NaN'), 0),
+    ).toBe(106);
+    expect(await cardsOf(page, 'Pages de l’échantillon')).toHaveLength(2);
   }, 180_000);
 
   it('route d’avancement : JSON de l’état ; audit inconnu : 404', async () => {
@@ -421,6 +451,15 @@ describe('lancement du moteur (spec 5.2, §5 et §6.3)', () => {
       .toBe('Interrompu');
     expect(await page.getByRole('main').textContent()).toContain(
       'Arrêté à la demande de l’auditeur.',
+    );
+    // Spec UI.4, §5.2 : encadré d'interruption sous l'en-tête.
+    expect(
+      await page
+        .getByRole('main')
+        .getByText(/^Audit interrompu\s: /)
+        .textContent(),
+    ).toBe(
+      'Audit interrompu\u00a0: Arrêté à la demande de l’auditeur. Il sera relancé depuis le début.',
     );
     expect(await page.getByRole('button', { name: 'Relancer l’audit' }).count()).toBe(1);
     expect(await page.getByRole('link', { name: 'Modifier' }).count()).toBe(1);

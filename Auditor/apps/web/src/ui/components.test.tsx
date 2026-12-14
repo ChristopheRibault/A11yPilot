@@ -6,6 +6,7 @@ import {
   Button,
   ButtonLink,
   Card,
+  CardGrid,
   DataTable,
   DefaultSubmit,
   EmptyState,
@@ -14,6 +15,7 @@ import {
   FormActions,
   FormSection,
   IconButton,
+  KeyFigure,
   MAIN_ID,
   Notice,
   PageHeader,
@@ -23,6 +25,7 @@ import {
   SiteFooter,
   SiteHeader,
   SkipLink,
+  StatusCounts,
   StatusTag,
   Tag,
 } from './index.ts';
@@ -394,5 +397,63 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(html).toContain('value="enregistrer"');
     expect(html).toContain('tabindex="-1"');
     expect(html).toContain('aria-hidden="true"');
+  });
+
+  it('Card : élément de liste, section titrée, ton d’avertissement (spec UI.4, §5.2)', () => {
+    expect(renderToStaticMarkup(<Card as="li">Page 1</Card>)).toMatch(/^<li[^>]*>Page 1<\/li>$/);
+    const section = renderToStaticMarkup(
+      <Card as="section" labelledBy="avancement">
+        <h2 id="avancement">Avancement</h2>
+      </Card>,
+    );
+    expect(section).toMatch(/^<section[^>]*aria-labelledby="avancement"/);
+    expect(renderToStaticMarkup(<Card tone="warning">Non auditable</Card>)).toContain(
+      'data-tone="warning"',
+    );
+    expect(renderToStaticMarkup(<Card>Page 1</Card>)).not.toContain('data-tone');
+  });
+
+  it('CardGrid : rangée de cartes, ou liste empilée (spec UI.4, §5.2)', () => {
+    const row = renderToStaticMarkup(
+      <CardGrid>
+        <Card>A</Card>
+      </CardGrid>,
+    );
+    expect(row).toMatch(/^<div[^>]*data-layout="row"/);
+    const list = renderToStaticMarkup(
+      <CardGrid as="ul" layout="stack">
+        <Card as="li">A</Card>
+        <Card as="li">B</Card>
+      </CardGrid>,
+    );
+    expect(list).toMatch(/^<ul[^>]*data-layout="stack"[^>]*><li/);
+  });
+
+  it('StatusCounts : étiquettes et nombres en liste, statuts à zéro omis (spec UI.4, §5.2)', () => {
+    const html = renderToStaticMarkup(
+      <StatusCounts
+        items={[
+          { status: 'non_conforme', count: 2 },
+          { status: 'a_verifier', count: 0 },
+          { status: 'non_evalue', count: 101 },
+        ]}
+      />,
+    );
+    expect(html).toMatch(/^<ul/);
+    expect(html.match(/<li/g)).toHaveLength(2);
+    expect(html).toContain('Non conforme');
+    expect(html).not.toContain('À vérifier');
+    expect(html.indexOf('Non conforme')).toBeLessThan(html.indexOf('Non évalué'));
+    expect(html).toContain('>101<');
+  });
+
+  it('StatusCounts : rien à afficher → rien rendu', () => {
+    expect(
+      renderToStaticMarkup(<StatusCounts items={[{ status: 'non_conforme', count: 0 }]} />),
+    ).toBe('');
+  });
+
+  it('KeyFigure : chiffre clé en paragraphe', () => {
+    expect(renderToStaticMarkup(<KeyFigure>86,7 %</KeyFigure>)).toMatch(element('p', '86,7 %'));
   });
 });

@@ -96,12 +96,20 @@ describe('liens d’action en forme de bouton (spec UI.0, §3.6)', () => {
     expect(await variantOf(page, 'Nouvel audit')).toBe('primary');
   });
 
-  it('vue d’ensemble d’un audit terminé : « Consulter le rapport », « Relire la page » secondaires', async () => {
+  // Spec UI.4, §5.1 : sur un audit terminé, « Consulter le rapport » devient l'action principale.
+  it('vue d’ensemble d’un audit terminé : « Consulter le rapport » principal, « Relire la page » secondaire', async () => {
     const { page } = await open(web.review, `/audits/${REPORT_ID}`);
-    expect(await variantOf(page, 'Consulter le rapport')).toBe('secondary');
+    expect(await variantOf(page, 'Consulter le rapport')).toBe('primary');
     expect(
       await page.getByRole('link', { name: 'Relire la page' }).first().getAttribute('data-variant'),
     ).toBe('secondary');
+  });
+
+  it('vue d’ensemble à relire : « Relire la page » principal tant qu’il reste des critères (spec UI.4, §5.2)', async () => {
+    const { page } = await open(web.review, `/audits/${REVIEW_ID}`);
+    expect(
+      await page.getByRole('link', { name: 'Relire la page' }).first().getAttribute('data-variant'),
+    ).toBe('primary');
   });
 
   it('écran d’un critère : navigation entre critères secondaire', async () => {
@@ -139,6 +147,9 @@ describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', 
     ['nouvel audit', web.creation, '/audits/nouveau'],
     ['écran d’un critère', web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`],
     ['rapport', web.review, `/audits/${REPORT_ID}/rapport`],
+    // Spec UI.4, §6 : vue d'ensemble à relire et terminée.
+    ['vue d’ensemble à relire', web.review, `/audits/${REVIEW_ID}`],
+    ['vue d’ensemble terminée', web.review, `/audits/${REPORT_ID}`],
   ])('%s', async (_name, base, path) => {
     const { page } = await open(base, path);
     await page.setViewportSize({ width: 320, height: 640 });

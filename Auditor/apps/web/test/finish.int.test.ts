@@ -11,7 +11,12 @@ const base = web.review;
 const overview = (id: string) => `/audits/${id}`;
 const report = (id: string) => `/audits/${id}/rapport`;
 
-const finishSection = (page: Page) => page.getByRole('region', { name: 'Fin d’audit' });
+// Spec UI.4, §5.2 : la section « Fin d'audit » est remplacée par l'en-tête (actions) et les cartes
+// « Avancement » et « Résultat ».
+const progressCard = (page: Page) => page.getByRole('region', { name: 'Avancement', exact: true });
+const resultCard = (page: Page) => page.getByRole('region', { name: 'Résultat', exact: true });
+const reportLink = (page: Page) =>
+  page.getByRole('main').getByRole('link', { name: 'Consulter le rapport' });
 const finishButton = (page: Page) => page.getByRole('button', { name: 'Terminer l’audit' });
 const reopenButton = (page: Page) => page.getByRole('button', { name: 'Reprendre la relecture' });
 const auditStatus = (page: Page) => page.getByTestId('audit-status').textContent();
@@ -28,16 +33,20 @@ const post = (path: string, origin = base) =>
     redirect: 'manual',
   });
 
-describe('section « Fin d’audit » de la vue d’ensemble (spec 5.5, §5.1)', () => {
+describe('fin d’audit sur la vue d’ensemble (spec 5.5, §5.1 ; UI.4, §5.2)', () => {
   it('il reste des critères à décider : phrase, pas de bouton, lien vers le rapport', async () => {
     const { page } = await open(base, overview(REVIEW_ID));
-    const section = finishSection(page);
-    expect(await section.textContent()).toMatch(/Il reste \d+ critères? à décider sur 212\./);
+    expect(await progressCard(page).textContent()).toMatch(
+      /Il reste \d+ critères? à décider sur 212\./,
+    );
     expect(await finishButton(page).count()).toBe(0);
     expect(await reopenButton(page).count()).toBe(0);
-    expect(
-      await section.getByRole('link', { name: 'Consulter le rapport' }).getAttribute('href'),
-    ).toBe(report(REVIEW_ID));
+    expect(await resultCard(page).count()).toBe(0);
+    // Spec UI.4, §5.1 : le lien vers le rapport n'apparaît qu'après une décision ; cet audit est
+    // modifié par d'autres fichiers de tests, son adresse est vérifiée sur l'audit terminé.
+    const text = (await progressCard(page).textContent()) ?? '';
+    const decided = Number(/(\d+) critères? décidés? sur/.exec(text)?.[1] ?? 'NaN');
+    expect(await reportLink(page).count()).toBe(decided > 0 ? 1 : 0);
   });
 
   it('envoi forcé de « Terminer » : refusé, message sur la vue d’ensemble, audit toujours à relire', async () => {
@@ -52,11 +61,12 @@ describe('section « Fin d’audit » de la vue d’ensemble (spec 5.5, §5.1)',
 
   it('tout décidé, sans JavaScript : « Terminer l’audit », taux et niveau, lecture seule, puis reprise', async () => {
     const { page } = await open(base, overview(FINISH_ID), { javaScript: false });
-    expect(await finishSection(page).textContent()).toContain('Tous les critères sont décidés.');
+    expect(await progressCard(page).textContent()).toContain('Tous les critères sont décidés.');
+    expect(await finishButton(page).getAttribute('data-variant')).toBe('primary');
     await finishButton(page).click();
     await page.waitForURL(`**${overview(FINISH_ID)}`);
     expect(await auditStatus(page)).toBe('Terminé');
-    const section = (await finishSection(page).textContent())?.replace(/\s+/g, ' ') ?? '';
+    const section = (await resultCard(page).textContent())?.replace(/\s+/g, ' ') ?? '';
     expect(section).toMatch(/Terminé le \d+ décembre 2026 à \d{2}:\d{2}/);
     expect(section).toContain('86,7 % des critères du RGAA version 4.1.2 sont respectés.');
     expect(section).toContain('Conformité partielle');
@@ -72,7 +82,8 @@ describe('section « Fin d’audit » de la vue d’ensemble (spec 5.5, §5.1)',
     await page.waitForURL(`**${overview(FINISH_ID)}`);
     expect(await auditStatus(page)).toBe('À relire');
     expect(await finishButton(page).count()).toBe(1);
-    expect(await finishSection(page).textContent()).not.toContain('86,7');
+    expect(await resultCard(page).count()).toBe(0);
+    expect(await mainText(page)).not.toContain('86,7');
   });
 
   it('envoi depuis une autre origine : 403, état inchangé', async () => {
@@ -211,11 +222,10 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
 
   it('vue d’ensemble : lien « Consulter le rapport » ; audit inconnu : 404', async () => {
     const { page } = await open(base, overview(REPORT_ID));
-    expect(
-      await finishSection(page)
-        .getByRole('link', { name: 'Consulter le rapport' })
-        .getAttribute('href'),
-    ).toBe(report(REPORT_ID));
+    expect(await reportLink(page).getAttribute('href')).toBe(report(REPORT_ID));
+    // Spec UI.4, §5.1 : audit terminé, le rapport est l'action principale.
+    expect(await reportLink(page).getAttribute('data-variant')).toBe('primary');
+    expect(await resultCard(page).getByText('86,7 %', { exact: true }).count()).toBe(1);
     expect((await open(base, report('00000000-0000-4000-8000-00000000ffff'))).status).toBe(404);
   });
 });

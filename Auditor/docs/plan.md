@@ -167,7 +167,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 - [x] **UI.1 Liste des audits** (spec : `docs/specs/ui-1-liste-audits.md`) (`/`) : tableau des audits, accès à « Nouvel audit », état vide.
 - [x] **UI.2 Nouvel audit et modification** (spec : `docs/specs/ui-2-formulaire-audit.md`) (`/audits/nouveau`, `/audits/<id>/modifier`) : formulaire (nom, auditeur, IA, pages de l'échantillon), ajout de page, erreurs de saisie.
 - [x] **UI.3 Suppression d'un brouillon** (spec : `docs/specs/ui-3-suppression-brouillon.md`) (`/audits/<id>/supprimer`) : écran de confirmation.
-- [ ] **UI.4 Vue d'ensemble d'un audit** (`/audits/<id>`) : informations, actions selon l'état, avancement en direct, section « Fin d'audit » et taux, propositions de l'outil, pages de l'échantillon, message d'action refusée.
+- [x] **UI.4 Vue d'ensemble d'un audit** (`/audits/<id>`, spec : `docs/specs/ui-4-vue-ensemble.md`) : informations, actions selon l'état, avancement en direct, section « Fin d'audit » et taux, propositions de l'outil, pages de l'échantillon, message d'action refusée.
 - [ ] **UI.5 Grille d'une page** (`/audits/<id>/pages/<page-n>`) : preuves de la page, filtres, 106 critères par thématique.
 - [ ] **UI.6 Écran d'un critère** (`…/criteres/<n.m>`) : proposition et constats dépliables, saisie (statut, motif, commentaire, non-conformités), images de l'auditeur, journal, précédent et suivant.
 - [ ] **UI.7 Constats hors grille** (`…/hors-grille`).

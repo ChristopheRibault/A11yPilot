@@ -1,0 +1,18 @@
+@layer components {
+  .grid {
+    display: grid;
+    gap: var(--space-3);
+    /* Les cartes prennent toute la largeur : la longueur de ligne des listes (base.css) est levée. */
+    max-inline-size: none;
+    padding: 0;
+    list-style: none;
+
+    &[data-layout='row'] {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    }
+
+    &[data-layout='stack'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

@@ -245,7 +245,9 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
         group: null,
         auditable: true,
         proposals: tally(statusesOf('page-1')),
-        decidedLabel: '0 critère décidé sur 106',
+        // Spec UI.4, §5.1 : titre de la carte, avancement chiffré (était `decidedLabel`).
+        heading: 'Page 1 · Accueil',
+        progress: { decided: 0, total: 106, label: '0 critère décidé sur 106' },
         reviewHref: `/audits/${AUDIT_ID}/pages/page-1`,
       },
       {
@@ -254,6 +256,7 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
         url: 'https://exemple.fr/absente',
         typeLabel: null,
         group: null,
+        heading: 'Page 2 · Absente',
         auditable: false,
         failure: 'Réponse HTTP 404.',
       },
@@ -265,7 +268,9 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
         group: 'blog',
         auditable: true,
         proposals: tally(statusesOf('page-3')),
-        decidedLabel: '0 critère décidé sur 106',
+        // Ni libellé ni titre du document : l'adresse n'est pas répétée dans le titre de la carte.
+        heading: 'Page 3',
+        progress: { decided: 0, total: 106, label: '0 critère décidé sur 106' },
         reviewHref: `/audits/${AUDIT_ID}/pages/page-3`,
       },
     ]);
@@ -278,8 +283,12 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
     repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-1', criterion: '1.2', to: 'NA' });
     repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-3', criterion: '1.1', to: 'NC' });
     const pages = getAuditOverview(ctx, AUDIT_ID).pages;
-    expect(pages[0]).toMatchObject({ decidedLabel: '2 critères décidés sur 106' });
-    expect(pages[2]).toMatchObject({ decidedLabel: '1 critère décidé sur 106' });
+    expect(pages[0]).toMatchObject({
+      progress: { decided: 2, total: 106, label: '2 critères décidés sur 106' },
+    });
+    expect(pages[2]).toMatchObject({
+      progress: { decided: 1, total: 106, label: '1 critère décidé sur 106' },
+    });
     expect(pages[1]).not.toHaveProperty('reviewHref');
   });
 
@@ -308,6 +317,83 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
   it('audit inconnu : AuditNotFoundError', () => {
     const { ctx } = setup();
     expect(() => getAuditOverview(ctx, OTHER_ID)).toThrow(AuditNotFoundError);
+  });
+});
+
+describe('getAuditOverview : en-tête et cartes (spec UI.4, §5.1)', () => {
+  const draftInput = (auditor?: string) => ({
+    id: OTHER_ID,
+    name: 'Jardin botanique',
+    ...(auditor === undefined ? {} : { auditor }),
+    plan: {
+      pages: [
+        { url: 'https://exemple.fr/', label: 'Accueil', type: 'accueil' as const },
+        { url: 'https://exemple.fr/contact', type: 'contact' as const },
+      ],
+    },
+    useAi: false,
+    info: reportInfoFixture(referential),
+  });
+
+  it('ligne secondaire : date, auditeur, référentiel', async () => {
+    const { ctx, repository, save } = setup();
+    await save({ name: 'Essai' });
+    expect(getAuditOverview(ctx, AUDIT_ID).metaLine).toBe('10 décembre 2026 à 13:00 · RGAA 4.1.2');
+    repository.createDraft(draftInput('Camille'));
+    expect(getAuditOverview(ctx, OTHER_ID).metaLine).toBe(
+      '10 décembre 2026 à 13:00 · Camille · RGAA 4.1.2',
+    );
+  });
+
+  it('pages prévues : « Page n · libellé », « Page n » sans libellé', () => {
+    const { ctx, repository } = setup();
+    repository.createDraft(draftInput());
+    expect(getAuditOverview(ctx, OTHER_ID).plannedPages).toEqual([
+      {
+        id: 'page-1',
+        title: 'Accueil',
+        heading: 'Page 1 · Accueil',
+        url: 'https://exemple.fr/',
+        typeLabel: 'Accueil',
+      },
+      {
+        id: 'page-2',
+        title: 'https://exemple.fr/contact',
+        heading: 'Page 2',
+        url: 'https://exemple.fr/contact',
+        typeLabel: 'Contact',
+      },
+    ]);
+  });
+
+  it('interruption : phrase avec le motif ; aucune hors de l’état interrompu', () => {
+    const { ctx, repository } = setup();
+    repository.createDraft(draftInput());
+    expect(getAuditOverview(ctx, OTHER_ID).interruption).toBeNull();
+    repository.startRun(OTHER_ID, { pid: null });
+    expect(getAuditOverview(ctx, OTHER_ID).interruption).toBeNull();
+    repository.failRun(OTHER_ID, { message: 'Arrêté à la demande de l’auditeur.' });
+    expect(getAuditOverview(ctx, OTHER_ID).interruption).toBe(
+      'Audit interrompu\u00a0: Arrêté à la demande de l’auditeur. Il sera relancé depuis le début.',
+    );
+  });
+
+  it('interruption : point ajouté au motif qui n’en a pas', () => {
+    const { ctx, repository } = setup();
+    repository.createDraft(draftInput());
+    repository.startRun(OTHER_ID, { pid: null });
+    repository.failRun(OTHER_ID, { message: 'Chromium introuvable' });
+    expect(getAuditOverview(ctx, OTHER_ID).interruption).toBe(
+      'Audit interrompu\u00a0: Chromium introuvable. Il sera relancé depuis le début.',
+    );
+  });
+
+  it('rapport proposé dès qu’un critère est décidé', async () => {
+    const { ctx, repository, save } = setup();
+    await save();
+    expect(getAuditOverview(ctx, AUDIT_ID).finish?.showReport).toBe(false);
+    repository.recordDecision({ auditId: AUDIT_ID, pageId: 'page-1', criterion: '1.1', to: 'C' });
+    expect(getAuditOverview(ctx, AUDIT_ID).finish?.showReport).toBe(true);
   });
 });
 

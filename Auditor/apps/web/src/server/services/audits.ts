@@ -15,6 +15,7 @@ import {
   aiLabel,
   auditTitle,
   formatDateTime,
+  NBSP,
   pagesLabel,
   progressLabel,
   shortProgressLabel,
@@ -81,14 +82,16 @@ interface OverviewPageBase {
   typeLabel: string | null;
   /** Ensemble de pages, s'il a été donné dans le plan. */
   group: string | null;
+  /** Titre de la carte (spec UI.4, §5.1) : « Page 1 · Accueil », « Page 3 » si le titre est l'adresse. */
+  heading: string;
 }
 
 export type OverviewPage =
   | (OverviewPageBase & {
       auditable: true;
       proposals: StatusCount[];
-      /** « 2 critères décidés sur 106 » (spec 5.3, §6.1). */
-      decidedLabel: string;
+      /** Critères décidés de la page, libellé « 2 critères décidés sur 106 » (spec 5.3, §6.1). */
+      progress: Progress;
       /** Grille de saisie de la page. */
       reviewHref: string;
     })
@@ -100,6 +103,8 @@ export interface PlannedPageView {
   id: string;
   /** Libellé, sinon adresse. */
   title: string;
+  /** « Page 1 · Accueil », « Page 2 » sans libellé (spec UI.4, §5.1). */
+  heading: string;
   url: string;
   typeLabel: string | null;
 }
@@ -136,6 +141,8 @@ export interface AuditFinishView {
   finishHref: string;
   reopenHref: string;
   reportHref: string;
+  /** Lien vers le rapport : audit terminé, ou au moins un critère décidé (spec UI.4, §5.1). */
+  showReport: boolean;
   /** « Terminé le 14 décembre 2026 à 18:00 » (« Terminé » sans date connue) ; `null` hors de l'état terminé. */
   finishedLabel: string | null;
   /** Audit terminé et complet seulement. */
@@ -154,6 +161,10 @@ export interface AuditOverview {
   run: RunView | null;
   actions: AuditActions;
   dateLabel: string;
+  /** Ligne sous le titre : « 10 décembre 2026 à 13:00 · Camille · RGAA 4.1.2 » (spec UI.4, §5.1). */
+  metaLine: string;
+  /** Encadré d'un audit interrompu, motif compris ; `null` dans les autres états. */
+  interruption: string | null;
   rgaaVersion: string;
   /** « @a11y-auditor/core 0.0.0 ». */
   engineLabel: string;
@@ -277,7 +288,7 @@ const criterionIds = (ctx: ServiceContext) => ctx.referential.criteria.map((c) =
 function finishView(
   ctx: ServiceContext,
   audit: StoredAudit,
-  total: number,
+  { decided, total }: Pick<Progress, 'decided' | 'total'>,
 ): AuditFinishView | null {
   if (!hasResults(audit.status)) return null;
   const report = ctx.repository.getAuditReport(audit.id);
@@ -304,6 +315,7 @@ function finishView(
     finishHref: reviewPaths.finish(audit.id),
     reopenHref: reviewPaths.reopen(audit.id),
     reportHref: reviewPaths.report(audit.id),
+    showReport: done || decided > 0,
     finishedLabel,
     rate: done && rate.kind === 'complete' ? rateSummary(rate, audit.rgaaVersion) : null,
   };
@@ -318,10 +330,17 @@ function plannedPagesLabel(count: number): string {
 const typeLabelOf = (planned: PlannedPage): string | null =>
   planned.type === undefined ? null : PAGE_TYPE_LABELS[planned.type];
 
+/** « Page 1 · Accueil » ; « Page 1 » sans titre propre (titre absent ou égal à l'adresse). */
+function pageHeading(index: number, title: string | null, url: string): string {
+  const base = `Page ${index + 1}`;
+  return title === null || title === url ? base : `${base} · ${title}`;
+}
+
 function plannedPageView(planned: PlannedPage, index: number): PlannedPageView {
   return {
     id: pageIdOf(index),
     title: planned.label ?? planned.url,
+    heading: pageHeading(index, planned.label ?? null, planned.url),
     url: planned.url,
     typeLabel: typeLabelOf(planned),
   };
@@ -343,27 +362,43 @@ function runView(ctx: ServiceContext, audit: StoredAudit): RunView | null {
   return { startedLabel: formatDateTime(run.startedAt, ctx.timeZone), message: run.message };
 }
 
-function overviewPage(auditId: string, page: StoredPage): OverviewPage {
+function overviewPage(auditId: string, page: StoredPage, index: number): OverviewPage {
   const { planned, audit } = page;
+  const title = planned.label ?? (audit.ok ? audit.snapshot.title : null) ?? planned.url;
   const base: OverviewPageBase = {
     id: page.id,
-    title: planned.label ?? (audit.ok ? audit.snapshot.title : null) ?? planned.url,
+    title,
     url: planned.url,
     typeLabel: typeLabelOf(planned),
     group: planned.group ?? null,
+    heading: pageHeading(index, title, planned.url),
   };
   return audit.ok
     ? {
         ...base,
         auditable: true,
         proposals: countByStatus(audit.aggregation.verdicts.map((v) => v.proposedStatus)),
-        decidedLabel: progressLabel(
+        progress: progress(
           Object.keys(page.finalStatuses).length,
           audit.aggregation.verdicts.length,
         ),
         reviewHref: reviewPaths.grid(auditId, page.id),
       }
     : { ...base, auditable: false, failure: audit.error.message };
+}
+
+/** Encadré d'un audit interrompu (spec UI.4, §5.2) ; point ajouté au motif qui n'en a pas. */
+function interruptionOf(audit: StoredAudit, run: RunView | null): string | null {
+  if (audit.status !== 'interrupted') return null;
+  const message = run?.message?.trim() ?? '';
+  if (message === '') return 'Audit interrompu. Il sera relancé depuis le début.';
+  const reason = /[.!?]$/.test(message) ? message : `${message}.`;
+  return `Audit interrompu${NBSP}: ${reason} Il sera relancé depuis le début.`;
+}
+
+/** « 10 décembre 2026 à 13:00 · Camille · RGAA 4.1.2 » ; auditeur omis s'il n'est pas connu. */
+function metaLineOf(dateLabel: string, auditor: string | null, rgaaVersion: string): string {
+  return [dateLabel, auditor, `RGAA ${rgaaVersion}`].filter((part) => part !== null).join(' · ');
 }
 
 /** Audits de la base, du plus récent au plus ancien ; un lancement sans nouvelles est d'abord clos. */
@@ -384,6 +419,8 @@ export function getAuditOverview(ctx: ServiceContext, auditId: string): AuditOve
     total += page.audit.aggregation.verdicts.length;
     decided += Object.keys(page.finalStatuses).length;
   }
+  const run = runView(ctx, audit);
+  const dateLabel = formatDateTime(audit.createdAt, ctx.timeZone);
   return {
     id: audit.id,
     title: auditTitle(audit.name, audit.createdAt, ctx.timeZone),
@@ -391,16 +428,18 @@ export function getAuditOverview(ctx: ServiceContext, auditId: string): AuditOve
     statusLabel: AUDIT_STATUS_LABELS[audit.status],
     auditor: audit.auditor,
     plannedPages: hasResults(audit.status) ? [] : audit.plan.pages.map(plannedPageView),
-    run: runView(ctx, audit),
+    run,
     actions: actionsOf(audit.status),
-    dateLabel: formatDateTime(audit.createdAt, ctx.timeZone),
+    dateLabel,
+    metaLine: metaLineOf(dateLabel, audit.auditor, audit.rgaaVersion),
+    interruption: interruptionOf(audit, run),
     rgaaVersion: audit.rgaaVersion,
     engineLabel: `${audit.engine.name} ${audit.engine.version}`,
     aiLabel: aiLabel(audit.ai),
     warnings: audit.warnings,
     progress: progress(decided, total),
     proposals: countByStatus(audit.aggregation.verdicts.map((v) => v.proposedStatus)),
-    pages: audit.pages.map((page) => overviewPage(audit.id, page)),
-    finish: finishView(ctx, audit, total),
+    pages: audit.pages.map((page, index) => overviewPage(audit.id, page, index)),
+    finish: finishView(ctx, audit, { decided, total }),
   };
 }

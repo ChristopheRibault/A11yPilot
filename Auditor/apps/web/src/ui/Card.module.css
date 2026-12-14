@@ -1,5 +1,6 @@
 @layer components {
   .card {
+    min-inline-size: 0;
     padding: var(--space-4);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius);
@@ -7,6 +8,12 @@
 
     & > * + * {
       margin-block-start: var(--space-3);
+    }
+
+    /* Bord gauche épais : la carte se distingue sans dépendre de la seule couleur du fond. */
+    &[data-tone='warning'] {
+      border-inline-start: 0.25rem solid var(--color-warning-text);
+      background: var(--color-warning-bg);
     }
   }
 

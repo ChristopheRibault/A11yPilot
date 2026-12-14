@@ -3,7 +3,15 @@ import { loadRgaaReferential } from '@a11y-auditor/core';
 import { createMemoryArtifactStore, openSqliteAuditRepository } from '@a11y-auditor/core/store';
 import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
 import { describe, expect, inject, it } from 'vitest';
-import { REMINDER, axeViolationsOf, certainFindingsOf, open, rowsOf } from './app-helpers.ts';
+import {
+  REMINDER,
+  axeViolationsOf,
+  cardHeadingsOf,
+  cardsOf,
+  certainFindingsOf,
+  open,
+  rowsOf,
+} from './app-helpers.ts';
 import { AUDIT_ID, OTHER_ID } from './web-fixtures.ts';
 
 const web = inject('web');
@@ -94,29 +102,87 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
     }
   });
 
-  it('propositions de l’outil : cinq statuts en toutes lettres, total 106', async () => {
+  // Spec UI.4, §5.2 : étiquettes en ligne, statuts à zéro omis (tableau des cinq statuts avant).
+  it('propositions de l’outil : statuts présents en toutes lettres avec leur nombre, total 106', async () => {
     const { page } = await open(web.full, `/audits/${AUDIT_ID}`);
-    const rows = await rowsOf(page, 'Propositions de l’outil pour l’échantillon');
-    expect(rows.map(([label]) => label)).toEqual([
-      'Non conforme',
-      'À vérifier',
-      'Aucun problème détecté',
-      'Non applicable',
-      'Non évalué',
-    ]);
-    expect(rows.reduce((sum, row) => sum + Number(row[1]), 0)).toBe(106);
+    const tags = await page
+      .getByRole('region', { name: 'Propositions de l’outil', exact: true })
+      .getByRole('listitem')
+      .allTextContents();
+    const parsed = tags.map((text) => /^(.+?)\s+(\d+)$/.exec(text.trim())?.slice(1) ?? []);
+    expect(parsed.map(([label]) => label)).toEqual(['Non conforme', 'À vérifier', 'Non évalué']);
+    expect(parsed.reduce((sum, [, count]) => sum + Number(count), 0)).toBe(106);
   });
 
-  it('pages : id, titre, type, adresse en texte, raison d’échec', async () => {
+  // Spec UI.4, §5.2 : une carte par page (tableau à six colonnes avant).
+  it('pages : une carte par page, titre, type, adresse en texte, raison d’échec', async () => {
     const { page } = await open(web.full, `/audits/${AUDIT_ID}`);
-    const rows = await rowsOf(page, 'Pages de l’échantillon');
-    expect(rows.map((row) => row.slice(0, 4))).toEqual([
-      ['page-1', 'Accueil', 'Accueil', 'https://exemple.fr/'],
-      ['page-2', 'Absente', '', 'https://exemple.fr/absente'],
-      ['page-3', 'https://exemple.fr/contact?x=1', 'Contact', 'https://exemple.fr/contact?x=1'],
+    expect(await cardHeadingsOf(page, 'Pages de l’échantillon')).toEqual([
+      'Page 1 · Accueil',
+      'Page 2 · Absente',
+      'Page 3',
     ]);
-    expect(rows[1]?.join(' ')).toContain('Réponse HTTP 404.');
+    const cards = await cardsOf(page, 'Pages de l’échantillon');
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toContain('https://exemple.fr/');
+    expect(cards[0]).toContain('Accueil');
+    // Fixture : le 1.1 de la page 1 est décidé.
+    expect(cards[0]).toContain('1 critère décidé sur 106');
+    expect(cards[1]).toContain('https://exemple.fr/absente');
+    expect(cards[1]).toContain('Non auditable : Réponse HTTP 404.');
+    expect(cards[1]).not.toContain('Relire la page');
+    expect(cards[2]).toContain('https://exemple.fr/contact?x=1');
+    expect(cards[2]).toContain('Contact');
     expect(await page.getByRole('main').locator('a[href^="https://exemple.fr"]').count()).toBe(0);
+  });
+
+  it('en-tête : étiquette d’état, ligne date et référentiel, rapport proposé (spec UI.4, §5.1)', async () => {
+    const { page } = await open(web.full, `/audits/${AUDIT_ID}`);
+    const main = page.getByRole('main');
+    expect(await page.getByTestId('audit-status').textContent()).toBe('À relire');
+    expect(
+      await page.getByTestId('audit-status').locator('[data-tone]').getAttribute('data-tone'),
+    ).toBe('pending');
+    expect(await main.getByText('10 décembre 2026 à 13:00 · RGAA 4.1.2').count()).toBe(1);
+    // Deux critères décidés : rapport proposé, en secondaire, sur la ligne du titre.
+    const title = await main.getByRole('heading', { level: 1 }).boundingBox();
+    const report = main.getByRole('link', { name: 'Consulter le rapport' });
+    expect(await report.getAttribute('data-variant')).toBe('secondary');
+    const box = await report.boundingBox();
+    if (title === null || box === null) throw new Error('titre ou lien invisible');
+    expect(box.y).toBeLessThan(title.y + title.height);
+    // Section « Fin d'audit » retirée : son contenu passe dans l'en-tête et les cartes.
+    expect(await main.getByRole('heading', { name: 'Fin d’audit' }).count()).toBe(0);
+  });
+
+  it('cartes de synthèse : avancement avec les critères restants ; avertissements en encadré (spec UI.4, §5.2)', async () => {
+    const { page } = await open(web.full, `/audits/${AUDIT_ID}`);
+    const progress = page.getByRole('region', { name: 'Avancement', exact: true });
+    expect(await progress.textContent()).toContain('2 critères décidés sur 212');
+    expect(await progress.textContent()).toContain('Il reste 210 critères à décider sur 212.');
+    expect(await page.getByRole('region', { name: 'Résultat' }).count()).toBe(0);
+    expect(
+      await page
+        .getByRole('heading', { name: 'Avertissements de l’échantillon (1)', level: 2 })
+        .count(),
+    ).toBe(1);
+  });
+
+  it('détails techniques repliés : moteur, IA, dernier lancement (spec UI.4, §5.2)', async () => {
+    const { page } = await open(web.full, `/audits/${AUDIT_ID}`);
+    const details = page.getByRole('main').locator('details');
+    expect(await details.count()).toBe(1);
+    expect(await details.getAttribute('open')).toBeNull();
+    expect(await details.locator('summary').textContent()).toBe('Détails techniques');
+    expect(await details.textContent()).toContain('@a11y-auditor/core 0.0.0');
+    expect(await details.textContent()).toContain('fake mini, 0,0123 $ dépensés sur 1 $');
+  });
+
+  it('audit sans décision : rapport non proposé', async () => {
+    const { page } = await open(web.full, `/audits/${OTHER_ID}`);
+    expect(
+      await page.getByRole('main').getByRole('link', { name: 'Consulter le rapport' }).count(),
+    ).toBe(0);
   });
 
   it('fil d’Ariane : retour à la liste', async () => {

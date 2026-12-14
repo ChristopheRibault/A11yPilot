@@ -119,7 +119,12 @@ Le développeur travaille en JS/TS, React, Next.js.
 - Point d'attention (UI.2) : ne jamais mettre de bloc (`p`, `div`) dans un `p.field` ; le parseur HTML ferme le paragraphe et le contenu sort du champ.
 - Étape **UI.3 Suppression d'un brouillon** terminée (spec : `docs/specs/ui-3-suppression-brouillon.md`) : titre « Supprimer le brouillon « … » ? » ; avertissement `warning` ; récapitulatif en carte (`getDeleteScreen` : nom, date, auditeur, pages prévues, 5 adresses puis « et n autres ») ; actions `FormActions` ; retour à la liste avec le message « Brouillon « … » supprimé. » (`deleteAudit` rend le titre, jeton `message` de `server/flash.ts`, zone `role="status"` toujours présente). Guillemets français : `quoted` et `NBSP` (services, `format.ts`), aussi dans « Modifier ».
 - Point d'attention (UI.3) : écrire l'espace insécable `\u00a0` (constante `NBSP`) ; un caractère brut est refusé par ESLint.
-- Prochaine étape : **UI.4 Vue d'ensemble d'un audit** (voir `docs/plan.md`).
+- Étape **UI.4 Vue d'ensemble d'un audit** terminée (spec : `docs/specs/ui-4-vue-ensemble.md`) :
+  - **Service** (`getAuditOverview`) : `metaLine` (« date · auditeur · RGAA 4.1.2 »), `interruption` (« Audit interrompu : `<motif>`. Il sera relancé depuis le début. »), `heading` des pages (« Page 1 · Accueil », « Page 3 » si le titre est l'adresse), `progress` par page (remplace `decidedLabel`), `finish.showReport` (terminé, ou un critère décidé).
+  - **Composants `ui/`** : `Card` reçoit `as` (`div`, `li`, `section`), `labelledBy` et `tone="warning"` ; `CardGrid` (`row` ou `stack`, lève la longueur de ligne), `StatusCounts` (étiquettes de statut et nombres, zéros omis), `KeyFigure` ; `SecondaryLine` coupe les adresses longues.
+  - **Écran** : en-tête avec étiquette d'état, ligne secondaire et actions de l'état sur la ligne du titre (lancer, modifier, supprimer ; arrêter ; terminer, consulter le rapport, reprendre) ; cartes « Avancement », « Résultat » (audit terminé : taux en grand, niveau, date), « Propositions de l'outil » ; avertissements et interruption en encadré `warning` ; une carte par page (non auditable en ton `warning`, « Relire la page » principal tant qu'il reste des critères) ; « Détails techniques » repliés (moteur, IA, dernier lancement). Section « Fin d'audit » supprimée.
+  - **Tests** : outils `cardsOf` et `cardHeadingsOf` (`test/app-helpers.ts`).
+- Prochaine étape : **UI.5 Grille d'une page** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.

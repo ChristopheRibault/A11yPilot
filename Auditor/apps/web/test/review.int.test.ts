@@ -32,21 +32,18 @@ async function gridRow(page: Page, theme: string, id: string): Promise<string[] 
 }
 
 describe('vue d’ensemble : accès à la grille de chaque page (spec 5.3, §6.1)', () => {
-  it('colonne « Critères décidés » ; lien « Relire la page » pour les pages auditées seulement', async () => {
+  // Spec UI.4, §5.2 : une carte par page (colonne « Critères décidés » d'un tableau avant).
+  it('critères décidés par carte ; lien « Relire la page » pour les pages auditées seulement', async () => {
     const { page } = await open(base, AUDIT);
-    const rows = await rowsOf(page, 'Pages de l’échantillon');
-    expect(rows.map((row) => row[0])).toEqual(['page-1', 'page-2', 'page-3']);
-    const table = page.getByRole('table', { name: 'Pages de l’échantillon' });
-    expect(await table.getByRole('columnheader', { name: 'Critères décidés' }).count()).toBe(1);
-    const link = (pageId: string) =>
-      table
-        .getByRole('row')
-        .filter({ hasText: pageId })
-        .getByRole('link', { name: /Relire/ });
-    expect(await link('page-1').getAttribute('href')).toBe(grid('page-1'));
-    expect(await link('page-3').getAttribute('href')).toBe(grid('page-3'));
-    expect(await link('page-2').count()).toBe(0);
-    await link('page-1').click();
+    const pages = page.getByRole('region', { name: 'Pages de l’échantillon', exact: true });
+    const card = (heading: string) =>
+      pages.getByRole('listitem').filter({ has: page.getByRole('heading', { name: heading }) });
+    const link = (heading: string) => card(heading).getByRole('link', { name: /Relire/ });
+    expect(await card('Page 1 · Accueil').textContent()).toMatch(/\d+ critères? décidés? sur 106/);
+    expect(await link('Page 1 · Accueil').getAttribute('href')).toBe(grid('page-1'));
+    expect(await link('Page 3').getAttribute('href')).toBe(grid('page-3'));
+    expect(await link('Page 2 · Absente').count()).toBe(0);
+    await link('Page 1 · Accueil').click();
     await page.waitForURL(`**${grid('page-1')}`);
   });
 });

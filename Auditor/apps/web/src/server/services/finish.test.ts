@@ -135,6 +135,8 @@ describe('vue d’ensemble : section « Fin d’audit » (spec 5.5, §5.1)', () 
       canFinish: false,
       canReopen: false,
       ...links,
+      // Spec UI.4, §5.1 : rapport proposé seulement dès qu'un critère est décidé.
+      showReport: false,
       finishedLabel: null,
       rate: null,
     });
@@ -162,6 +164,7 @@ describe('vue d’ensemble : section « Fin d’audit » (spec 5.5, §5.1)', () 
       canFinish: false,
       canReopen: true,
       ...links,
+      showReport: true,
       finishedLabel: 'Terminé le 14 décembre 2026 à 18:00',
       rate: {
         sentence: `86,7${NBSP}% des critères du RGAA version 4.1.2 sont respectés.`,
