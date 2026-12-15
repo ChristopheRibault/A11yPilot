@@ -6,8 +6,8 @@ import {
   type Level,
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
-import { auditTitle } from './format.ts';
-import { guarded, pageView } from './review-access.ts';
+import { auditTitle, pageHeading } from './format.ts';
+import { guarded, pageIndex, pageView } from './review-access.ts';
 import { reviewPaths } from './review-paths.ts';
 
 // Preuves (spec 5.4, §3 à §5) : détail des constats, fichiers de l'outil, constats hors grille.
@@ -39,13 +39,25 @@ export interface FindingView {
   evidence: EvidenceView[];
 }
 
+/** Constat d'un groupe : `null` pour ce que la règle dit déjà (spec UI.7, §3.3). */
+export type GroupedFindingView = Omit<FindingView, 'levelLabel' | 'message'> & {
+  levelLabel: string | null;
+  message: string | null;
+};
+
 /** Constats d'une même règle (`detector/ruleId`). */
 export interface FindingDetailGroup {
   source: string;
+  /** `certain` si l'un des constats l'est, sinon le niveau du premier. */
+  level: Level;
   /** Message du premier constat. */
   message: string;
+  /** Recommandation du premier constat qui en a une. */
+  recommendation: string | null;
+  /** Documentation du premier constat qui en a une. */
+  help: FindingView['help'];
   count: number;
-  findings: FindingView[];
+  findings: GroupedFindingView[];
 }
 
 /** Écran des constats hors grille d'une page (spec 5.4, §5). */
@@ -53,7 +65,10 @@ export interface UnmappedScreen {
   auditId: string;
   auditTitle: string;
   auditHref: string;
-  page: { id: string; title: string; url: string; href: string };
+  /** `heading` : « Page 1 · Accueil » (spec UI.7, §5). */
+  page: { id: string; title: string; url: string; href: string; heading: string };
+  /** « 3 constats, 2 règles » ; `null` sans constat. */
+  summary: string | null;
   groups: FindingDetailGroup[];
 }
 
@@ -120,22 +135,57 @@ export function findingView(finding: Finding, auditId: string): FindingView {
   };
 }
 
-/** Constats regroupés par règle, dans l'ordre de leur première apparition. */
+/**
+ * Constats regroupés par règle, dans l'ordre de leur première apparition. Le niveau, le message, la
+ * recommandation et la documentation sont portés par la règle ; un constat ne garde que les siens,
+ * quand ils diffèrent (spec UI.7, §3.3).
+ */
 export function findingDetailGroups(findings: Finding[], auditId: string): FindingDetailGroup[] {
-  const groups = new Map<string, FindingDetailGroup>();
+  const bySource = new Map<string, Finding[]>();
   for (const finding of findings) {
     const source = `${finding.detector}/${finding.ruleId}`;
-    const group = groups.get(source) ?? {
-      source,
-      message: finding.message,
-      count: 0,
-      findings: [],
-    };
-    group.count++;
-    group.findings.push(findingView(finding, auditId));
-    groups.set(source, group);
+    bySource.set(source, [...(bySource.get(source) ?? []), finding]);
   }
-  return [...groups.values()];
+  return [...bySource].flatMap(([source, members]) => {
+    const [first] = members;
+    if (first === undefined) return [];
+    const views = members.map((finding) => findingView(finding, auditId));
+    const level = members.some((finding) => finding.level === 'certain') ? 'certain' : first.level;
+    const recommendation =
+      views.find((view) => view.recommendation !== null)?.recommendation ?? null;
+    const help = views.find((view) => view.help !== null)?.help ?? null;
+    const levelLabel = FINDING_LEVEL_LABELS[level];
+    return [
+      {
+        source,
+        level,
+        message: first.message,
+        recommendation,
+        help,
+        count: members.length,
+        findings: views.map((view) => ({
+          ...view,
+          levelLabel: view.levelLabel === levelLabel ? null : view.levelLabel,
+          message: view.message === first.message ? null : view.message,
+          recommendation: view.recommendation === recommendation ? null : view.recommendation,
+          help: view.help?.href === help?.href ? null : view.help,
+        })),
+      },
+    ];
+  });
+}
+
+/** Constats affichés sans dépliage, au plus, par règle (spec UI.7, §3.2). */
+const MAX_UNFOLDED = 3;
+
+export const unfoldedByDefault = (count: number): boolean => count <= MAX_UNFOLDED;
+
+/** « 3 constats, 2 règles » ; `null` sans constat. */
+export function unmappedSummary(groups: readonly FindingDetailGroup[]): string | null {
+  if (groups.length === 0) return null;
+  const plural = (count: number, noun: string) => `${count} ${noun}${count > 1 ? 's' : ''}`;
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+  return `${plural(total, 'constat')}, ${plural(groups.length, 'règle')}`;
 }
 
 export function getUnmappedScreen(
@@ -146,12 +196,19 @@ export function getUnmappedScreen(
   const review = guarded(auditId, pageId, undefined, () =>
     ctx.repository.getUnmappedReview(auditId, pageId),
   );
+  const page = pageView(review.page);
+  const groups = findingDetailGroups(review.findings, auditId);
   return {
     auditId,
     auditTitle: auditTitle(review.auditName, review.auditCreatedAt, ctx.timeZone),
     auditHref: `/audits/${auditId}`,
-    page: { ...pageView(review.page), href: reviewPaths.grid(auditId, pageId) },
-    groups: findingDetailGroups(review.findings, auditId),
+    page: {
+      ...page,
+      href: reviewPaths.grid(auditId, pageId),
+      heading: pageHeading(pageIndex(ctx, auditId, pageId), page.title, page.url),
+    },
+    summary: unmappedSummary(groups),
+    groups,
   };
 }
 

@@ -21,6 +21,7 @@ import {
   IconButton,
   InlineFields,
   KeyFigure,
+  LabelledValue,
   MAIN_ID,
   Notice,
   PageHeader,
@@ -28,6 +29,7 @@ import {
   ProgressBar,
   RowLink,
   SecondaryLine,
+  SeparatedList,
   SiteFooter,
   SiteHeader,
   SkipLink,
@@ -305,6 +307,19 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(renderToStaticMarkup(<ConditionalFields open>champs</ConditionalFields>)).toContain(
       'data-open=""',
     );
+  });
+
+  it('SeparatedList et LabelledValue : liste numérotée, nom et valeur (spec UI.7, §3.3)', () => {
+    const html = renderToStaticMarkup(
+      <SeparatedList>
+        <li>
+          <LabelledValue label="Fichier">logo.png</LabelledValue>
+        </li>
+      </SeparatedList>,
+    );
+    expect(html).toContain('<ol');
+    // Le nom et la valeur se lisent « Fichier : logo.png ».
+    expect(html.replace(/<[^>]+>/g, '')).toBe('Fichier : logo.png');
   });
 
   it('EmptyState : ton neutre par défaut, avertissement, erreur (spec UI.1, §5.2)', () => {

@@ -52,20 +52,29 @@ async function storedImages(): Promise<string[]> {
 }
 
 describe('détail des constats (spec 5.4, §3)', () => {
-  it('bloc replié par règle ; constat complet : niveau, test, documentation, preuves', async () => {
+  it('bloc replié par règle ; constat complet : test, preuves ; niveau, recommandation et documentation sur la règle (spec UI.7, §3.3)', async () => {
     const { page } = await open(base, criterion('1.1'));
     const details = page.locator('details').filter({ hasText: 'Détail des 2 constats' });
     expect(await details.count()).toBe(1);
     expect(await details.getAttribute('open')).toBeNull();
     await details.locator('summary').click();
     const text = (await details.textContent()) ?? '';
-    expect(text).toContain('Constat certain');
     expect(text).toContain('Test 1.1.1');
-    expect(text).toContain('Ajouter un attribut alt.');
+    for (const repeated of ['Constat certain', 'Image sans alternative', 'Ajouter un attribut']) {
+      expect(text, repeated).not.toContain(repeated);
+    }
     expect(text).toContain('Fichier : logo.png');
     expect(text).toContain('img.logo');
     expect(text).toContain('Seconde image');
-    const help = details.getByRole('link', {
+    const card = page
+      .getByRole('region', { name: 'Proposition de l’outil' })
+      .getByRole('listitem')
+      .filter({ has: page.locator('details') });
+    const ruleText = (await card.textContent()) ?? '';
+    expect(ruleText).toContain('Certain');
+    expect(ruleText).toContain('Image sans alternative (2 constats)');
+    expect(ruleText).toContain('Ajouter un attribut alt.');
+    const help = card.getByRole('link', {
       name: 'Documentation de la règle (dequeuniversity.com)',
     });
     expect(await help.getAttribute('href')).toBe(
@@ -218,8 +227,42 @@ describe('constats hors grille (spec 5.4, §5)', () => {
     expect(await page.getByRole('main').textContent()).toContain(
       'Aucun constat hors grille pour cette page.',
     );
+    // Spec UI.7, §3.4 : retour à la grille.
+    expect(
+      await page
+        .getByRole('region', { name: 'Aucun constat' })
+        .getByRole('link', { name: 'Retour à la grille' })
+        .getAttribute('href'),
+    ).toBe(grid('page-3'));
     expect((await open(base, `${grid('page-2')}/hors-grille`)).status).toBe(404);
     expect((await open(base, `${grid('page-9')}/hors-grille`)).status).toBe(404);
+  });
+});
+
+describe('présentation des constats hors grille (spec UI.7)', () => {
+  it('en-tête, une région par règle, détail déplié, retour en haut et en bas', async () => {
+    const { page } = await open(base, `${grid()}/hors-grille`);
+    const main = (await page.getByRole('main').textContent()) ?? '';
+    expect(main).toContain('Page 1 · Accueil');
+    expect(main).toContain('1 constat, 1 règle');
+    const rule = page.getByRole('region', { name: 'Règle non rattachée' });
+    const text = (await rule.textContent()) ?? '';
+    expect(text).toContain('À vérifier');
+    expect(text).toContain('Règle axe/regle-inconnue');
+    expect(await rule.getByText('#x', { exact: true }).isVisible()).toBe(true);
+    const back = page.getByRole('main').getByRole('link', { name: 'Retour à la grille' });
+    expect(await back.count()).toBe(2);
+    for (const link of await back.all()) expect(await link.getAttribute('href')).toBe(grid());
+  });
+
+  it.each([320, 768, 1280])('rien ne déborde à %i px', async (width) => {
+    const { page } = await open(base, `${grid()}/hors-grille`);
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
   });
 });
 
@@ -332,6 +375,9 @@ describe('écrans des preuves passés au moteur de l’outil (spec 5.4, §7)', (
   it('écran d’un critère avec capture, constats hors grille, grille : aucun constat certain', async () => {
     expect(await certainFindingsOf('critère 12.9', base, criterion('12.9'))).toEqual([]);
     expect(await certainFindingsOf('hors grille', base, `${grid()}/hors-grille`)).toEqual([]);
+    expect(
+      await certainFindingsOf('hors grille vide', base, `${grid('page-3')}/hors-grille`),
+    ).toEqual([]);
     expect(await certainFindingsOf('grille', base, grid())).toEqual([]);
   });
 

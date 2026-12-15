@@ -22,6 +22,8 @@ import {
   formatMeasure,
   getUnmappedScreen,
   readEvidenceFile,
+  unfoldedByDefault,
+  unmappedSummary,
 } from './evidence.ts';
 import { ReviewNotFoundError } from './review.ts';
 
@@ -195,8 +197,77 @@ describe('findingDetailGroups : constats regroupés par règle (spec 5.4, §5)',
       ['axe/autre', 'Autre règle', 1],
       ['html-checks/image-alt', 'Même règle, autre détecteur', 1],
     ]);
-    expect(groups[0]?.findings.map((f) => f.message)).toEqual(['Premier', 'Deuxième']);
+    // Spec UI.7, §3.3 : le message de la règle n'est pas répété sur le constat.
+    expect(groups[0]?.findings.map((f) => f.message)).toEqual([null, 'Deuxième']);
     expect(findingDetailGroups([], AUDIT_ID)).toEqual([]);
+  });
+
+  it('niveau, recommandation et documentation de la règle (spec UI.7, §5)', () => {
+    const helpUrl = 'https://exemple.fr/regle';
+    const help = { href: helpUrl, label: 'Documentation de la règle (exemple.fr)' };
+    const [group] = findingDetailGroups(
+      [
+        finding({ level: 'review' }),
+        finding({ level: 'ai', recommendation: 'Corriger.', helpUrl }),
+        finding({ level: 'certain', recommendation: 'Autre piste.' }),
+      ],
+      AUDIT_ID,
+    );
+    // `certain` si l'un des constats l'est ; première recommandation, première documentation.
+    expect(group).toMatchObject({ level: 'certain', recommendation: 'Corriger.', help });
+    const [first] = findingDetailGroups(
+      [finding({ level: 'review' }), finding({ level: 'ai' })],
+      AUDIT_ID,
+    );
+    expect(first).toMatchObject({ level: 'review', recommendation: null, help: null });
+  });
+
+  it('constat : seulement ce qui diffère de la règle ; test et preuves toujours (spec UI.7, §3.3)', () => {
+    const [group] = findingDetailGroups(
+      [
+        finding({ test: '1.1.1', recommendation: 'Corriger.', helpUrl: 'https://exemple.fr/a' }),
+        finding({
+          level: 'review',
+          message: 'Autre image',
+          recommendation: 'Autre piste.',
+          helpUrl: 'https://exemple.fr/b',
+        }),
+      ],
+      AUDIT_ID,
+    );
+    expect(group?.findings).toEqual([
+      {
+        levelLabel: null,
+        test: 'Test 1.1.1',
+        message: null,
+        recommendation: null,
+        help: null,
+        evidence: [{ kind: 'element', selector: 'img.logo', html: null }],
+      },
+      {
+        levelLabel: 'À vérifier',
+        test: null,
+        message: 'Autre image',
+        recommendation: 'Autre piste.',
+        help: { href: 'https://exemple.fr/b', label: 'Documentation de la règle (exemple.fr)' },
+        evidence: [{ kind: 'element', selector: 'img.logo', html: null }],
+      },
+    ]);
+  });
+
+  it('détail déplié jusqu’à 3 constats (spec UI.7, §3.2)', () => {
+    expect([1, 3, 4, 10].map(unfoldedByDefault)).toEqual([true, true, false, false]);
+  });
+
+  it('résumé accordé (spec UI.7, §3.1)', () => {
+    const summary = (findings: Finding[]) =>
+      unmappedSummary(findingDetailGroups(findings, AUDIT_ID));
+    expect(summary([finding()])).toBe('1 constat, 1 règle');
+    expect(summary([finding(), finding()])).toBe('2 constats, 1 règle');
+    expect(summary([finding(), finding(), finding({ ruleId: 'autre' })])).toBe(
+      '3 constats, 2 règles',
+    );
+    expect(summary([])).toBeNull();
   });
 });
 
@@ -231,18 +302,23 @@ describe('getUnmappedScreen : constats hors grille (spec 5.4, §5)', () => {
         title: 'Accueil',
         url: 'https://exemple.fr/',
         href: `/audits/${AUDIT_ID}/pages/page-1`,
+        heading: 'Page 1 · Accueil',
       },
+      summary: '1 constat, 1 règle',
     });
     expect(screen.groups).toEqual([
       {
         source: 'axe/regle-inconnue',
+        level: 'review',
         message: 'Règle non rattachée',
+        recommendation: null,
+        help: null,
         count: 1,
         findings: [
           {
-            levelLabel: 'À vérifier',
+            levelLabel: null,
             test: null,
-            message: 'Règle non rattachée',
+            message: null,
             recommendation: null,
             help: null,
             evidence: [{ kind: 'element', selector: '#x', html: null }],

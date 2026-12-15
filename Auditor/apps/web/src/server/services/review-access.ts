@@ -1,5 +1,6 @@
 import type { ReviewedPage } from '@a11y-auditor/core/store';
 import { UnknownVerdictError } from '@a11y-auditor/core/store';
+import type { ServiceContext } from '../context.ts';
 import { AuditNotFoundError } from './audits.ts';
 
 // Accès communs aux écrans d'une page relue (spec 5.3 et 5.4) : erreurs 404, en-tête de page.
@@ -21,6 +22,12 @@ export function pageView(page: ReviewedPage): { id: string; title: string; url: 
     title: page.planned.label ?? page.title ?? page.planned.url,
     url: page.planned.url,
   };
+}
+
+/** Rang de la page dans le plan de l'audit (à partir de 0), pour `pageHeading`. */
+export function pageIndex(ctx: ServiceContext, auditId: string, pageId: string): number {
+  const pages = ctx.repository.getAuditReport(auditId)?.pages ?? [];
+  return pages.findIndex((page) => page.id === pageId);
 }
 
 /** Lecture du dépôt : audit inconnu → `AuditNotFoundError` ; verdict absent → `ReviewNotFoundError`. */

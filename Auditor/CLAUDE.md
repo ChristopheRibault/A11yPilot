@@ -135,7 +135,11 @@ Le développeur travaille en JS/TS, React, Next.js.
   - **Composants `ui/`** : `SplitLayout` (deux blocs côte à côte au-delà de 64rem), `ChoiceGroup` (boutons radio sur une ligne, 44 px), `ConditionalFields` (champs affichés par CSS `:has()` quand un choix `data-reveals` est coché, ou `open`) ; `PageHeader` reçoit `lead`.
   - **Écran** : en-tête (statut final, intitulé, thématique et page), navigation en haut et en bas, constats à gauche (une carte par règle, `Proposal`) et saisie à droite ; non-conformités visibles seulement avec « Non conforme », déjà remplies ou en erreur ; ajout et retrait sur place (`NonConformityRows`, client, sur le modèle de `PageRows` ; envoi au serveur sans JavaScript) ; ajout d'image replié ; « Enregistrer » seul bouton principal ; audit terminé : « Décision de l'auditeur » complète (`StoredDecision`, aussi utilisée pour un conflit).
 - Point d'attention (UI.6) : les champs masqués par `ConditionalFields` sont envoyés avec le formulaire (rien n'est perdu) ; un test qui les remplit doit d'abord cocher « Non conforme ». Le formulaire d'image est dans un `details` fermé : l'ouvrir avant de le remplir.
-- Prochaine étape : **UI.7 Constats hors grille** (voir `docs/plan.md`).
+- Étape **UI.7 Constats hors grille** terminée (spec : `docs/specs/ui-7-hors-grille.md`) :
+  - **Service** : `findingDetailGroups` porte le niveau, la recommandation et la documentation de la règle ; un constat ne garde son niveau, son message, sa recommandation et sa documentation que s'ils diffèrent (`null` sinon), aussi sur l'écran d'un critère. `getUnmappedScreen` : `page.heading`, `summary` (« 3 constats, 2 règles ») ; `unfoldedByDefault` (3 constats au plus).
+  - **Composants** : `SeparatedList`, `LabelledValue` (`ui/`) ; `RuleSummary` (tête de la carte d'une règle, commune avec `Proposal`) ; `FindingDetails` reçoit `open`.
+  - **Écran** : en-tête, encadré d'explication, une carte par règle, « Retour à la grille » en haut et en bas, `EmptyState` sans constat.
+- Prochaine étape : **UI.8 Rapport d'audit** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.

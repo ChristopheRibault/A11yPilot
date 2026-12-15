@@ -14,7 +14,7 @@ import {
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
 import type { FieldError } from './audit-form.ts';
-import { findingView, type FindingView } from './evidence.ts';
+import { findingDetailGroups, type FindingDetailGroup } from './evidence.ts';
 import { PAGE_TYPE_LABELS, type Progress } from './audits.ts';
 import { auditTitle, formatDateTime, pageHeading, progressLabel } from './format.ts';
 import {
@@ -27,7 +27,7 @@ import {
   type NonConformityFields,
   type ReviewFormFields,
 } from './review-form.ts';
-import { guarded, pageView } from './review-access.ts';
+import { guarded, pageIndex, pageView } from './review-access.ts';
 import { reviewPaths } from './review-paths.ts';
 
 export { ReviewNotFoundError } from './review-access.ts';
@@ -482,7 +482,7 @@ export interface CriterionScreen {
     failedDetectors: string[];
     notApplicableBy: string[];
     /** Groupes de constats, 3 sélecteurs au plus chacun, avec le détail des constats (spec 5.4, §3). */
-    groups: (FindingGroup & { findings: FindingView[] })[];
+    groups: (FindingGroup & Pick<FindingDetailGroup, 'help' | 'findings'>)[];
     /** Statut repris par « Reprendre la proposition » ; `null` : pas de bouton. */
     proposedFinal: FinalStatus | null;
   };
@@ -519,6 +519,9 @@ export function getCriterionScreen(
     id === undefined ? null : reviewPaths.criterion(auditId, pageId, id);
   const { verdict } = review;
   const page = pageView(review.page);
+  const details = new Map(
+    findingDetailGroups(verdict.findings, auditId).map((group) => [group.source, group]),
+  );
   return {
     auditId,
     auditTitle: auditTitle(review.auditName, review.auditCreatedAt, ctx.timeZone),
@@ -527,7 +530,7 @@ export function getCriterionScreen(
     page: {
       ...page,
       href: reviewPaths.grid(auditId, pageId),
-      heading: pageHeading(neighbourPages(ctx, auditId, pageId).index, page.title, page.url),
+      heading: pageHeading(pageIndex(ctx, auditId, pageId), page.title, page.url),
     },
     criterion: {
       id: criterion,
@@ -544,9 +547,8 @@ export function getCriterionScreen(
       groups: findingGroups(verdict).map((group) => ({
         ...group,
         selectors: group.selectors.slice(0, SHOWN_SELECTORS),
-        findings: verdict.findings
-          .filter((finding) => `${finding.detector}/${finding.ruleId}` === group.source)
-          .map((finding) => findingView(finding, auditId)),
+        help: details.get(group.source)?.help ?? null,
+        findings: details.get(group.source)?.findings ?? [],
       })),
       proposedFinal: proposalDraft(verdict)?.status ?? null,
     },

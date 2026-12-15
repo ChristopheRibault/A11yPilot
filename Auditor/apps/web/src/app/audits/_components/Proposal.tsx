@@ -2,27 +2,12 @@ import {
   FINAL_STATUS_LABELS,
   REVIEW_INTENTS,
   type CriterionScreen,
-  type FindingGroup,
 } from '../../../server/services/index.ts';
-import {
-  Button,
-  Card,
-  CardGrid,
-  Notice,
-  SecondaryLine,
-  StatusTag,
-  Tag,
-  type TagTone,
-} from '../../../ui/index.ts';
+import { Button, Card, CardGrid, Notice, SecondaryLine, StatusTag } from '../../../ui/index.ts';
 import { FindingDetails } from './FindingDetails.tsx';
+import { RuleSummary } from './RuleSummary.tsx';
 
 // Proposition de l'outil (spec 5.3, §3 ; UI.6, §3.3) : statut proposé, puis une carte par règle.
-
-const LEVELS: Readonly<Record<FindingGroup['level'], { label: string; tone: TagTone }>> = {
-  certain: { label: 'Certain', tone: 'danger' },
-  review: { label: 'À vérifier', tone: 'warning' },
-  ai: { label: 'Proposition de l’IA', tone: 'info' },
-};
 
 export function Proposal({ screen }: Readonly<{ screen: CriterionScreen }>) {
   const { proposal } = screen;
@@ -76,18 +61,17 @@ function FindingGroupCard({
   group,
   editable,
 }: Readonly<{ group: CriterionScreen['proposal']['groups'][number]; editable: boolean }>) {
-  const level = LEVELS[group.level];
   return (
     <Card as="li">
-      <div>
-        <Tag tone={level.tone}>{level.label}</Tag>{' '}
-        <p>
-          <strong>{group.message}</strong>
-          {group.count > 1 && ` (${group.count} constats)`}
-        </p>
-        <SecondaryLine>Règle {group.source}</SecondaryLine>
-      </div>
-      {group.recommendation !== null && <p>{group.recommendation}</p>}
+      <RuleSummary
+        group={group}
+        title={
+          <p>
+            <strong>{group.message}</strong>
+            {group.count > 1 && ` (${group.count} constats)`}
+          </p>
+        }
+      />
       {group.selectors.length > 0 && (
         <ul aria-label="Éléments concernés">
           {group.selectors.map((selector) => (

@@ -1,8 +1,19 @@
 import type { Metadata } from 'next';
-import { getUnmappedScreen } from '../../../../../../server/services/index.ts';
-import { Breadcrumb, PageTitle } from '../../../../../../ui/index.ts';
+import { getUnmappedScreen, unfoldedByDefault } from '../../../../../../server/services/index.ts';
+import {
+  Breadcrumb,
+  ButtonLink,
+  Card,
+  CardGrid,
+  EmptyState,
+  Notice,
+  PageHeader,
+  PageTitle,
+  SecondaryLine,
+} from '../../../../../../ui/index.ts';
 import { DataStateNotice } from '../../../../../_components/DataStateNotice.tsx';
-import { FindingList } from '../../../../_components/FindingDetails.tsx';
+import { FindingDetails } from '../../../../_components/FindingDetails.tsx';
+import { RuleSummary } from '../../../../_components/RuleSummary.tsx';
 import { loadAudit } from '../../../../_components/load.ts';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +49,7 @@ export default async function UnmappedScreen({ params }: Readonly<Props>) {
     );
   }
   const screen = loaded.value;
+  const back = <ButtonLink href={screen.page.href}>Retour à la grille</ButtonLink>;
   return (
     <>
       <Breadcrumb
@@ -48,27 +60,44 @@ export default async function UnmappedScreen({ params }: Readonly<Props>) {
           { label: 'Constats hors grille' },
         ]}
       />
-      <PageTitle>Constats hors grille</PageTitle>
-      <p>
-        Page : {screen.page.title} ({screen.page.url})
-      </p>
+      <PageHeader
+        title="Constats hors grille"
+        {...(screen.groups.length === 0 ? {} : { actions: back })}
+      >
+        <p>
+          {screen.page.heading} <SecondaryLine>{screen.page.url}</SecondaryLine>
+        </p>
+        {screen.summary !== null && <p>{screen.summary}</p>}
+      </PageHeader>
       {screen.groups.length === 0 ? (
-        <p>Aucun constat hors grille pour cette page.</p>
+        <EmptyState title="Aucun constat" action={back}>
+          <p>Aucun constat hors grille pour cette page.</p>
+        </EmptyState>
       ) : (
         <>
-          <p>
-            Ces constats ne sont rattachés à aucun critère du RGAA. Ils peuvent aider à juger un
-            critère, mais ne changent aucune proposition.
-          </p>
-          {screen.groups.map((group, index) => (
-            <section key={group.source} aria-labelledby={`regle-${index + 1}`}>
-              <h2 id={`regle-${index + 1}`}>
-                {group.message} ({group.source}
-                {group.count > 1 && `, ${group.count} constats`})
-              </h2>
-              <FindingList findings={group.findings} />
-            </section>
-          ))}
+          <Notice>
+            <p>
+              Ces constats ne sont rattachés à aucun critère du RGAA. Ils peuvent aider à juger un
+              critère, mais ne changent aucune proposition.
+            </p>
+          </Notice>
+          <CardGrid layout="stack">
+            {screen.groups.map((group, index) => (
+              <Card key={group.source} as="section" labelledBy={`regle-${index + 1}`}>
+                <RuleSummary
+                  group={group}
+                  title={
+                    <h2 id={`regle-${index + 1}`}>
+                      {group.message}
+                      {group.count > 1 && ` (${group.count} constats)`}
+                    </h2>
+                  }
+                />
+                <FindingDetails findings={group.findings} open={unfoldedByDefault(group.count)} />
+              </Card>
+            ))}
+          </CardGrid>
+          <p>{back}</p>
         </>
       )}
     </>

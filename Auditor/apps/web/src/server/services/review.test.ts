@@ -32,7 +32,7 @@ import {
   type GridFilters,
 } from './review.ts';
 import { AuditNotFoundError } from './audits.ts';
-import { findingView } from './evidence.ts';
+import { findingDetailGroups, type FindingDetailGroup } from './evidence.ts';
 
 // Grille de saisie préremplie (spec 5.3) : fonctions pures, puis services sur une base en mémoire.
 
@@ -627,6 +627,12 @@ describe('getPageGrid : sommaire, filtres, pages voisines (spec UI.5, §5.1)', (
   });
 });
 
+/** Ce que le détail ajoute à un groupe de constats. */
+const pick = (group: FindingDetailGroup | undefined) => ({
+  help: group?.help,
+  findings: group?.findings,
+});
+
 describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => {
   it('critère : thématique, intitulé et tests sans Markdown', async () => {
     const { ctx, saveFixture } = setup();
@@ -669,9 +675,12 @@ describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => 
       // Depuis 5.4 : chaque groupe porte le détail de ses constats.
       groups: findingGroups(fixtureVerdict('page-1', '1.1')).map((group) => ({
         ...group,
-        findings: fixtureVerdict('page-1', '1.1')
-          .findings.filter((f) => `${f.detector}/${f.ruleId}` === group.source)
-          .map((f) => findingView(f, AUDIT_ID)),
+        // Spec UI.7, §3.3 : documentation sur la règle, constats sans répétition.
+        ...pick(
+          findingDetailGroups(fixtureVerdict('page-1', '1.1').findings, AUDIT_ID).find(
+            (detail) => detail.source === group.source,
+          ),
+        ),
       })),
       proposedFinal: 'NC',
     });
