@@ -14,7 +14,15 @@ export interface FocusTarget {
   html: string;
   /** Bouton radio : identifiant de son groupe (même nom, même formulaire). */
   radioGroup?: string;
+  /** Contrôle natif à plusieurs arrêts de tabulation internes (date, lecteur audio…, spec 2.9). */
+  innerStops?: true;
 }
+
+/**
+ * Appuis de suite sur Tab qu'un contrôle à arrêts internes peut garder : 9 au plus relevés dans
+ * Chromium (`datetime-local` avec millièmes), et une marge (spec 2.9, §2).
+ */
+export const MAX_INNER_STOPS = 12;
 
 /** Un appui sur Tab. */
 export interface KeyPress {
@@ -94,6 +102,12 @@ function installFocusTool(rawHtmlLength: number): void {
     return inShadow ? `${selectorOf(root.host)} >> ${own}` : own;
   };
 
+  /** Arrêts dans une racine fantôme du navigateur : l'élément actif ne change pas (spec 2.9). */
+  const hasInnerStops = (el: Element): boolean =>
+    el.matches('audio[controls], video[controls]') ||
+    (el instanceof HTMLInputElement &&
+      ['date', 'datetime-local', 'month', 'time', 'week'].includes(el.type));
+
   const describe = (el: Element): FocusTarget => {
     const name =
       clean(el.getAttribute('aria-label')) ||
@@ -112,6 +126,7 @@ function installFocusTool(rawHtmlLength: number): void {
       const scope = el.form === null ? 'document' : `form-${uidOf(el.form)}`;
       target.radioGroup = `${scope}:${el.name}`;
     }
+    if (hasInnerStops(el)) target.innerStops = true;
     return target;
   };
 

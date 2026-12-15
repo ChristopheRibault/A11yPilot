@@ -21,6 +21,11 @@ describe('détecteur new-window : constats attendus et interdits par fixture', (
     // Observation par défaut (2 s) : la minuterie de 500 ms est comprise.
     { fixture: 'on-timer.html', findings: [['13.2', 'certain', 'new-window-on-load', undefined]] },
     { fixture: 'on-focus.html', findings: [['13.2', 'review', 'new-window-on-focus', '#offres']] },
+    // Champ de date avant le lien : le parcours ne s'y arrête pas (spec 2.9).
+    {
+      fixture: 'native-stops.html',
+      findings: [['13.2', 'review', 'new-window-on-focus', '#offres']],
+    },
   ])('$fixture', async ({ fixture, findings }) => {
     const { ctx } = await useDetectorContext(`new-window/${fixture}`);
     const result = await createNewWindowDetector().run(ctx);

@@ -429,7 +429,9 @@ export function getAuditOverview(ctx: ServiceContext, auditId: string): AuditOve
     status: audit.status,
     statusLabel: AUDIT_STATUS_LABELS[audit.status],
     auditor: audit.auditor,
-    plannedPages: hasResults(audit.status) ? [] : audit.plan.pages.map(plannedPageView),
+    plannedPages: hasResults(audit.status)
+      ? []
+      : audit.plan.pages.map((planned, index) => plannedPageView(planned, index)),
     run,
     actions: actionsOf(audit.status),
     dateLabel,

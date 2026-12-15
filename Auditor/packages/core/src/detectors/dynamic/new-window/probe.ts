@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core';
-import { focusStep, installFocusToolIn, type FocusTarget } from '../focus-tool.ts';
+import { MAX_INNER_STOPS, focusStep, installFocusToolIn, type FocusTarget } from '../focus-tool.ts';
 
 /** Observation sans action après le chargement (ms). */
 export const NEW_WINDOW_OBSERVE_MS = 2000;
@@ -117,6 +117,9 @@ async function walkForWindows(watch: Watch, maxPresses: number): Promise<void> {
   const { page } = watch;
   const seen = new Set<number>();
   let previousWasBody = false;
+  /** Contrôle à arrêts internes (date, lecteur) qui garde le focus, et depuis combien d'appuis (spec 2.9). */
+  let previous: number | undefined;
+  let repeats = 0;
   let opens = await page.evaluate(readWindowOpens);
   for (let presses = 0; presses < maxPresses && watch.total < MAX_NEW_WINDOWS; presses++) {
     // Séquentiel par nature (S9382 sans objet) : chaque appui dépend de l'état laissé par le précédent.
@@ -132,9 +135,13 @@ async function walkForWindows(watch: Watch, maxPresses: number): Promise<void> {
       // Rien de focalisable : inutile d'aller jusqu'au plafond d'appuis.
       if (previousWasBody && seen.size === 0) return;
       previousWasBody = true;
+      previous = undefined;
       continue;
     }
     previousWasBody = false;
+    repeats = active.uid === previous ? repeats + 1 : 0;
+    previous = active.uid;
+    if (active.innerStops === true && repeats > 0 && repeats < MAX_INNER_STOPS) continue;
     if (seen.has(active.uid)) return;
     seen.add(active.uid);
   }

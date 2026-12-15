@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core';
 import {
+  MAX_INNER_STOPS,
   focusStep,
   installFocusToolIn,
   truncated,
@@ -188,6 +189,26 @@ async function leaveFrame(walk: Walk, frame: FocusTarget): Promise<Active | unde
   return undefined;
 }
 
+/**
+ * Tab jusqu'à l'élément suivant : un contrôle à arrêts internes (date, lecteur) garde le focus
+ * plusieurs appuis (spec 2.9). S'il le garde encore au bout de 12, l'élément déjà vu clôt le parcours.
+ */
+async function leaveElement(walk: Walk, element: FocusTarget): Promise<Active> {
+  let active = await pressTab(walk);
+  for (
+    let i = 1;
+    i < MAX_INNER_STOPS &&
+    element.innerStops === true &&
+    active !== 'body' &&
+    active.uid === element.uid;
+    i++
+  ) {
+    // Séquentiel par nature (S9382 sans objet) : chaque appui dépend de l'état laissé par le précédent.
+    active = await pressTab(walk); // NOSONAR
+  }
+  return active;
+}
+
 /** Résultat de l'examen d'un élément. */
 interface Examination {
   outcome: FocusCheck['outcome'];
@@ -287,7 +308,7 @@ async function perform(
       ? { element: step.target, outcome }
       : { element: step.target, outcome, coveredBy },
   );
-  return pressTab(walk);
+  return leaveElement(walk, step.target);
 }
 
 /** Parcourt la page au clavier et compare chaque élément avec et sans focus (spec 2.5 §3). */

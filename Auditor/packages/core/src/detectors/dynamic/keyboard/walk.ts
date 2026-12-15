@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core';
 import {
+  MAX_INNER_STOPS,
   focusSetup,
   focusStep,
   installFocusToolIn,
@@ -38,7 +39,7 @@ export interface KeyboardWalk {
 }
 
 export interface WalkOptions {
-  /** Plafond d'appuis (défaut : attendus + 50, 500 au plus). */
+  /** Plafond d'appuis (défaut : attendus + 50, + 12 par contrôle à arrêts internes ; 500 au plus). */
   maxPresses?: number;
   /**
    * Appelé dès qu'un piège ou une boucle est détecté, avant les essais de sortie (qui déplacent le
@@ -47,7 +48,7 @@ export interface WalkOptions {
   onTrap?: (kind: 'stuck' | 'loop') => Promise<void>;
 }
 
-/** Appuis de suite sur le même élément (hors cadre) qui font un piège. */
+/** Appuis de suite sur le même élément (hors cadre) qui font un piège ; `MAX_INNER_STOPS` pour un contrôle à arrêts internes. */
 const STUCK_REPEATS = 3;
 /** Appuis de suite dans un même cadre avant d'abandonner. */
 const FRAME_REPEATS = 100;
@@ -89,6 +90,13 @@ type Decision =
   | Extract<WalkEnd, { kind: 'cycle' | 'empty' | 'frame' | 'loop' }>
   | { kind: 'stuck'; at: FocusTarget };
 
+/** Focus resté sur le même élément : cadre parcouru, piège, ou `undefined` pour continuer. */
+function heldBy(active: FocusTarget, repeats: number): Decision | undefined {
+  if (isFrame(active)) return repeats >= FRAME_REPEATS ? { kind: 'frame', at: active } : undefined;
+  const allowed = active.innerStops === true ? MAX_INNER_STOPS : STUCK_REPEATS;
+  return repeats >= allowed ? { kind: 'stuck', at: active } : undefined;
+}
+
 /** Met l'état à jour après un appui ; renvoie la fin du parcours, ou `undefined` pour continuer. */
 function advance(state: WalkState, active: FocusTarget | 'body'): Decision | undefined {
   if (active === 'body') {
@@ -100,10 +108,7 @@ function advance(state: WalkState, active: FocusTarget | 'body'): Decision | und
 
   if (active.uid === state.previous) {
     state.repeats++;
-    if (isFrame(active)) {
-      return state.repeats >= FRAME_REPEATS ? { kind: 'frame', at: active } : undefined;
-    }
-    return state.repeats >= STUCK_REPEATS ? { kind: 'stuck', at: active } : undefined;
+    return heldBy(active, state.repeats);
   }
   state.repeats = 0;
   state.previous = active.uid;
@@ -120,7 +125,10 @@ function advance(state: WalkState, active: FocusTarget | 'body'): Decision | und
 export async function walkKeyboard(page: Page, options: WalkOptions = {}): Promise<KeyboardWalk> {
   await installFocusToolIn(page);
   const setup = await focusSetup(page);
-  const limit = options.maxPresses ?? Math.min(setup.expected.length + EXTRA_PRESSES, MAX_PRESSES);
+  const innerStops = setup.expected.filter((target) => target.innerStops === true).length;
+  const limit =
+    options.maxPresses ??
+    Math.min(setup.expected.length + innerStops * MAX_INNER_STOPS + EXTRA_PRESSES, MAX_PRESSES);
 
   const startUid = setup.start?.uid;
   const state: WalkState = {

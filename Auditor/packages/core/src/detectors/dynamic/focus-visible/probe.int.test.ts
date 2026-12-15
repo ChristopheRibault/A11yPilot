@@ -63,6 +63,15 @@ describe('probeFocusVisibility : relevés réels des fixtures', () => {
       ]),
     },
     {
+      // Champ de date : examiné une fois, le parcours continue jusqu'au lien suivant (spec 2.9).
+      fixture: 'native-stops.html',
+      summary: cycle([
+        ['#l1', 'visible'],
+        ['#jour', 'visible'],
+        ['#l2', 'unchanged'],
+      ]),
+    },
+    {
       fixture: 'mixed.html',
       summary: cycle([
         ['#l1', 'visible'],

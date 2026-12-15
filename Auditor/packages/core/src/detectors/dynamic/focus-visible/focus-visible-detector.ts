@@ -3,7 +3,7 @@ import { analyzeFocusVisibility, FOCUS_FINDING_ORDER } from './analyze.ts';
 import { FOCUS_VISIBLE_DETECTOR_ID } from './ids.ts';
 import { probeFocusVisibility } from './probe.ts';
 
-export const FOCUS_VISIBLE_DETECTOR_VERSION = '1.1.0';
+export const FOCUS_VISIBLE_DETECTOR_VERSION = '1.2.0';
 
 /** Détecteur dynamique : prise de focus visible (10.7). */
 export function createFocusVisibleDetector(): Detector {

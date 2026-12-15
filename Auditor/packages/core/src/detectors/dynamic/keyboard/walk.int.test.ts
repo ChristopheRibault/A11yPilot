@@ -100,6 +100,36 @@ describe('walkKeyboard : parcours réels des fixtures', () => {
       },
     },
     {
+      // Contrôles natifs à plusieurs arrêts (spec 2.9) : 4, 9 et 6 appuis, puis le parcours continue.
+      fixture: 'native-stops.html',
+      summary: {
+        start: null,
+        actives: [
+          '#avant',
+          ...Array<string>(4).fill('#jour'),
+          ...Array<string>(9).fill('#moment'),
+          ...Array<string>(6).fill('#son'),
+          '#apres',
+          'body',
+          '#avant',
+        ],
+        expected: ['#avant', '#jour', '#moment', '#son', '#apres'],
+        ...NO_MODAL,
+        end: { kind: 'cycle' },
+      },
+    },
+    {
+      // Un vrai piège sur un champ de date reste un piège, après 12 répétitions.
+      fixture: 'trap-date.html',
+      summary: {
+        start: null,
+        actives: ['#avant', ...Array<string>(13).fill('#jour')],
+        expected: ['#avant', '#jour', '#apres'],
+        ...NO_MODAL,
+        end: { kind: 'stuck', at: '#jour', shiftTabExits: false, escapeExits: false },
+      },
+    },
+    {
       fixture: 'loop.html',
       summary: {
         start: null,
