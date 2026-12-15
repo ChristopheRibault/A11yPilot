@@ -12,6 +12,8 @@ import {
   createAudit,
   deleteAudit,
   finishAudit,
+  getGridFile,
+  getReportFile,
   getStatementFile,
   getStatementForm,
   launchAudit,
@@ -33,6 +35,7 @@ import {
   STATEMENT_FILE_NAME,
   updateAudit,
   type AuditFormFields,
+  type ExportFile,
   type FieldError,
   type ReviewFormFields,
   type StatementFormFields,
@@ -252,6 +255,46 @@ export function downloadStatement(auditId: string): Response {
       'X-Content-Type-Options': 'nosniff',
     },
   });
+}
+
+/** Grille officielle (spec 5.7, §6.1) ; impossible : retour au rapport, qui en donne la raison. */
+export function downloadGrid(auditId: string): Response {
+  const state = getDataState();
+  if (state.kind !== 'ready') return redirect('/');
+  let file: ExportFile | null = null;
+  try {
+    file = getGridFile(state.context, auditId);
+  } catch (error) {
+    // Audit inconnu : l'écran du rapport répond 404.
+    if (!(error instanceof AuditNotFoundError)) throw error;
+  }
+  if (file === null) return redirect(reviewPaths.report(auditId));
+  return downloadResponse(file, 'application/vnd.oasis.opendocument.spreadsheet');
+}
+
+const downloadResponse = (file: ExportFile, contentType: string): Response =>
+  new Response(file.data, {
+    headers: {
+      'Content-Type': contentType,
+      'Content-Disposition': `attachment; filename="${file.name}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+
+/** Rapport HTML autonome (spec 5.7, §6.1) ; audit inconnu : l'écran du rapport répond 404. */
+export async function downloadReport(auditId: string): Promise<Response> {
+  const state = getDataState();
+  if (state.kind !== 'ready') return redirect('/');
+  try {
+    return downloadResponse(
+      await getReportFile(state.context, auditId),
+      'text/html; charset=utf-8',
+    );
+  } catch (error) {
+    if (!(error instanceof AuditNotFoundError)) throw error;
+    return redirect(reviewPaths.report(auditId));
+  }
 }
 
 /**

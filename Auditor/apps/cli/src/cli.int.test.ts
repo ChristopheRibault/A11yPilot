@@ -180,6 +180,9 @@ describe('runCli : usage et erreurs imprévues', () => {
     expect(out.stdout).toContain('--out <dossier>');
     expect(out.stdout).toContain('--plan <fichier.json>');
     expect(out.stdout).toContain('<url> [<url>…]');
+    // Étape 5.7.
+    expect(out.stdout).toContain('a11y-audit export <identifiant>');
+    expect(out.stdout).toContain('--rapport');
     expect(out.stdout).toContain('--no-ai');
     expect(out.stdout).toContain('--ai-budget <dollars>');
     expect(out.stdout).toContain('--no-cache');

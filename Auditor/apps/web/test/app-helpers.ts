@@ -15,6 +15,8 @@ import {
   runAxe,
   type Finding,
 } from '@a11y-auditor/core';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { newGuardedContext } from '@a11y-auditor/core/testing';
 import { expect, onTestFinished } from 'vitest';
 
@@ -140,4 +142,22 @@ export async function axeViolationsOf(page: Page): Promise<string[]> {
   return results.violations
     .filter((rule) => !rule.tags.some((tag) => tag === 'best-practice' || tag === 'experimental'))
     .map((rule) => `${rule.id} : ${rule.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+}
+
+/**
+ * Sert un fichier HTML téléchargé à l'adresse `/fichier`, comme le ferait un site ; rend l'origine.
+ * Le serveur s'arrête à la fin du test.
+ */
+export async function serveFile(html: string): Promise<string> {
+  const server = createServer((request, response) => {
+    const found = request.url === '/fichier';
+    response.writeHead(found ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(found ? html : '');
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  onTestFinished(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }

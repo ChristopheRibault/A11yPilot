@@ -21,6 +21,10 @@ export const reviewPaths = {
   finish: (auditId: string) => `/audits/${auditId}/terminer`,
   reopen: (auditId: string) => `/audits/${auditId}/reprendre`,
   report: (auditId: string) => `/audits/${auditId}/rapport`,
+  /** Grille officielle (spec 5.7, §6.1). */
+  downloadGrid: (auditId: string) => `/audits/${auditId}/rapport/grille`,
+  /** Rapport HTML autonome (spec 5.7, §6.1). */
+  downloadReport: (auditId: string) => `/audits/${auditId}/rapport/telecharger`,
   /** Déclaration d'accessibilité (spec 5.6, §5). */
   statement: (auditId: string) => `/audits/${auditId}/declaration`,
   editStatement: (auditId: string) => `/audits/${auditId}/declaration/modifier`,

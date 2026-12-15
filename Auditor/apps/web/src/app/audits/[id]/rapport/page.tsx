@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import type { FinalStatus, SampleCriterionStatus, UserImpact } from '@a11y-auditor/core/store';
 import {
+  getExportScreen,
   getReportScreen,
+  quoted,
   reviewPaths,
+  type ExportScreen,
   type ReportFailedCriterion,
   type ReportNonConformityView,
   type ReportPageFailures,
@@ -52,11 +55,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Rapport d'audit (spec 5.5, §5.2 ; UI.8) : décisions de l'auditeur seulement. */
 export default async function ReportPage({ params }: Readonly<Props>) {
   const { id } = await params;
-  const loaded = loadAudit((ctx) => getReportScreen(ctx, id));
+  const loaded = loadAudit((ctx) => ({
+    report: getReportScreen(ctx, id),
+    exports: getExportScreen(ctx, id),
+  }));
   if (loaded.unavailable !== undefined) {
     return <UnavailableScreen title="Rapport d’audit" state={loaded.unavailable} />;
   }
-  const report = loaded.value;
+  const { report, exports } = loaded.value;
   return (
     <>
       <Breadcrumb
@@ -97,6 +103,7 @@ export default async function ReportPage({ params }: Readonly<Props>) {
           <ThemeResults key={theme.number} theme={theme} />
         ))}
       </section>
+      <Exports exports={exports} />
       <p>
         <SecondaryLine>{report.toolLabel}</SecondaryLine>
       </p>
@@ -198,6 +205,9 @@ function Contents({ report }: Readonly<{ report: ReportScreen }>) {
         </li>
         <li>
           <a href="#resultats">Résultats par critère</a>
+        </li>
+        <li className="no-print">
+          <a href="#exports">Exports</a>
         </li>
       </ul>
     </nav>
@@ -349,5 +359,30 @@ function ThemeResults({ theme }: Readonly<{ theme: ReportTheme }>) {
         }))}
       />
     </Disclosure>
+  );
+}
+
+/** Fichiers à télécharger (spec 5.7, §6.1) : sans objet sur papier. */
+function Exports({ exports }: Readonly<{ exports: ExportScreen }>) {
+  return (
+    <section aria-labelledby="exports" className="no-print">
+      <h2 id="exports">Exports</h2>
+      <p>
+        {exports.gridHref !== null && (
+          <ButtonLink href={exports.gridHref}>Télécharger la grille d’audit (ODS)</ButtonLink>
+        )}{' '}
+        <ButtonLink href={exports.reportHref}>Télécharger le rapport (HTML)</ButtonLink>
+      </p>
+      {exports.gridHref === null ? (
+        <p>{exports.gridUnavailable}</p>
+      ) : (
+        <p>
+          Grille remplie à partir du modèle officiel du RGAA 4.1.2 (DINUM, Licence Ouverte 2.0). La
+          colonne {quoted('Dérogation')} reste à {quoted('N')} : elle est à compléter à la main.
+        </p>
+      )}
+      <p>Le rapport tient en un seul fichier, images comprises : il se lit sans l’application.</p>
+      {exports.pendingNote !== null && <p>{exports.pendingNote}</p>}
+    </section>
   );
 }

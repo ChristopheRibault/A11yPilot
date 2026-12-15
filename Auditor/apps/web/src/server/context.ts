@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  ATTACHMENTS_DIRECTORY,
   AUDIT_DATABASE_FILE,
   engine,
   loadRgaaReferential,
@@ -98,7 +99,7 @@ export function resolveDataState(env: DataEnv, options: ResolveOptions = {}): Da
         aiAvailable: aiConfigured(env),
         artifactsFor: (auditId) =>
           createDirectoryArtifactStore(join(dataDir, 'artifacts', auditId)),
-        attachmentFiles: createAttachmentFiles(join(dataDir, 'attachments')),
+        attachmentFiles: createAttachmentFiles(join(dataDir, ATTACHMENTS_DIRECTORY)),
       },
     };
   } catch (error) {

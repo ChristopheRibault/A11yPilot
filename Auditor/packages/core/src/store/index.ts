@@ -6,6 +6,9 @@ export * from './sqlite-repository.ts';
 export * from './types.ts';
 export * from '../referential/index.ts';
 export * from '../report/labels.ts';
+export * from '../report/format.ts';
+export * from '../report/report-view.ts';
+export * from './attachment-files.ts';
 export * from '../artifacts/index.ts';
 export type { ReportAi } from '../report/json-report.ts';
 export type { CriterionVerdict, PageAggregation } from '../aggregate/index.ts';
@@ -30,3 +33,5 @@ export type {
 export * from '../rate/index.ts';
 // Étape 5.6 : déclaration d'accessibilité (calcul pur, sans dépendance).
 export * from '../statement/index.ts';
+// Étape 5.7 : exports (grille officielle), sans dépendance.
+export * from '../export/index.ts';

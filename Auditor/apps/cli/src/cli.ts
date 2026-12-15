@@ -31,6 +31,7 @@ import {
 } from '@a11y-auditor/core';
 import { chromium, type BrowserContext } from 'playwright';
 import { parseCliArgs, type AuditCommand } from './args.ts';
+import { runExport } from './export.ts';
 import { formatSampleSummary } from './sample-summary.ts';
 import { dataDirOf, openStorage, singlePageSample, type Storage } from './storage.ts';
 import { formatSummary } from './summary.ts';
@@ -89,6 +90,13 @@ Usage :
   --no-cache                réponses du modèle ni lues ni écrites dans le cache
   a11y-audit --help         cette aide
 
+Audits enregistrés (--data <dossier> ou A11Y_DATA_DIR) :
+  a11y-audit export         liste des audits et de leurs identifiants
+  a11y-audit export <identifiant> [--grille] [--rapport] [--out <dossier>]
+                            décisions de l'auditeur : grille officielle (ODS) et rapport (HTML), ou
+                            seulement celui demandé ; défaut : dossier courant ; un fichier déjà
+                            présent n'est jamais remplacé
+
 IA (jugement de pertinence des textes), active dès qu'un fournisseur est configuré :
   ANTHROPIC_API_KEY         clé Anthropic (suffit à activer l'IA)
   A11Y_LLM_PROVIDER         anthropic ou openai-compatible (Mistral, Ollama…)
@@ -96,7 +104,7 @@ IA (jugement de pertinence des textes), active dès qu'un fournisseur est config
   A11Y_LLM_PRICE_INPUT, A11Y_LLM_PRICE_OUTPUT   prix en dollars par million de jetons (modèle hors table)
   A11Y_LLM_CACHE_DIR        dossier du cache (défaut ~/.cache/a11y-auditor/llm)
 
-Codes de sortie : 0 audit effectué ; 1 page non auditable (échantillon : aucune page auditable) ; 2 usage incorrect ; 3 erreur imprévue.
+Codes de sortie : 0 audit ou export effectué ; 1 page non auditable (échantillon : aucune page auditable) ou grille impossible ; 2 usage incorrect ; 3 erreur imprévue.
 Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.
 `;
 
@@ -284,6 +292,13 @@ export async function runCli(
   }
 
   const env = deps.env ?? process.env;
+  if (command.kind === 'export') {
+    const { openRepository } = deps;
+    return runExport(command, io, {
+      env,
+      ...(openRepository === undefined ? {} : { openRepository }),
+    });
+  }
   const dataDir = dataDirOf(command, env);
   if (dataDir !== undefined && command.out !== undefined) {
     io.stderr(

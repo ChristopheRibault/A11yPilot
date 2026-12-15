@@ -351,3 +351,26 @@ export function sampleAuditSubset(
     warnings: [],
   };
 }
+
+/** Échantillon de `count` pages auditées (copies de la page-1 de la fixture) : page-1, page-2… */
+export function largeSampleAudit(referential: RgaaReferential, count: number): SampleAudit {
+  const [first] = sampleAuditFixture(referential).pages;
+  if (first === undefined) throw new Error('page attendue');
+  const pages = Array.from({ length: count }, (_, index): SamplePageAudit => ({
+    ...structuredClone(first),
+    id: `page-${index + 1}`,
+    planned: { url: `https://exemple.fr/page-${index + 1}`, label: `Titre ${index + 1}` },
+  }));
+  return {
+    plan: { pages: pages.map((page) => page.planned) },
+    pages,
+    aggregation: aggregateSample(
+      pages.map((page) => ({
+        id: page.id,
+        aggregation: page.audit.ok ? page.audit.aggregation : null,
+      })),
+      referential,
+    ),
+    warnings: [],
+  };
+}

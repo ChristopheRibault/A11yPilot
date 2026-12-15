@@ -1,7 +1,5 @@
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { describe, expect, inject, it, onTestFinished } from 'vitest';
-import { axeViolationsOf, certainFindingsOf, open, type Page } from './app-helpers.ts';
+import { describe, expect, inject, it } from 'vitest';
+import { axeViolationsOf, certainFindingsOf, open, serveFile, type Page } from './app-helpers.ts';
 import { REPORT_ID, REVIEW_ID, STATEMENT_ID, STATEMENT_NEXT_ID } from './web-fixtures.ts';
 
 // Déclaration d'accessibilité (spec 5.6, §5 et §7) : instance `review`. Les tests se suivent :
@@ -29,21 +27,6 @@ const post = (path: string, body: Record<string, string>, origin = base) =>
     body: new URLSearchParams(body).toString(),
     redirect: 'manual',
   });
-
-/** Sert le fichier téléchargé, comme le ferait le site de l'organisme ; rend son adresse. */
-async function serveFile(html: string): Promise<string> {
-  const server = createServer((request, response) => {
-    const found = request.url === '/declaration';
-    response.writeHead(found ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(found ? html : '');
-  });
-  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-  onTestFinished(() => {
-    server.closeAllConnections();
-    server.close();
-  });
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-}
 
 describe('accès à la déclaration (spec 5.6, §5)', () => {
   it('bouton sur la vue d’ensemble et le rapport d’un audit terminé', async () => {
@@ -232,12 +215,12 @@ describe('écrans et fichier passés au moteur de l’outil (spec 5.6, §7)', ()
     const response = await get(download(STATEMENT_ID));
     expect(response.status).toBe(200);
     const site = await serveFile(await response.text());
-    const { page } = await open(site, '/declaration');
+    const { page } = await open(site, '/fichier');
     expect(await page.getByRole('heading', { level: 1 }).allTextContents()).toEqual([
       'Déclaration d’accessibilité',
     ]);
     expect(await page.locator('script').count()).toBe(0);
-    expect(await certainFindingsOf('fichier téléchargé', site, '/declaration')).toEqual([]);
+    expect(await certainFindingsOf('fichier téléchargé', site, '/fichier')).toEqual([]);
   }, 180_000);
 
   it('rien ne déborde à 320 px : aperçu, formulaire', async () => {

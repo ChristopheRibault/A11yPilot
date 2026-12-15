@@ -176,3 +176,47 @@ describe('parseCliArgs', () => {
     expect(command.kind === 'usage-error' ? command.message : '').toMatch(message);
   });
 });
+
+// Étape 5.7 : fichiers tirés d'un audit enregistré.
+describe('parseCliArgs : export', () => {
+  const ID = '6f1c3b9e-1d2a-4c55-9a0e-1f2e3d4c5b6a';
+  const BOTH = ['grille', 'rapport'];
+
+  it.each([
+    [['export'], { files: BOTH }],
+    [['export', '--data', 'donnees'], { files: BOTH, data: 'donnees' }],
+    [['export', ID], { auditId: ID, files: BOTH }],
+    [['export', ID, '--grille'], { auditId: ID, files: ['grille'] }],
+    [['export', ID, '--rapport'], { auditId: ID, files: ['rapport'] }],
+    [['export', ID, '--rapport', '--grille'], { auditId: ID, files: BOTH }],
+    [
+      ['export', ID, '--out', 'sortie', '--data=donnees'],
+      { auditId: ID, files: BOTH, out: 'sortie', data: 'donnees' },
+    ],
+  ])('%j', (argv, expected) => {
+    expect(parseCliArgs(argv)).toEqual({ kind: 'export', ...expected });
+  });
+
+  it('--help : aide générale', () => {
+    expect(parseCliArgs(['export', '--help'])).toEqual({ kind: 'help' });
+  });
+
+  it.each([
+    [['export', ID, 'autre'], 'Un seul identifiant d’audit attendu.'],
+    [['export', ID, '--json'], '--json ne s’applique pas à export.'],
+    [['export', '--name', 'Essai'], '--name ne s’applique pas à export.'],
+    [['export', ID, '--inconnue'], 'Option inconnue : --inconnue.'],
+    [['export', ID, '--out'], '--out : nom de dossier manquant.'],
+    [['export', ID, '--data'], '--data : nom de dossier manquant.'],
+    [
+      ['export', '--out', 'sortie'],
+      'Identifiant d’audit manquant : a11y-audit export <identifiant>.',
+    ],
+    [['export', '--grille'], 'Identifiant d’audit manquant : a11y-audit export <identifiant>.'],
+    [['export', '--rapport'], 'Identifiant d’audit manquant : a11y-audit export <identifiant>.'],
+    [['https://exemple.fr/', '--grille'], '--grille ne s’applique qu’à export.'],
+    [['https://exemple.fr/', '--rapport'], '--rapport ne s’applique qu’à export.'],
+  ])('usage incorrect : %j', (argv, message) => {
+    expect(parseCliArgs(argv)).toEqual({ kind: 'usage-error', message });
+  });
+});

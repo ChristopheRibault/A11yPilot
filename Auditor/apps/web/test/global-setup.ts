@@ -14,6 +14,7 @@ import {
 } from '@a11y-auditor/core/store';
 import coreSetup from '@a11y-auditor/core/testing/global-setup';
 import {
+  largeSampleAudit,
   rateExampleStatuses,
   recordStatuses,
   reportInfoFixture,
@@ -26,6 +27,7 @@ import {
   DONE_ID,
   EVIDENCE_ID,
   FINISH_ID,
+  LARGE_ID,
   OTHER_ID,
   REPORT_ID,
   REPORT_NON_CONFORMITIES,
@@ -144,6 +146,7 @@ async function prepareReviewDatabase(dataDir: string): Promise<void> {
       new Uint8Array(TINY_PNG),
     );
     await save(DONE_ID, 'Office de tourisme');
+    await save(LARGE_ID, 'Réseau des bibliothèques', largeSampleAudit(referential, 21));
     await save(FINISH_ID, 'Piscine municipale');
     recordStatuses(repository, FINISH_ID, rateExampleStatuses(referential));
     await prepareReportAudit(dataDir, repository, () => save(REPORT_ID, 'Maison des associations'));

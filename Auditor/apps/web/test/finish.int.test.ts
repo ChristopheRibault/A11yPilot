@@ -162,6 +162,8 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
       // Spec UI.8, §3.3 : ce qui est à corriger passe avant les 106 critères.
       'Non-conformités par page',
       'Résultats par critère',
+      // Spec 5.7, §6.1.
+      'Exports',
     ]);
   });
 
@@ -291,6 +293,8 @@ describe('présentation du rapport (spec UI.8)', () => {
         'Page 1 · Accueil (10 critères non conformes)',
         'Page 3 (4 critères non conformes)',
         'Résultats par critère',
+        // Spec 5.7, §6.1.
+        'Exports',
       ].map((text) => ({ text, found: true })),
     );
   });
@@ -371,8 +375,8 @@ describe('présentation du rapport (spec UI.8)', () => {
           tables: visible('main table'),
         };
       });
-    // Deux boutons depuis la 5.6 : « Déclaration d’accessibilité » et « Retour à l’audit ».
-    expect(await shown()).toEqual({ navigation: 3, buttons: 2, reviewLinks: 1, tables: 8 });
+    // « Déclaration d’accessibilité » (5.6), « Retour à l’audit » la grille et le rapport à télécharger (5.7).
+    expect(await shown()).toEqual({ navigation: 3, buttons: 4, reviewLinks: 1, tables: 8 });
     await page.emulateMedia({ media: 'print' });
     expect(await shown()).toEqual({ navigation: 0, buttons: 0, reviewLinks: 0, tables: 14 });
   });

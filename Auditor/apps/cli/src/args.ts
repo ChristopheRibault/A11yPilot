@@ -20,7 +20,26 @@ export interface AuditCommand {
   name?: string;
 }
 
-export type CliCommand = AuditCommand | { kind: 'help' } | { kind: 'usage-error'; message: string };
+/** Grille officielle (ODS), rapport HTML. */
+export type ExportFileKind = 'grille' | 'rapport';
+
+const EXPORT_FILES: readonly ExportFileKind[] = ['grille', 'rapport'];
+
+/** `a11y-audit export` (étape 5.7) : fichiers tirés d'un audit enregistré. */
+export interface ExportCommand {
+  kind: 'export';
+  /** Absent : liste des audits. */
+  auditId?: string;
+  /** Fichiers demandés ; sans `--grille` ni `--rapport`, les deux. */
+  files: ExportFileKind[];
+  /** Dossier de destination ; absent : dossier courant. */
+  out?: string;
+  /** Dossier de données ; absent : `A11Y_DATA_DIR`. */
+  data?: string;
+}
+
+export type CliCommand =
+  AuditCommand | ExportCommand | { kind: 'help' } | { kind: 'usage-error'; message: string };
 
 const OPTIONS = {
   json: { type: 'boolean' },
@@ -32,7 +51,12 @@ const OPTIONS = {
   plan: { type: 'string' },
   data: { type: 'string' },
   name: { type: 'string' },
+  grille: { type: 'boolean' },
+  rapport: { type: 'boolean' },
 } as const;
+
+/** Options de `export` ; les autres sont celles de l'audit. */
+const EXPORT_OPTIONS: ReadonlySet<string> = new Set(['grille', 'rapport', 'out', 'data']);
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; strict: false }>>['values'];
 
@@ -66,6 +90,18 @@ export function parseCliArgs(argv: readonly string[]): CliCommand {
   if (unknown?.kind === 'option') {
     return { kind: 'usage-error', message: `Option inconnue : ${unknown.rawName}.` };
   }
+  if (positionals[0] === 'export') {
+    const refused = tokens.find(
+      (token) => token.kind === 'option' && !EXPORT_OPTIONS.has(token.name),
+    );
+    return refused?.kind === 'option'
+      ? { kind: 'usage-error', message: `${refused.rawName} ne s’applique pas à export.` }
+      : parseExport(positionals.slice(1), values);
+  }
+  const exportOnly = EXPORT_FILES.find((kind) => values[kind] !== undefined);
+  if (exportOnly !== undefined) {
+    return { kind: 'usage-error', message: `--${exportOnly} ne s’applique qu’à export.` };
+  }
   const pages = pagesOf(values['plan'], positionals);
   if ('message' in pages) return { kind: 'usage-error', message: pages.message };
   let command: AuditCommand = {
@@ -82,6 +118,36 @@ export function parseCliArgs(argv: readonly string[]): CliCommand {
     command = { ...command, aiBudgetUsd };
   }
   return withStorage(withOut(command, values), values);
+}
+
+/** `export [<identifiant>] [--grille] [--rapport] [--out <dossier>] [--data <dossier>]` (étape 5.7). */
+function parseExport(ids: readonly string[], values: Values): CliCommand {
+  const { out, data } = values;
+  // Mode non strict : `--out` sans valeur donne `true`.
+  if (out !== undefined && (typeof out !== 'string' || out === '')) {
+    return { kind: 'usage-error', message: '--out : nom de dossier manquant.' };
+  }
+  if (data !== undefined && (typeof data !== 'string' || data === '')) {
+    return { kind: 'usage-error', message: '--data : nom de dossier manquant.' };
+  }
+  const requested = EXPORT_FILES.filter((kind) => values[kind] !== undefined);
+  const [auditId, ...others] = ids;
+  if (others.length > 0) {
+    return { kind: 'usage-error', message: 'Un seul identifiant d’audit attendu.' };
+  }
+  if (auditId === undefined && (out !== undefined || requested.length > 0)) {
+    return {
+      kind: 'usage-error',
+      message: 'Identifiant d’audit manquant : a11y-audit export <identifiant>.',
+    };
+  }
+  return {
+    kind: 'export',
+    files: requested.length === 0 ? [...EXPORT_FILES] : requested,
+    ...(auditId === undefined ? {} : { auditId }),
+    ...(out === undefined ? {} : { out }),
+    ...(data === undefined ? {} : { data }),
+  };
 }
 
 /** Adresses en arguments, ou fichier du plan ; jamais les deux. */

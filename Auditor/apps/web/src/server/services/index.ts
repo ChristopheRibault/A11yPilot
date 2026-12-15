@@ -10,4 +10,5 @@ export * from './rate.ts';
 export * from './finish.ts';
 export * from './report.ts';
 export * from './statement.ts';
+export * from './exports.ts';
 export { NBSP, quoted } from './format.ts';

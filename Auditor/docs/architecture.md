@@ -110,7 +110,7 @@ Auditor/
 │   │   ├── referential/     critères RGAA, mappings par détecteur, glossaire
 │   │   ├── aggregate/       constats → verdicts proposés, couverture
 │   │   ├── llm/             passerelle : fournisseur, cache, budget
-│   │   └── reports/         HTML, XLSX (grille officielle), déclaration
+│   │   └── reports/         HTML, ODS (grille officielle), déclaration
 │   ├── db/              Schéma, migrations, dépôts (SQLite et PostgreSQL)
 │   └── shared/          Types et schémas Zod partagés (Finding, Verdict…)
 ├── fixtures/            Pages de test + attentes (tests d'intégration)
@@ -173,7 +173,7 @@ flowchart TB
 | **Référentiel RGAA** | Liste des 106 critères, tests, glossaire, et table de correspondance *règle d'un détecteur → critères* (une règle peut concerner plusieurs critères, ex. `region` → 9.2 et 12.6 ; `AXE_TO_RGAA` du POC n'en autorisait qu'un). Sert aussi à calculer la couverture. | Aucune exécution. |
 | **Agrégateur** | Regroupe les constats par page et par critère, dédoublonne, applique les règles de [§7](#7-règles-de-gestion) et produit les verdicts *proposés*. | Ne modifie jamais un verdict décidé par un humain. |
 | **Passerelle LLM** | Seul point d'accès aux modèles : fournisseur interchangeable, validation Zod des réponses, nouvelle tentative, cache, plafond de coût. | Ne connaît pas le RGAA. |
-| **Générateurs de rapports** | Produisent HTML, XLSX (grille officielle) et brouillon de déclaration d'accessibilité à partir des verdicts. | Ne recalculent pas les verdicts. |
+| **Générateurs de rapports** | Produisent HTML, ODS (grille officielle) et brouillon de déclaration d'accessibilité à partir des verdicts. | Ne recalculent pas les verdicts. |
 
 ### 4.2 Interfaces clés (proposition)
 
@@ -457,7 +457,7 @@ Voir `plan.md` : critères automatiques → tests dynamiques → IA → agrégat
 2. **Pages protégées par une connexion.** Comment stocker et protéger les identifiants d'un `SCENARIO` (chiffrement, coffre, saisie à chaque audit) ?
 3. **Méthode d'échantillonnage.** La méthode officielle impose un échantillon de pages représentatif ; l'outil doit-il aider à le constituer (crawl, suggestions) ?
 4. **Calcul du taux de conformité.** *Décidé en partie (10 décembre 2026) :* le taux n'est calculé que sur des statuts finaux complets (chaque critère de chaque page décidé par l'auditeur), jamais sur les propositions de l'outil ; étape 5.5, après l'interface de relecture. Restent à trancher à cette étape : formule du taux d'une page, arrondi.
-5. **Format de la grille et de la déclaration.** Reproduire la grille d'audit officielle en XLSX ; modèle de déclaration d'accessibilité à valider.
+5. **Format de la grille et de la déclaration.** Grille d'audit officielle : le modèle ODS de la DINUM, rempli (5.7) ; modèle de déclaration d'accessibilité à valider.
 6. **Données et RGPD.** Hébergement, choix du fournisseur LLM, conservation des captures et du DOM de sites clients.
 7. **Cache LLM.** Table dédiée ou cache de fichiers ; clé de cache (extrait + prompt + modèle).
 8. **Versions du RGAA.** Gérer plusieurs versions du référentiel (4.1.2 aujourd'hui) sans casser les audits existants.

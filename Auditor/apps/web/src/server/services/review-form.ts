@@ -1,4 +1,5 @@
 import {
+  IMPACT_LABELS,
   REVIEW_LIMITS,
   USER_IMPACTS,
   type CriterionReview,
@@ -61,11 +62,7 @@ const FINAL_STATUSES: readonly FinalStatus[] = ['C', 'NC', 'NA'];
 /** Identifiant du premier bouton radio du statut : cible des erreurs du formulaire. */
 export const STATUS_FIELD_ID = 'statut-C';
 
-export const IMPACT_LABELS: Readonly<Record<UserImpact, string>> = {
-  mineur: 'Mineur',
-  majeur: 'Majeur',
-  bloquant: 'Bloquant',
-};
+export { IMPACT_LABELS };
 
 /** Non-conformité vierge. */
 export function blankNonConformity(): NonConformityFields {

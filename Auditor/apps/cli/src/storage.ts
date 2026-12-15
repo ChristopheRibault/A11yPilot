@@ -25,7 +25,7 @@ export interface Storage {
 }
 
 /** Dossier de données : `--data`, sinon `A11Y_DATA_DIR` ; absent : rien n'est enregistré. */
-export function dataDirOf(command: AuditCommand, env: EngineEnv): string | undefined {
+export function dataDirOf(command: { data?: string }, env: EngineEnv): string | undefined {
   const fromEnv = env['A11Y_DATA_DIR'];
   return command.data ?? (fromEnv === '' ? undefined : fromEnv);
 }

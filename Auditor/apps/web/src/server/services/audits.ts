@@ -1,11 +1,12 @@
 import {
+  AUDIT_STATUS_LABELS,
+  PAGE_TYPE_LABELS,
   PROPOSED_STATUSES,
   PROPOSED_STATUS_LABELS,
   pageIdOf,
   type AuditStatus,
   type PlannedPage,
   type StoredAudit,
-  type PageType,
   type ProposedStatus,
   type StoredAuditSummary,
   type StoredPage,
@@ -180,25 +181,8 @@ export interface AuditOverview {
   finish: AuditFinishView | null;
 }
 
-export const PAGE_TYPE_LABELS: Readonly<Record<PageType, string>> = {
-  accueil: 'Accueil',
-  contact: 'Contact',
-  'mentions-legales': 'Mentions légales',
-  accessibilite: 'Accessibilité',
-  'plan-du-site': 'Plan du site',
-  aide: 'Aide',
-  authentification: 'Authentification',
-  autre: 'Autre',
-};
-
-/** Libellés des états d'un audit (spec 5.2, §4). */
-export const AUDIT_STATUS_LABELS: Readonly<Record<AuditStatus, string>> = {
-  draft: 'Brouillon',
-  running: 'En cours',
-  interrupted: 'Interrompu',
-  review: 'À relire',
-  done: 'Terminé',
-};
+// Libellés dans le cœur depuis la 5.7 : la CLI et le rapport HTML les affichent.
+export { AUDIT_STATUS_LABELS, PAGE_TYPE_LABELS };
 
 /** L'audit a-t-il des résultats enregistrés ? Avant : pages prévues seulement. */
 const hasResults = (status: AuditStatus): boolean => status === 'review' || status === 'done';

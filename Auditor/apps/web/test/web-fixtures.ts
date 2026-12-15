@@ -45,6 +45,9 @@ export const REPORT_NON_CONFORMITIES = [
 export const STATEMENT_ID = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
 export const STATEMENT_NEXT_ID = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
 
+/** Audit de l'instance `review` à 21 pages : grille officielle impossible (spec 5.7, §4.4). */
+export const LARGE_ID = '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b';
+
 /** Extrait HTML du 1.1 de l'audit `EVIDENCE_ID` : affiché en texte, jamais interprété. */
 export const SCRIPT_EXCERPT = '<img class="logo" src="logo.png"><script>alert("preuve")</script>';
 /** Image PNG de 1 × 1 pixel. */
