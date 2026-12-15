@@ -9,6 +9,8 @@
     font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.4;
+    /* Une étiquette ne se coupe jamais en deux lignes (spec UI.5, §3.5). */
+    white-space: nowrap;
 
     &[data-tone='danger'] {
       --tag-bg: var(--color-danger-bg);

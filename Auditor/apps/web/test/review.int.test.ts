@@ -53,7 +53,8 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
     const { page, status } = await open(base, grid());
     expect(status).toBe(200);
     expect(await page.title()).toBe('Grille : Accueil – A11Y Auditor');
-    expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Grille : Accueil');
+    // Spec UI.5, §5.2 : titre de la carte de la vue d'ensemble (« Grille : Accueil » avant).
+    expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Page 1 · Accueil');
     const breadcrumb = page.getByRole('navigation', { name: 'Fil d’Ariane' });
     expect(
       await breadcrumb.getByRole('link', { name: 'Médiathèque des Tilleuls' }).getAttribute('href'),
@@ -64,7 +65,47 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
     expect(await page.getByRole('table').count()).toBe(13);
   });
 
-  it('lignes : critère (lien), intitulé sans Markdown, proposition, constats, statut final', async () => {
+  it('en-tête : adresse et type, avancement ; pages voisines (spec UI.5, §5.2)', async () => {
+    const { page } = await open(base, grid());
+    const main = page.getByRole('main');
+    expect(await main.getByText('https://exemple.fr/ · Accueil').count()).toBe(1);
+    expect(await main.textContent()).toMatch(/\d+ critères? décidés? sur 106/);
+    const pages = page.getByRole('navigation', { name: 'Pages de l’échantillon' });
+    // page-2 n'est pas auditable : la suivante est page-3 ; pas de précédente pour la première.
+    expect(await pages.getByRole('link', { name: /Page précédente/ }).count()).toBe(0);
+    const next = pages.getByRole('link', { name: 'Page suivante : Page 3' });
+    expect(await next.getAttribute('href')).toBe(grid('page-3'));
+    expect(await next.getAttribute('data-variant')).toBe('secondary');
+    const { page: last } = await open(base, grid('page-3'));
+    expect(
+      await last
+        .getByRole('navigation', { name: 'Pages de l’échantillon' })
+        .getByRole('link', { name: 'Page précédente : Page 1 · Accueil' })
+        .getAttribute('href'),
+    ).toBe(grid('page-1'));
+  });
+
+  it('sommaire des thématiques : 13 liens avec l’avancement, retour au sommaire (spec UI.5, §5.2)', async () => {
+    const { page } = await open(base, grid());
+    const toc = page.getByRole('navigation', { name: 'Thématiques' });
+    const links = toc.getByRole('link');
+    expect(await links.count()).toBe(13);
+    expect(await links.first().getAttribute('href')).toBe('#thematique-1');
+    expect(((await links.first().textContent()) ?? '').replace(/\s+/g, ' ')).toMatch(
+      /^1\. Images \d+ \/ 9 décidés?$/,
+    );
+    expect(
+      await page.locator('[id="thematique-1"]').getAttribute('aria-labelledby'),
+    ).not.toBeNull();
+    expect(await page.getByRole('link', { name: 'Retour au sommaire' }).count()).toBe(13);
+    // Un seul titre par thématique : la légende du tableau est masquée visuellement.
+    expect(await page.getByRole('heading', { level: 2, name: '1. Images' }).count()).toBe(1);
+    const caption = page.getByRole('table', { name: 'Critères de la thématique 1 : Images' });
+    expect(await caption.locator('caption').getAttribute('class')).toBe('visually-hidden');
+  });
+
+  // Spec UI.5, §5.2 : lien sur l'intitulé (numéro avant), colonne « Images » retirée.
+  it('lignes : critère, intitulé sans Markdown (lien), proposition, constats, statut final', async () => {
     const { page } = await open(base, grid());
     const row = await gridRow(page, 'Images', '1.1');
     // `rowsOf` ramène toute suite d'espaces (insécables comprises) à une espace simple.
@@ -74,8 +115,6 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
       'Non conforme',
       '2 certains',
       'Non testé',
-      // Colonne « Images » (depuis 5.4) : vide sans image.
-      '',
     ]);
     expect(await gridRow(page, 'Couleurs', '3.2')).toEqual([
       '3.2',
@@ -83,12 +122,116 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
       'À vérifier',
       '1 à vérifier',
       'Non testé',
-      '',
     ]);
-    const link = page
-      .getByRole('table', { name: 'Images' })
-      .getByRole('link', { name: '1.1', exact: true });
+    const link = page.getByRole('table', { name: 'Images' }).getByRole('link', {
+      name: 'Chaque image porteuse d’information a-t-elle une alternative textuelle',
+    });
     expect(await link.getAttribute('href')).toBe(criterion('1.1'));
+    expect(
+      await page.getByRole('table', { name: 'Images' }).getByRole('link', { name: '1.1' }).count(),
+    ).toBe(0);
+  });
+
+  // Spec UI.5, §8 : toute la ligne mène au critère, par un seul lien ; sans JavaScript.
+  it.each([1280, 768, 320])('ligne entière cliquable, à %i px de large', async (width) => {
+    const { page } = await open(base, grid(), { javaScript: false });
+    await page.setViewportSize({ width, height: 800 });
+    const row = page.getByRole('table', { name: 'Images' }).locator('tbody tr').first();
+    expect(await row.getByRole('link').count()).toBe(1);
+    const box = await row.boundingBox();
+    if (box === null) throw new Error('ligne sans rectangle');
+    // Au milieu de chaque cellule, le lien est l'élément sous le pointeur.
+    const covered = await row.evaluate((tr) => {
+      tr.scrollIntoView({ block: 'center' });
+      const link = tr.querySelector('a');
+      return [...tr.children].map((cell) => {
+        const rect = cell.getBoundingClientRect();
+        const at = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return link !== null && at !== null && link.contains(at);
+      });
+    });
+    expect(covered).toEqual([true, true, true, true, true]);
+    // Clic dans le coin de la ligne, loin de l'intitulé.
+    await row.click({ position: { x: box.width - 4, y: box.height - 4 } });
+    await page.waitForURL(`**${criterion('1.1')}`);
+  });
+
+  // Spec UI.5, §8.4 : l'intitulé ne paie pas seul le rétrécissement de la fenêtre.
+  it.each([641, 768, 900, 1024, 1025, 1280])(
+    'intitulé lisible à %i px : 20rem au moins, rien ne déborde',
+    async (width) => {
+      const { page } = await open(base, grid());
+      await page.setViewportSize({ width, height: 800 });
+      const measures = await page.evaluate(() => {
+        const cells = [...document.querySelectorAll('main tbody td')];
+        const titles = [...document.querySelectorAll('main tbody td a > span')];
+        return {
+          titles: titles.length,
+          narrowest: Math.min(...titles.map((title) => title.getBoundingClientRect().width)),
+          overflowingCells: cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length,
+          pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect(measures.titles).toBe(106);
+      expect(measures.narrowest).toBeGreaterThanOrEqual(320);
+      expect(measures.overflowingCells).toBe(0);
+      expect(measures.pageOverflow).toBeLessThanOrEqual(1);
+    },
+  );
+
+  it('ligne : chaque ligne mène à son propre critère', async () => {
+    const { page } = await open(base, grid());
+    const second = page.getByRole('table', { name: 'Images' }).locator('tbody tr').nth(1);
+    // `force` : le lien étendu recouvre la cellule, c'est voulu.
+    await second.locator('td').nth(2).click({ force: true });
+    await page.waitForURL(`**${criterion('1.2')}`);
+  });
+
+  it('écran étroit : intitulé sur deux lignes au plus, entier au survol, au focus et pour les lecteurs d’écran', async () => {
+    const { page } = await open(base, grid());
+    const table = page.getByRole('table', { name: 'Images' });
+    /** Lignes de texte affichées et texte coupé ou non, pour chaque intitulé. */
+    const titles = () =>
+      table.locator('tbody a > span').evaluateAll((spans) =>
+        spans.map((span) => ({
+          lines: Math.round(
+            span.getBoundingClientRect().height / parseFloat(getComputedStyle(span).lineHeight),
+          ),
+          cut: span.scrollHeight > span.clientHeight + 1,
+        })),
+      );
+    // Écran large : rien n'est coupé.
+    expect((await titles()).filter((title) => title.cut)).toEqual([]);
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.mouse.move(0, 0);
+    const narrow = await titles();
+    expect(Math.max(...narrow.map((title) => title.lines))).toBe(2);
+    const index = narrow.findIndex((title) => title.cut);
+    expect(index, 'un intitulé assez long pour être coupé').toBeGreaterThanOrEqual(0);
+
+    const row = table.locator('tbody tr').nth(index);
+    const link = row.getByRole('link');
+    // Le nom du lien reste l'intitulé entier.
+    const text = ((await link.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+    expect(text.endsWith('?')).toBe(true);
+    expect(await link.ariaSnapshot()).toContain(text);
+
+    await row.hover();
+    expect((await titles())[index]?.cut).toBe(false);
+    await page.mouse.move(0, 0);
+    expect((await titles())[index]?.cut).toBe(true);
+    // Arrivée au clavier, depuis le lien suivant.
+    await table
+      .getByRole('link')
+      .nth(index + 1)
+      .focus();
+    await page.keyboard.press('Shift+Tab');
+    expect(await link.evaluate((a) => a === document.activeElement)).toBe(true);
+    expect((await titles())[index]?.cut).toBe(false);
   });
 
   it('filtres en GET (sans JavaScript) : propositions « non conforme » ; nombre affiché', async () => {
@@ -102,6 +245,13 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
     expect((await rowsOf(page, 'Navigation')).map((r) => r[0])).toEqual(['12.9']);
     // Le filtre choisi reste sélectionné.
     expect(await page.getByLabel('Proposition de l’outil').inputValue()).toBe('non_conforme');
+    // Spec UI.5, §5.2 : « Tout afficher » ramène la grille complète.
+    const reset = page.getByRole('link', { name: 'Tout afficher' });
+    expect(await reset.getAttribute('href')).toBe(grid());
+    await reset.click();
+    await page.waitForURL(`**${grid()}`);
+    expect(await page.getByRole('table').count()).toBe(13);
+    expect(await page.getByRole('link', { name: 'Tout afficher' }).count()).toBe(0);
   });
 
   it('filtre sans résultat : message, aucun tableau', async () => {

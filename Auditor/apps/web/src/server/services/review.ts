@@ -15,7 +15,8 @@ import {
 import type { ServiceContext } from '../context.ts';
 import type { FieldError } from './audit-form.ts';
 import { findingView, type FindingView } from './evidence.ts';
-import { auditTitle, formatDateTime, progressLabel } from './format.ts';
+import { PAGE_TYPE_LABELS, type Progress } from './audits.ts';
+import { auditTitle, formatDateTime, pageHeading, progressLabel } from './format.ts';
 import {
   PROPOSAL_ORIGIN,
   STATUS_FIELD_ID,
@@ -236,24 +237,53 @@ export interface GridRow {
   finalLabel: string;
   /** Images de l'auditeur (spec 5.4, §6.4). */
   attachmentCount: number;
+  /** « 1 image », « 2 images » ; `null` sans image (spec UI.5, §5.1). */
+  attachmentLabel: string | null;
 }
 
 export interface GridTheme {
   number: number;
   title: string;
+  /** Identifiant de la section, cible du sommaire : `thematique-1`. */
+  anchor: string;
+  /** Critères décidés de toute la thématique, filtres non compris. */
+  decided: number;
+  total: number;
+  /** « 2 / 9 décidés ». */
+  progressLabel: string;
   rows: GridRow[];
+}
+
+/** Page voisine de l'échantillon (spec UI.5, §5.1). */
+export interface GridPageLink {
+  /** « Page 3 », « Page 1 · Accueil ». */
+  heading: string;
+  href: string;
 }
 
 export interface PageGrid {
   auditId: string;
   auditTitle: string;
   auditHref: string;
-  page: { id: string; title: string; url: string };
-  /** « 2 critères décidés sur 106 ». */
-  decidedLabel: string;
+  page: {
+    id: string;
+    title: string;
+    url: string;
+    /** « Page 1 · Accueil » (spec UI.5, §5.1). */
+    heading: string;
+    typeLabel: string | null;
+  };
+  /** Critères décidés de la page, libellé « 2 critères décidés sur 106 ». */
+  progress: Progress;
   /** Saisie possible (audit « à relire »). */
   editable: boolean;
   filters: GridFilters;
+  /** Un filtre restreint la grille : lien « Tout afficher » vers `resetHref`. */
+  filtered: boolean;
+  resetHref: string;
+  /** Pages auditées voisines dans l'ordre du plan ; `null` en bout de liste. */
+  previousPage: GridPageLink | null;
+  nextPage: GridPageLink | null;
   /** Critères retenus par les filtres. */
   shownCount: number;
   /** Thématiques ayant au moins un critère retenu. */
@@ -278,9 +308,13 @@ export function getPageGrid(
   let shownCount = 0;
   for (const theme of ctx.referential.themes) {
     const rows: GridRow[] = [];
+    let decided = 0;
+    let total = 0;
     for (const criterion of ctx.referential.criteria) {
       const row = rowsById.get(criterion.id);
       if (criterion.theme !== theme.number || row === undefined) continue;
+      total += 1;
+      if (row.finalStatus !== null) decided += 1;
       if (!matches(filters, row.finalStatus, row.proposedStatus)) continue;
       rows.push({
         criterion: criterion.id,
@@ -291,19 +325,45 @@ export function getPageGrid(
         finalStatus: row.finalStatus,
         finalLabel: FINAL_STATUS_LABELS[row.finalStatus ?? 'NT'],
         attachmentCount: row.attachmentCount,
+        attachmentLabel: attachmentLabel(row.attachmentCount),
       });
     }
     shownCount += rows.length;
-    if (rows.length > 0) themes.push({ number: theme.number, title: theme.title, rows });
+    if (rows.length > 0) {
+      themes.push({
+        number: theme.number,
+        title: theme.title,
+        anchor: `thematique-${theme.number}`,
+        decided,
+        total,
+        progressLabel: `${decided} / ${total} décidé${decided > 1 ? 's' : ''}`,
+        rows,
+      });
+    }
   }
+  const neighbours = neighbourPages(ctx, auditId, pageId);
+  const page = pageView(review.page);
   return {
     auditId,
     auditTitle: auditTitle(review.auditName, review.auditCreatedAt, ctx.timeZone),
     auditHref: `/audits/${auditId}`,
-    page: pageView(review.page),
-    decidedLabel: progressLabel(review.decidedCount, review.criteria.length),
+    page: {
+      ...page,
+      heading: pageHeading(neighbours.index, page.title, page.url),
+      typeLabel:
+        review.page.planned.type === undefined ? null : PAGE_TYPE_LABELS[review.page.planned.type],
+    },
+    progress: {
+      decided: review.decidedCount,
+      total: review.criteria.length,
+      label: progressLabel(review.decidedCount, review.criteria.length),
+    },
     editable: review.auditStatus === 'review',
     filters,
+    filtered: filters.final !== 'tous' || filters.proposed !== 'toutes',
+    resetHref: reviewPaths.grid(auditId, pageId),
+    previousPage: neighbours.previous,
+    nextPage: neighbours.next,
     shownCount,
     themes,
     evidence: {
@@ -317,6 +377,45 @@ export function getPageGrid(
             label: `Constats hors grille (${review.unmappedCount})`,
             href: reviewPaths.unmapped(auditId, pageId),
           },
+  };
+}
+
+/** « 1 image », « 2 images » ; `null` sans image. */
+function attachmentLabel(count: number): string | null {
+  if (count === 0) return null;
+  return `${count} image${count > 1 ? 's' : ''}`;
+}
+
+/** Rang de la page dans le plan, pages auditées voisines (les non auditables sont sautées). */
+function neighbourPages(
+  ctx: ServiceContext,
+  auditId: string,
+  pageId: string,
+): { index: number; previous: GridPageLink | null; next: GridPageLink | null } {
+  const pages = ctx.repository.getAuditReport(auditId)?.pages ?? [];
+  const links = pages.flatMap((page, index) =>
+    page.audited
+      ? [
+          {
+            id: page.id,
+            index,
+            link: {
+              heading: pageHeading(
+                index,
+                page.planned.label ?? page.title ?? page.planned.url,
+                page.planned.url,
+              ),
+              href: reviewPaths.grid(auditId, page.id),
+            },
+          },
+        ]
+      : [],
+  );
+  const position = links.findIndex((entry) => entry.id === pageId);
+  return {
+    index: links[position]?.index ?? pages.findIndex((page) => page.id === pageId),
+    previous: links[position - 1]?.link ?? null,
+    next: links[position + 1]?.link ?? null,
   };
 }
 

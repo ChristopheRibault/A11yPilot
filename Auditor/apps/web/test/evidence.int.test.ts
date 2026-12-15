@@ -173,10 +173,12 @@ describe('grille : preuves de la page, constats hors grille, images (spec 5.4, �
     expect(await other.getByRole('link', { name: /Constats hors grille/ }).count()).toBe(0);
   });
 
-  it('colonne « Images » dans chaque tableau', async () => {
+  // Spec UI.5, §5.2 : la colonne « Images » est remplacée par une mention sous le statut final.
+  it('plus de colonne « Images »', async () => {
     const { page } = await open(base, grid());
     const table = page.getByRole('table', { name: 'Critères de la thématique 1 : Images' });
-    expect(await table.getByRole('columnheader', { name: 'Images' }).count()).toBe(1);
+    expect(await table.getByRole('columnheader', { name: 'Images' }).count()).toBe(0);
+    expect(await table.getByRole('columnheader').count()).toBe(5);
   });
 });
 
@@ -251,7 +253,8 @@ describe('images de l’auditeur (spec 5.4, §6)', () => {
     const row = (await rowsOf(gridPage, 'Critères de la thématique 6 : Liens')).find(
       (cells) => cells[0] === '6.1',
     );
-    expect(row?.at(-1)).toBe('1');
+    // Spec UI.5, §5.2 : « 1 image » sous le statut final (colonne « Images » avant).
+    expect(row?.at(-1)).toMatch(/ 1 image$/);
 
     await imagesSection(page)
       .getByRole('button', { name: 'Supprimer l’image : Lien « En savoir plus » du bandeau.' })

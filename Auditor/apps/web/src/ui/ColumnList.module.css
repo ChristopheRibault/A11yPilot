@@ -1,0 +1,14 @@
+@layer components {
+  .list {
+    max-inline-size: none;
+    padding: 0;
+    list-style: none;
+    columns: 16rem;
+    column-gap: var(--space-4);
+
+    & > li {
+      break-inside: avoid;
+      margin-block: 0 var(--space-2);
+    }
+  }
+}

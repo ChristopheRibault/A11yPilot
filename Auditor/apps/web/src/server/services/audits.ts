@@ -16,6 +16,7 @@ import {
   auditTitle,
   formatDateTime,
   NBSP,
+  pageHeading,
   pagesLabel,
   progressLabel,
   shortProgressLabel,
@@ -329,12 +330,6 @@ function plannedPagesLabel(count: number): string {
 
 const typeLabelOf = (planned: PlannedPage): string | null =>
   planned.type === undefined ? null : PAGE_TYPE_LABELS[planned.type];
-
-/** « Page 1 · Accueil » ; « Page 1 » sans titre propre (titre absent ou égal à l'adresse). */
-function pageHeading(index: number, title: string | null, url: string): string {
-  const base = `Page ${index + 1}`;
-  return title === null || title === url ? base : `${base} · ${title}`;
-}
 
 function plannedPageView(planned: PlannedPage, index: number): PlannedPageView {
   return {

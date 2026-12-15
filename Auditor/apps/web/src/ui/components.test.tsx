@@ -7,20 +7,24 @@ import {
   ButtonLink,
   Card,
   CardGrid,
+  ColumnList,
   DataTable,
   DefaultSubmit,
   EmptyState,
   ErrorSummary,
   FieldGroup,
+  FinalStatusTag,
   FormActions,
   FormSection,
   IconButton,
+  InlineFields,
   KeyFigure,
   MAIN_ID,
   Notice,
   PageHeader,
   PageTitle,
   ProgressBar,
+  RowLink,
   SecondaryLine,
   SiteFooter,
   SiteHeader,
@@ -228,6 +232,50 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(stacked).toMatch(element('td', 'À relire', 'data-label="État"'));
     // Aucun rôle explicite : ARIA in HTML les interdit sur les lignes et cellules d'un tableau.
     expect(stacked).not.toContain('role=');
+  });
+
+  it('DataTable : colonne sans nom repris devant la cellule empilée (spec UI.5, §8)', () => {
+    const html = renderToStaticMarkup(
+      <DataTable
+        caption="Titre"
+        stackOnNarrow
+        columns={[
+          { key: 'a', header: 'Critère' },
+          { key: 'b', header: 'Intitulé', unlabelled: true },
+          { key: 'c', header: 'État' },
+        ]}
+        rows={[{ key: '1', header: '1.1', cells: ['Essai', 'À relire'] }]}
+      />,
+    );
+    expect(html).not.toContain('data-label="Intitulé"');
+    expect(html).toContain('data-label="État"');
+    // L'en-tête de colonne, lui, reste dans le tableau.
+    expect(html).toMatch(element('th', 'Intitulé'));
+  });
+
+  it('DataTable : empilement dès la largeur moyenne (spec UI.5, §8.4)', () => {
+    const html = renderToStaticMarkup(
+      <DataTable
+        caption="Titre"
+        stackOnNarrow="medium"
+        columns={[
+          { key: 'a', header: 'Critère' },
+          { key: 'b', header: 'État' },
+        ]}
+        rows={[{ key: '1', header: '1.1', cells: ['À relire'] }]}
+      />,
+    );
+    expect(html).toContain('data-stack="medium"');
+    expect(html).toContain('data-label="État"');
+  });
+
+  it('RowLink : un vrai lien, au texte complet (spec UI.5, §8)', () => {
+    const title = 'Un intitulé long, '.repeat(20).trim();
+    const html = renderToStaticMarkup(<RowLink href="/cible">{title}</RowLink>);
+    expect(html).toContain('href="/cible"');
+    expect(html).toMatch(element('a', title));
+    // Ni copie ni nom de remplacement : le texte du lien est son nom.
+    expect(html).not.toMatch(/aria-|title=/);
   });
 
   it('EmptyState : ton neutre par défaut, avertissement, erreur (spec UI.1, §5.2)', () => {
@@ -455,5 +503,73 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
 
   it('KeyFigure : chiffre clé en paragraphe', () => {
     expect(renderToStaticMarkup(<KeyFigure>86,7 %</KeyFigure>)).toMatch(element('p', '86,7 %'));
+  });
+
+  it.each([
+    ['C', 'Conforme', 'success'],
+    ['NC', 'Non conforme', 'danger'],
+    ['NA', 'Non applicable', 'neutral'],
+  ] as const)(
+    'FinalStatusTag %s : étiquette pleine « %s », ton %s (spec UI.5, §5.2)',
+    (status, label, tone) => {
+      const html = renderToStaticMarkup(<FinalStatusTag status={status} />);
+      expect(html).toMatch(element('span', label, `data-tone="${tone}"`));
+      expect(html).toContain('data-fill="solid"');
+    },
+  );
+
+  it('FinalStatusTag non testé : texte secondaire, sans étiquette', () => {
+    const html = renderToStaticMarkup(<FinalStatusTag status={null} />);
+    expect(html).toContain('Non testé');
+    expect(html).not.toContain('data-tone');
+  });
+
+  it('DataTable : légende masquée visuellement, largeurs de colonnes fixes (spec UI.5, §5.2)', () => {
+    const html = renderToStaticMarkup(
+      <DataTable
+        caption="Critères de la thématique 1 : Images"
+        hiddenCaption
+        columns={[
+          { key: 'criterion', header: 'Critère', width: '4rem' },
+          { key: 'title', header: 'Intitulé' },
+        ]}
+        rows={[{ key: '1.1', header: '1.1', cells: ['Chaque image…'] }]}
+      />,
+    );
+    expect(html).toMatch(
+      /<caption class="visually-hidden">Critères de la thématique 1 : Images<\/caption>/,
+    );
+    expect(html).toContain('<colgroup><col style="width:4rem"/><col/></colgroup>');
+    expect(html).toContain('data-fixed=""');
+  });
+
+  it('DataTable : sans largeurs, ni colgroup ni disposition fixe', () => {
+    const html = renderToStaticMarkup(
+      <DataTable caption="T" columns={[{ key: 'a', header: 'A' }]} rows={[]} />,
+    );
+    expect(html).not.toContain('colgroup');
+    expect(html).not.toContain('data-fixed');
+    expect(html).not.toContain('visually-hidden');
+  });
+
+  it('InlineFields : champs et bouton sur une ligne, dans l’ordre', () => {
+    const html = renderToStaticMarkup(
+      <InlineFields>
+        <p className="field">A</p>
+        <Button type="submit">Filtrer</Button>
+      </InlineFields>,
+    );
+    expect(html).toMatch(/^<div[^>]*>/);
+    expect(html.indexOf('A')).toBeLessThan(html.indexOf('Filtrer'));
+  });
+
+  it('ColumnList : liste en colonnes, éléments dans l’ordre', () => {
+    const html = renderToStaticMarkup(
+      <ColumnList>
+        <li>1. Images</li>
+        <li>2. Cadres</li>
+      </ColumnList>,
+    );
+    expect(html).toMatch(/^<ul[^>]*><li>1\. Images<\/li><li>2\. Cadres<\/li><\/ul>$/);
   });
 });

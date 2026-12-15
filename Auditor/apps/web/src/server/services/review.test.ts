@@ -402,8 +402,16 @@ describe('getPageGrid : grille d’une page (spec 5.3, §6.2)', () => {
       auditId: AUDIT_ID,
       auditTitle: 'Médiathèque des Tilleuls',
       auditHref: `/audits/${AUDIT_ID}`,
-      page: { id: 'page-1', title: 'Accueil', url: 'https://exemple.fr/' },
-      decidedLabel: '0 critère décidé sur 106',
+      // Spec UI.4 et UI.5, §5.1 : titre de carte et type de la page ; avancement chiffré (était
+      // `decidedLabel`).
+      page: {
+        id: 'page-1',
+        title: 'Accueil',
+        url: 'https://exemple.fr/',
+        heading: 'Page 1 · Accueil',
+        typeLabel: 'Accueil',
+      },
+      progress: { decided: 0, total: 106, label: '0 critère décidé sur 106' },
       editable: true,
       filters: NO_FILTER,
       shownCount: 106,
@@ -413,6 +421,8 @@ describe('getPageGrid : grille d’une page (spec 5.3, §6.2)', () => {
       id: 'page-3',
       title: 'https://exemple.fr/contact?x=1',
       url: 'https://exemple.fr/contact?x=1',
+      heading: 'Page 3',
+      typeLabel: 'Contact',
     });
   });
 
@@ -436,6 +446,7 @@ describe('getPageGrid : grille d’une page (spec 5.3, §6.2)', () => {
       finalStatus: null,
       finalLabel: 'Non testé',
       attachmentCount: 0, // Depuis 5.4.
+      attachmentLabel: null, // Spec UI.5, §5.1.
     });
     expect(row('12.9')?.findingsLabel).toBe('1 certain');
     expect(row('3.2')?.findingsLabel).toBe('1 à vérifier');
@@ -486,7 +497,7 @@ describe('getPageGrid : grille d’une page (spec 5.3, §6.2)', () => {
       finalLabel: 'Non conforme',
     });
     expect(rows.find((r) => r.criterion === '1.2')?.finalLabel).toBe('Conforme');
-    expect(grid.decidedLabel).toBe('2 critères décidés sur 106');
+    expect(grid.progress).toEqual({ decided: 2, total: 106, label: '2 critères décidés sur 106' });
   });
 
   it('filtres : statut final, proposition, les deux ; thématiques vides omises', async () => {
@@ -538,6 +549,71 @@ describe('getPageGrid : grille d’une page (spec 5.3, §6.2)', () => {
       info: reportInfoFixture(referential),
     });
     expect(() => getPageGrid(ctx, DRAFT_ID, 'page-1', NO_FILTER)).toThrow(ReviewNotFoundError);
+  });
+});
+
+describe('getPageGrid : sommaire, filtres, pages voisines (spec UI.5, §5.1)', () => {
+  const saveStatus = (repository: AuditRepository, criterion: string) =>
+    repository.saveReview({
+      auditId: AUDIT_ID,
+      pageId: 'page-1',
+      criterion,
+      revision: 0,
+      status: 'C',
+      origin: 'manual',
+      comment: null,
+      nonConformities: [],
+    });
+
+  it('thématiques : ancre et critères décidés sur l’ensemble de la thématique, filtre compris', async () => {
+    const { ctx, repository, saveFixture } = setup();
+    await saveFixture();
+    saveStatus(repository, '1.2');
+    saveStatus(repository, '1.3');
+    const grid = getPageGrid(ctx, AUDIT_ID, 'page-1', NO_FILTER);
+    expect(grid.themes[0]).toMatchObject({
+      number: 1,
+      anchor: 'thematique-1',
+      decided: 2,
+      total: 9,
+      progressLabel: '2 / 9 décidés',
+    });
+    expect(grid.themes[1]).toMatchObject({ anchor: 'thematique-2', progressLabel: '0 / 2 décidé' });
+    // Filtre : seul le 1.1 est affiché, l'avancement reste celui des 9 critères.
+    const filtered = getPageGrid(ctx, AUDIT_ID, 'page-1', {
+      final: 'NT',
+      proposed: 'non_conforme',
+    });
+    expect(filtered.themes[0]).toMatchObject({ decided: 2, total: 9 });
+    expect(filtered.themes[0]?.rows.map((r) => r.criterion)).toEqual(['1.1']);
+  });
+
+  it('filtre actif et adresse « Tout afficher »', async () => {
+    const { ctx, saveFixture } = setup();
+    await saveFixture();
+    const all = getPageGrid(ctx, AUDIT_ID, 'page-1', NO_FILTER);
+    expect(all.filtered).toBe(false);
+    expect(all.resetHref).toBe(reviewPaths.grid(AUDIT_ID, 'page-1'));
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-1', { final: 'NC', proposed: 'toutes' }).filtered).toBe(
+      true,
+    );
+    expect(
+      getPageGrid(ctx, AUDIT_ID, 'page-1', { final: 'tous', proposed: 'a_verifier' }).filtered,
+    ).toBe(true);
+  });
+
+  it('pages voisines : pages auditées seulement, dans l’ordre du plan', async () => {
+    const { ctx, saveFixture } = setup();
+    await saveFixture();
+    // page-2 n'est pas auditable : la page suivante de page-1 est page-3.
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-1', NO_FILTER)).toMatchObject({
+      previousPage: null,
+      nextPage: { heading: 'Page 3', href: reviewPaths.grid(AUDIT_ID, 'page-3') },
+    });
+    expect(getPageGrid(ctx, AUDIT_ID, 'page-3', NO_FILTER)).toMatchObject({
+      previousPage: { heading: 'Page 1 · Accueil', href: reviewPaths.grid(AUDIT_ID, 'page-1') },
+      nextPage: null,
+    });
   });
 });
 
@@ -960,6 +1036,10 @@ describe('grille : preuves de la page, constats hors grille, images (spec 5.4, �
     expect(rows.find((r) => r.criterion === '1.1')?.attachmentCount).toBe(2);
     expect(rows.find((r) => r.criterion === '3.2')?.attachmentCount).toBe(1);
     expect(rows.find((r) => r.criterion === '6.1')?.attachmentCount).toBe(0);
+    // Spec UI.5, §5.1 : mention sous le statut final, seulement s'il y a des images.
+    expect(rows.find((r) => r.criterion === '1.1')?.attachmentLabel).toBe('2 images');
+    expect(rows.find((r) => r.criterion === '3.2')?.attachmentLabel).toBe('1 image');
+    expect(rows.find((r) => r.criterion === '6.1')?.attachmentLabel).toBeNull();
   });
 });
 

@@ -150,6 +150,8 @@ describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', 
     // Spec UI.4, §6 : vue d'ensemble à relire et terminée.
     ['vue d’ensemble à relire', web.review, `/audits/${REVIEW_ID}`],
     ['vue d’ensemble terminée', web.review, `/audits/${REPORT_ID}`],
+    // Spec UI.5, §6 : grille d'une page.
+    ['grille d’une page', web.review, `/audits/${REVIEW_ID}/pages/page-1`],
   ])('%s', async (_name, base, path) => {
     const { page } = await open(base, path);
     await page.setViewportSize({ width: 320, height: 640 });

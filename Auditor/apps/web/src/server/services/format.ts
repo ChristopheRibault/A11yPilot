@@ -39,6 +39,15 @@ export function progressLabel(decided: number, total: number): string {
   return `${decided} critère${s} décidé${s} sur ${total}`;
 }
 
+/**
+ * Titre d'une page de l'échantillon (spec UI.4, §5.1) : « Page 1 · Accueil » ; « Page 1 » sans titre
+ * propre (titre absent ou égal à l'adresse).
+ */
+export function pageHeading(index: number, title: string | null, url: string): string {
+  const base = `Page ${index + 1}`;
+  return title === null || title === url ? base : `${base} · ${title}`;
+}
+
 /** « 0 / 212 critères » : avancement court de la liste des audits (spec UI.1, §5.1). */
 export function shortProgressLabel(decided: number, total: number): string {
   return `${decided} / ${total} critère${total > 1 ? 's' : ''}`;

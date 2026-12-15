@@ -1,0 +1,78 @@
+@layer components {
+  /* Lien étendu à toute la ligne (spec UI.5, §8) : `::after` couvre la ligne, seul ancêtre positionné.
+     La cellule du lien ne doit donc pas être positionnée (colonne `unlabelled` du tableau empilé). */
+  tr:has(.link) {
+    position: relative;
+  }
+
+  .link {
+    color: var(--color-link);
+    text-decoration: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      /* Au-dessus des cellules positionnées qui suivent (lignes empilées). */
+      z-index: 1;
+    }
+
+    /* L'indicateur de focus entoure la ligne, la zone réellement cliquable. */
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: var(--focus-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .text {
+    display: block;
+  }
+
+  .link:focus-visible .text {
+    text-decoration: underline;
+  }
+
+  @media (hover: hover) {
+    tr:has(.link):hover {
+      background: var(--color-surface);
+
+      & .text {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  /* Lignes empilées : le fond au survol et le cadre du focus débordent un peu, sans coller au texte.
+     Sans effet sur une ligne affichée en tableau. */
+  @media (max-width: 64rem) {
+    tr:has(.link) {
+      margin-inline: calc(-1 * var(--space-2));
+      padding-inline: var(--space-2);
+    }
+  }
+
+  /* Écran étroit : deux lignes au plus. Le texte entier reste dans la page. */
+  @media (max-width: 40rem) {
+    .text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+    }
+
+    .link:focus-visible .text {
+      display: block;
+    }
+
+    @media (hover: hover) {
+      tr:has(.link):hover .text {
+        display: block;
+      }
+    }
+  }
+}
