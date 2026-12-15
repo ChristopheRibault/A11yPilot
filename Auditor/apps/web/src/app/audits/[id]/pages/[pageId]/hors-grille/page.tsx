@@ -8,13 +8,12 @@ import {
   EmptyState,
   Notice,
   PageHeader,
-  PageTitle,
   SecondaryLine,
 } from '../../../../../../ui/index.ts';
-import { DataStateNotice } from '../../../../../_components/DataStateNotice.tsx';
 import { FindingDetails } from '../../../../_components/FindingDetails.tsx';
 import { RuleSummary } from '../../../../_components/RuleSummary.tsx';
-import { loadAudit } from '../../../../_components/load.ts';
+import { loadAudit, loadTitle } from '../../../../_components/load.ts';
+import { UnavailableScreen } from '../../../../_components/UnavailableScreen.tsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,31 +21,22 @@ interface Props {
   params: Promise<{ id: string; pageId: string }>;
 }
 
-async function load(params: Props['params']) {
-  const { id, pageId } = await params;
-  return loadAudit((ctx) => getUnmappedScreen(ctx, id, pageId));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const loaded = await load(params);
+  const { id, pageId } = await params;
   return {
-    title:
-      loaded.unavailable === undefined
-        ? `Constats hors grille – ${loaded.value.page.title}`
-        : 'Constats hors grille',
+    title: loadTitle(
+      (ctx) => `Constats hors grille – ${getUnmappedScreen(ctx, id, pageId).page.title}`,
+      'Constats hors grille',
+    ),
   };
 }
 
 /** Constats rattachés à aucun critère du RGAA (spec 5.4, §5). */
 export default async function UnmappedScreen({ params }: Readonly<Props>) {
-  const loaded = await load(params);
+  const { id, pageId } = await params;
+  const loaded = loadAudit((ctx) => getUnmappedScreen(ctx, id, pageId));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageTitle>Constats hors grille</PageTitle>
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Constats hors grille" state={loaded.unavailable} />;
   }
   const screen = loaded.value;
   const back = <ButtonLink href={screen.page.href}>Retour à la grille</ButtonLink>;

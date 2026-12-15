@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { ServiceContext } from '../../../../../server/context.ts';
 import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS } from '@a11y-auditor/core/store';
 import {
   getPageGrid,
@@ -19,14 +20,13 @@ import {
   InlineFields,
   Notice,
   PageHeader,
-  PageTitle,
   ProgressBar,
   RowLink,
   SecondaryLine,
   StatusTag,
 } from '../../../../../ui/index.ts';
-import { DataStateNotice } from '../../../../_components/DataStateNotice.tsx';
-import { loadAudit } from '../../../_components/load.ts';
+import { loadAudit, loadTitle } from '../../../_components/load.ts';
+import { UnavailableScreen } from '../../../_components/UnavailableScreen.tsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,29 +43,23 @@ const FINAL_FILTER_LABELS: Readonly<Record<FinalFilter, string>> = {
   NA: 'Non applicables',
 };
 
-async function load({ params, searchParams }: Props) {
+/** Lecture de la grille demandée (page et filtres de l'adresse). */
+async function gridReader({ params, searchParams }: Props) {
   const { id, pageId } = await params;
   const filters = parseGridFilters(await searchParams);
-  return loadAudit((ctx) => getPageGrid(ctx, id, pageId, filters));
+  return (ctx: ServiceContext) => getPageGrid(ctx, id, pageId, filters);
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const loaded = await load(props);
-  return {
-    title: loaded.unavailable === undefined ? `Grille : ${loaded.value.page.title}` : 'Grille',
-  };
+  const read = await gridReader(props);
+  return { title: loadTitle((ctx) => `Grille : ${read(ctx).page.title}`, 'Grille') };
 }
 
 /** Grille d'une page : 106 critères par thématique, filtres (spec 5.3, §6.2 ; UI.5). */
 export default async function PageGridScreen(props: Readonly<Props>) {
-  const loaded = await load(props);
+  const loaded = loadAudit(await gridReader(props));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageTitle>Grille</PageTitle>
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Grille" state={loaded.unavailable} />;
   }
   const grid = loaded.value;
   const { page, progress } = grid;

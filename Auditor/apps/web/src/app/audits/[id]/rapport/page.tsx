@@ -20,7 +20,6 @@ import {
   LabelledValue,
   Notice,
   PageHeader,
-  PageTitle,
   SecondaryLine,
   SeparatedList,
   Tag,
@@ -30,8 +29,8 @@ import {
   type TagTone,
 } from '../../../../ui/index.ts';
 import { AuditStatusTag } from '../../../_components/AuditStatusTag.tsx';
-import { DataStateNotice } from '../../../_components/DataStateNotice.tsx';
-import { loadAudit } from '../../_components/load.ts';
+import { loadAudit, loadTitle } from '../../_components/load.ts';
+import { UnavailableScreen } from '../../_components/UnavailableScreen.tsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,31 +38,22 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-async function load(params: Props['params']) {
-  const { id } = await params;
-  return loadAudit((ctx) => getReportScreen(ctx, id));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const loaded = await load(params);
+  const { id } = await params;
   return {
-    title:
-      loaded.unavailable === undefined
-        ? `Rapport d’audit : ${loaded.value.title}`
-        : 'Rapport d’audit',
+    title: loadTitle(
+      (ctx) => `Rapport d’audit : ${getReportScreen(ctx, id).title}`,
+      'Rapport d’audit',
+    ),
   };
 }
 
 /** Rapport d'audit (spec 5.5, §5.2 ; UI.8) : décisions de l'auditeur seulement. */
 export default async function ReportPage({ params }: Readonly<Props>) {
-  const loaded = await load(params);
+  const { id } = await params;
+  const loaded = loadAudit((ctx) => getReportScreen(ctx, id));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageTitle>Rapport d’audit</PageTitle>
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Rapport d’audit" state={loaded.unavailable} />;
   }
   const report = loaded.value;
   return (

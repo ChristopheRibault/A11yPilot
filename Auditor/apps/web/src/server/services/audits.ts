@@ -402,6 +402,13 @@ export function listAudits(ctx: ServiceContext): AuditListItem[] {
   return ctx.repository.listAudits().map((summary) => listItem(ctx, summary));
 }
 
+/** Audit inconnu : `AuditNotFoundError` ; ne lit que les résumés. */
+export function assertAuditExists(ctx: ServiceContext, auditId: string): void {
+  if (!ctx.repository.listAudits().some((audit) => audit.id === auditId)) {
+    throw new AuditNotFoundError(auditId);
+  }
+}
+
 /** Vue d'ensemble d'un audit ; `AuditNotFoundError` s'il est inconnu. */
 export function getAuditOverview(ctx: ServiceContext, auditId: string): AuditOverview {
   ctx.repository.expireStaleRuns();

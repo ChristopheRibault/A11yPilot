@@ -44,7 +44,7 @@ describe('resolveDataState (spec 5.1, §5)', () => {
     db.exec('PRAGMA user_version = 99');
     db.close();
     const state = resolveDataState({ A11Y_DATA_DIR: dir });
-    expect(state.kind).toBe('error');
+    expect(state).toMatchObject({ kind: 'error', cause: 'version' });
     expect(state.kind === 'error' && state.message).toMatch(/^Base d'audits de version 99/);
   });
 
@@ -52,6 +52,8 @@ describe('resolveDataState (spec 5.1, §5)', () => {
     const dir = await temporaryDir();
     await writeFile(join(dir, 'audits.db'), 'ceci n’est pas une base SQLite, vraiment pas du tout');
     const state = resolveDataState({ A11Y_DATA_DIR: dir });
+    // Spec UI.9, §5 : la cause vient du type de l'erreur, jamais de son texte.
+    expect(state).toMatchObject({ kind: 'error', cause: 'unreadable' });
     expect(state.kind === 'error' && state.message).toMatch(/^Base d'audits illisible/);
   });
 

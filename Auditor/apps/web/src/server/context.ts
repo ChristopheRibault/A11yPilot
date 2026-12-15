@@ -40,7 +40,13 @@ export type DataState =
   | { kind: 'ready'; context: ServiceContext }
   | { kind: 'not-configured' }
   | { kind: 'no-database'; dataDir: string }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; cause: DataErrorCause; message: string };
+
+/**
+ * Base inutilisable (spec UI.9, §3.3) : plus récente que l'outil, fichier illisible, ou audit corrompu
+ * (constaté à la lecture).
+ */
+export type DataErrorCause = 'version' | 'unreadable' | 'corrupt';
 
 export type DataEnv = Readonly<Record<string, string | undefined>>;
 
@@ -96,8 +102,11 @@ export function resolveDataState(env: DataEnv, options: ResolveOptions = {}): Da
       },
     };
   } catch (error) {
-    if (error instanceof StoreOpenError || error instanceof StoreVersionError) {
-      return { kind: 'error', message: error.message };
+    if (error instanceof StoreVersionError) {
+      return { kind: 'error', cause: 'version', message: error.message };
+    }
+    if (error instanceof StoreOpenError) {
+      return { kind: 'error', cause: 'unreadable', message: error.message };
     }
     throw error;
   }

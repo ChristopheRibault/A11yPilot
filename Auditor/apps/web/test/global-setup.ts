@@ -257,10 +257,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
     const creationDir = join(root, 'creation');
     const corruptDir = join(root, 'corrompu');
     const reviewDir = join(root, 'saisie');
+    const statesDir = join(root, 'etats');
     await mkdir(filled);
     await mkdir(empty);
     await mkdir(corruptDir);
     await mkdir(reviewDir);
+    await mkdir(statesDir);
     await prepareDatabase(filled);
     await prepareCorruptDatabase(corruptDir);
     await prepareReviewDatabase(reviewDir);
@@ -272,11 +274,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
       startApp(creationDir),
       startApp(corruptDir),
       startApp(reviewDir),
+      startApp(statesDir),
     ]);
     children.push(...apps.map((app) => app.child));
-    const [full, noDatabase, notConfigured, creation, corrupt, review] = apps.map(
+    const [full, noDatabase, notConfigured, creation, corrupt, review, states] = apps.map(
       (app) => app.url,
-    ) as [string, string, string, string, string, string];
+    ) as [string, string, string, string, string, string, string];
     project.provide('web', {
       full,
       noDatabase,
@@ -287,6 +290,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
       corrupt,
       review,
       reviewDataDir: reviewDir,
+      states,
+      statesDataDir: statesDir,
     });
   } catch (error) {
     await teardown();

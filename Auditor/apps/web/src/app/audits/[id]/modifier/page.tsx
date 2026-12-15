@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getEditForm, quoted } from '../../../../server/services/index.ts';
 import { Breadcrumb, PageHeader } from '../../../../ui/index.ts';
-import { DataStateNotice } from '../../../_components/DataStateNotice.tsx';
 import { AuditForm } from '../../_components/AuditForm.tsx';
 import { formStateFrom, formTitle, type FormSearchParams } from '../../_components/form-state.ts';
-import { loadAudit } from '../../_components/load.ts';
+import { loadAudit, loadTitle } from '../../_components/load.ts';
+import { UnavailableScreen } from '../../_components/UnavailableScreen.tsx';
 import { postPaths } from '../../_lib/form-posts.ts';
 
 export const dynamic = 'force-dynamic';
@@ -17,9 +17,13 @@ interface Props {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
-  const loaded = loadAudit((ctx) => getEditForm(ctx, id).title);
-  if (loaded.unavailable !== undefined) return { title: 'Modifier' };
-  return { title: formTitle(`Modifier ${quoted(loaded.value)}`, await searchParams) };
+  const query = await searchParams;
+  return {
+    title: loadTitle(
+      (ctx) => formTitle(`Modifier ${quoted(getEditForm(ctx, id).title)}`, query),
+      'Modifier',
+    ),
+  };
 }
 
 /** Modification d'un brouillon ou d'un audit interrompu (spec 5.2, §6.2). */
@@ -27,12 +31,7 @@ export default async function EditAuditPage({ params, searchParams }: Readonly<P
   const { id } = await params;
   const loaded = loadAudit((ctx) => ({ ...getEditForm(ctx, id), ai: ctx.aiAvailable }));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageHeader title="Modifier" />
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Modifier" state={loaded.unavailable} />;
   }
   const { title, editable, stateNote, fields: stored, ai } = loaded.value;
   // Audit lancé : plus rien à modifier, retour à sa vue d'ensemble.

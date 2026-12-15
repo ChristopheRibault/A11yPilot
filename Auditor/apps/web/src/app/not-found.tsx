@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { ButtonLink, PageTitle } from '../ui/index.ts';
+import { EmptyState, PageHeader } from '../ui/index.ts';
+import { AUDIT_LIST_LINK } from './_components/DataStateNotice.tsx';
 
 export const metadata: Metadata = { title: { absolute: 'Page introuvable – A11Y Auditor' } };
 
@@ -7,11 +8,10 @@ export const metadata: Metadata = { title: { absolute: 'Page introuvable – A11
 export default function NotFound() {
   return (
     <>
-      <PageTitle>Page introuvable</PageTitle>
-      <p>Cette adresse ne correspond à aucun écran de l’application.</p>
-      <p>
-        <ButtonLink href="/">Liste des audits</ButtonLink>
-      </p>
+      <PageHeader title="Page introuvable" />
+      <EmptyState action={AUDIT_LIST_LINK}>
+        <p>Cette adresse ne correspond à aucun écran de l’application.</p>
+      </EmptyState>
     </>
   );
 }

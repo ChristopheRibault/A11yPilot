@@ -13,11 +13,9 @@ import {
   InlineFields,
   Notice,
   PageHeader,
-  PageTitle,
   SecondaryLine,
   SplitLayout,
 } from '../../../../../../../ui/index.ts';
-import { DataStateNotice } from '../../../../../../_components/DataStateNotice.tsx';
 import { ErrorSummary } from '../../../../../_components/fields.tsx';
 import { CriterionImages } from '../../../../../_components/CriterionImages.tsx';
 import {
@@ -27,7 +25,8 @@ import {
   type FormSearchParams,
   type ImageSearchParams,
 } from '../../../../../_components/form-state.ts';
-import { loadAudit } from '../../../../../_components/load.ts';
+import { loadAudit, loadTitle } from '../../../../../_components/load.ts';
+import { UnavailableScreen } from '../../../../../_components/UnavailableScreen.tsx';
 import { Proposal } from '../../../../../_components/Proposal.tsx';
 import { ReviewForm } from '../../../../../_components/ReviewForm.tsx';
 import { StoredDecision } from '../../../../../_components/StoredDecision.tsx';
@@ -42,19 +41,17 @@ interface Props {
   >;
 }
 
-async function load(params: Props['params']) {
-  const { id, pageId, criterion } = await params;
-  return loadAudit((ctx) => getCriterionScreen(ctx, id, pageId, criterion));
-}
-
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const loaded = await load(params);
-  if (loaded.unavailable !== undefined) return { title: 'Critère' };
-  const { criterion, page } = loaded.value;
-  const title = `Critère ${criterion.id} – ${page.title}`;
+  const { id, pageId, criterion } = await params;
   const query = await searchParams;
   const hasErrors = reviewHasErrors(query) || imageStateFrom(query).errors.length > 0;
-  return { title: hasErrors ? `Erreur : ${title}` : title };
+  return {
+    title: loadTitle((ctx) => {
+      const { page } = getCriterionScreen(ctx, id, pageId, criterion);
+      const title = `Critère ${criterion} – ${page.title}`;
+      return hasErrors ? `Erreur : ${title}` : title;
+    }, 'Critère'),
+  };
 }
 
 /** Numéro de critère dans l'adresse (`enregistre=1.1`) : rien d'autre n'est repris dans un lien. */
@@ -62,14 +59,10 @@ const CRITERION_ID = /^\d{1,2}\.\d{1,2}$/;
 
 /** Écran d'un critère : proposition de l'outil, saisie, journal (spec 5.3, §6.3). */
 export default async function CriterionReviewScreen({ params, searchParams }: Readonly<Props>) {
-  const loaded = await load(params);
+  const { id, pageId, criterion } = await params;
+  const loaded = loadAudit((ctx) => getCriterionScreen(ctx, id, pageId, criterion));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageTitle>Critère</PageTitle>
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Critère" state={loaded.unavailable} />;
   }
   const screen = loaded.value;
   const query = await searchParams;

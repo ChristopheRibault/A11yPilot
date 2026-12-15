@@ -10,8 +10,8 @@ import {
   Notice,
   PageHeader,
 } from '../../../../ui/index.ts';
-import { DataStateNotice } from '../../../_components/DataStateNotice.tsx';
-import { loadAudit } from '../../_components/load.ts';
+import { loadAudit, loadTitle } from '../../_components/load.ts';
+import { UnavailableScreen } from '../../_components/UnavailableScreen.tsx';
 import { postPaths } from '../../_lib/form-posts.ts';
 
 export const dynamic = 'force-dynamic';
@@ -25,9 +25,11 @@ const deleteTitle = (title: string) => `Supprimer le brouillon ${quoted(title)}$
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const loaded = loadAudit((ctx) => getDeleteScreen(ctx, id).title);
   return {
-    title: loaded.unavailable === undefined ? deleteTitle(loaded.value) : 'Supprimer le brouillon',
+    title: loadTitle(
+      (ctx) => deleteTitle(getDeleteScreen(ctx, id).title),
+      'Supprimer le brouillon',
+    ),
   };
 }
 
@@ -39,12 +41,7 @@ export default async function DeleteAuditPage({ params }: Readonly<Props>) {
   const { id } = await params;
   const loaded = loadAudit((ctx) => getDeleteScreen(ctx, id));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageHeader title="Supprimer le brouillon" />
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Supprimer le brouillon" state={loaded.unavailable} />;
   }
   const screen = loaded.value;
   if (!screen.deletable) redirect(`/audits/${id}`);

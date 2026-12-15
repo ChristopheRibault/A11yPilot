@@ -385,6 +385,12 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     ).toContain('data-tone="error"');
   });
 
+  it('EmptyState : sans titre, pas de titre de niveau 2 ni de région (spec UI.9, §3.1)', () => {
+    const html = renderToStaticMarkup(<EmptyState>x</EmptyState>);
+    expect(html).not.toContain('<h2');
+    expect(html).not.toContain('aria-labelledby');
+  });
+
   it('EmptyState : action affichée après l’explication', () => {
     const html = renderToStaticMarkup(
       <EmptyState

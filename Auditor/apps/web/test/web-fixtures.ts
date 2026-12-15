@@ -63,6 +63,9 @@ export interface WebServers {
   creationDataDir: string;
   /** Base dont un audit est illisible (spec 5.2, §6.4). */
   corrupt: string;
+  /** Dossier sans base au départ : les tests y posent des bases inutilisables (spec UI.9). */
+  states: string;
+  statesDataDir: string;
   /** Base d'un audit « à relire » que les tests de la grille modifient (spec 5.3). */
   review: string;
   /** Dossier de données de l'instance `review` (fichiers des images, spec 5.4). */

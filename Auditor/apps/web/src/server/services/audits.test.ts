@@ -14,6 +14,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import {
   AuditNotFoundError,
+  assertAuditExists,
   PAGE_TYPE_LABELS,
   auditListSummary,
   getAuditOverview,
@@ -312,6 +313,13 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
     page.audit.snapshot.title = 'Bienvenue';
     await save({ audit });
     expect(getAuditOverview(ctx, AUDIT_ID).pages[0]?.title).toBe('Bienvenue');
+  });
+
+  it('assertAuditExists : rien pour un audit connu ; AuditNotFoundError sinon', async () => {
+    const { ctx, save } = setup();
+    await save({});
+    expect(() => assertAuditExists(ctx, AUDIT_ID)).not.toThrow();
+    expect(() => assertAuditExists(ctx, OTHER_ID)).toThrow(AuditNotFoundError);
   });
 
   it('audit inconnu : AuditNotFoundError', () => {

@@ -172,7 +172,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 - [x] **UI.6 Écran d'un critère** (`…/criteres/<n.m>`, spec : `docs/specs/ui-6-ecran-critere.md`) : proposition et constats dépliables, saisie (statut, motif, commentaire, non-conformités), images de l'auditeur, journal, précédent et suivant.
 - [x] **UI.7 Constats hors grille** (`…/hors-grille`, spec : `docs/specs/ui-7-hors-grille.md`).
 - [x] **UI.8 Rapport d'audit** (`/audits/<id>/rapport`, spec : `docs/specs/ui-8-rapport.md`).
-- [ ] **UI.9 Pages d'état** : page introuvable (404), base non configurée, absente ou illisible.
+- [x] **UI.9 Pages d'état** (spec : `docs/specs/ui-9-pages-etat.md`) : page introuvable (404), base non configurée, absente ou illisible, erreur imprévue.
 
 **Jalon Démo** : scénario de démonstration déroulé de bout en bout (création, lancement, relecture, fin d'audit, rapport) sur un site d'essai, captures à l'appui.
 

@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { getFlash } from '../../../server/flash.ts';
 import {
-  AuditNotFoundError,
   getAuditOverview,
   getAuditProgress,
   type AuditOverview,
@@ -18,15 +17,14 @@ import {
   KeyFigure,
   Notice,
   PageHeader,
-  PageTitle,
   ProgressBar,
   SecondaryLine,
   StatusCounts,
   Tag,
 } from '../../../ui/index.ts';
 import { AuditStatusTag } from '../../_components/AuditStatusTag.tsx';
-import { DataStateNotice } from '../../_components/DataStateNotice.tsx';
-import { loadAudit } from '../_components/load.ts';
+import { loadAudit, loadTitle } from '../_components/load.ts';
+import { UnavailableScreen } from '../_components/UnavailableScreen.tsx';
 import { postPaths, type ActionNotice } from '../_lib/form-posts.ts';
 import { ProgressRegion } from './ProgressRegion.tsx';
 
@@ -40,16 +38,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const loaded = loadAudit((ctx) => {
-    try {
-      return getAuditOverview(ctx, id).title;
-    } catch (error) {
-      // Le titre de la page 404 est donné ici : `notFound()` dans les métadonnées le perdrait.
-      if (error instanceof AuditNotFoundError) return 'Audit introuvable';
-      throw error;
-    }
-  });
-  return { title: loaded.unavailable === undefined ? loaded.value : 'Audit' };
+  return { title: loadTitle((ctx) => getAuditOverview(ctx, id).title, 'Audit') };
 }
 
 /** Vue d'ensemble d'un audit selon son état (spec 5.1, §6.2 ; 5.2, §6.2 ; UI.4). */
@@ -60,12 +49,7 @@ export default async function AuditPage({ params, searchParams }: Readonly<Props
     progress: getAuditProgress(ctx, id),
   }));
   if (loaded.unavailable !== undefined) {
-    return (
-      <>
-        <PageTitle>Audit</PageTitle>
-        <DataStateNotice state={loaded.unavailable} />
-      </>
-    );
+    return <UnavailableScreen title="Audit" state={loaded.unavailable} />;
   }
   const { audit, progress } = loaded.value;
   const notice = getFlash<ActionNotice>((await searchParams).message);

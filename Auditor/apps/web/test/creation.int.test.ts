@@ -468,11 +468,14 @@ describe('lancement du moteur (spec 5.2, §5 et §6.3)', () => {
 });
 
 describe('base corrompue pendant la lecture d’un audit (spec 5.2, §6.4)', () => {
-  it('écran « Base d’audits illisible » qui cite le message', async () => {
+  // Spec UI.9, §3.3 : titre propre à un audit corrompu, lien vers la liste.
+  it('écran « Audit illisible » qui cite le message, liste toujours lisible', async () => {
     const { page } = await open(web.corrupt, `/audits/${CORRUPT_ID}`);
     const main = page.getByRole('main');
-    expect(await main.getByRole('heading', { name: 'Base d’audits illisible' }).count()).toBe(1);
+    expect(await main.getByRole('heading', { name: 'Audit illisible' }).count()).toBe(1);
     expect(await main.textContent()).toContain('version du RGAA inconnue : 9.9.');
+    await main.getByRole('link', { name: 'Liste des audits' }).click();
+    await page.getByRole('table', { name: 'Audits enregistrés' }).waitFor();
   });
 });
 

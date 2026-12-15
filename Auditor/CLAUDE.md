@@ -145,7 +145,15 @@ Le développeur travaille en JS/TS, React, Next.js.
   - **Écran** : synthèse en cartes (Conformité si audit terminé, Critères, Non-conformités), sommaire, échantillon, non-conformités par page (une carte par critère, « Sans description : … »), puis 106 critères par thématique repliée, sauf celles qui ont un critère non conforme.
   - **Impression** : règles `@media print` dans `base.css`, classe `.no-print`, thématiques toutes dépliées.
 - Point d'attention (UI.8) : un tableau dans un `details` fermé n'a pas de rôle pour Playwright ; le déplier avant `rowsOf`. Dans un tableau empilé (`stackOnNarrow`), un nom de colonne doit tenir dans 7rem.
-- Prochaine étape : **UI.9 Pages d'état** (voir `docs/plan.md`).
+- Étape **UI.9 Pages d'état** terminée (spec : `docs/specs/ui-9-pages-etat.md`) :
+  - **Introuvable** : « Page introuvable », « Audit introuvable », « Page ou critère introuvable » (`pages/[pageId]/not-found.tsx`, retour à l'audit) ; `pages/layout.tsx` vérifie que l'audit existe (`assertAuditExists`) pour que le bon écran s'affiche.
+  - **Chargement** (`audits/_components/load.ts`) : `loadAudit` pour l'écran, `loadTitle` pour `generateMetadata` (titre de l'écran 404 compris) ; `UnavailableScreen` sans base utilisable.
+  - **Base inutilisable** : `DataState` de type `error` a une `cause` (`version`, `unreadable`, `corrupt`), un écran par cause, message technique replié.
+  - **Erreur imprévue** : `app/error.tsx` (client), « Réessayer » recharge la page.
+  - **Tests** : `test/states.int.test.ts`, instance `states` dont les tests remplacent la base.
+- Point d'attention (UI.9) : `notFound()` dans `generateMetadata` perd le titre du document (utiliser `loadTitle`) ; sans JavaScript, un 404 levé par un écran et `error.tsx` donnent une page vide (limite de Next).
+- **Interface pour la démo terminée** (UI.0 à UI.9).
+- Prochaine étape : **Jalon Démo** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.
