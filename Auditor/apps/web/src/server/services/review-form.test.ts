@@ -5,6 +5,7 @@ import {
   PROPOSAL_ORIGIN,
   blankNonConformity,
   nonConformityRows,
+  removeNonConformity,
   parseReviewForm,
   readReviewForm,
   reviewFormFrom,
@@ -29,7 +30,6 @@ const nc = (overrides: Partial<NonConformityFields> = {}): NonConformityFields =
   recommendation: '',
   impact: '',
   quickWin: false,
-  remove: false,
   source: '',
   ...overrides,
 });
@@ -62,6 +62,7 @@ describe('readReviewForm : champs de l’envoi', () => {
     data.set('nc-0-facile', 'on');
     data.set('nc-0-source', 'axe/image-alt');
     data.set('nc-2-description', 'Troisième.');
+    // Spec UI.6, §5.1 : ancienne case, plus lue.
     data.set('nc-2-supprimer', 'on');
     expect(readReviewForm(data)).toEqual({
       status: 'NC',
@@ -78,7 +79,7 @@ describe('readReviewForm : champs de l’envoi', () => {
           source: 'axe/image-alt',
         }),
         blankNonConformity(),
-        nc({ description: 'Troisième.', remove: true }),
+        nc({ description: 'Troisième.' }),
       ],
     });
   });
@@ -145,7 +146,7 @@ describe('parseReviewForm : contrôle de la saisie (spec 5.3, §4 et §7)', () =
     expect(values(fields({ status: NOT_TESTED, origin: PROPOSAL_ORIGIN })).origin).toBe('manual');
   });
 
-  it('non-conformités : valeurs converties, textes coupés ; vides, vierges et supprimées ignorées', () => {
+  it('non-conformités : valeurs converties, textes coupés ; vides et vierges ignorées', () => {
     const result = values(
       fields({
         nonConformities: [
@@ -157,7 +158,6 @@ describe('parseReviewForm : contrôle de la saisie (spec 5.3, §4 et §7)', () =
             source: 'axe/image-alt',
           }),
           nc({ description: '', source: 'axe/x' }),
-          nc({ description: 'Supprimée.', remove: true }),
           nc({ description: 'Seconde.' }),
         ],
       }),
@@ -233,12 +233,12 @@ describe('parseReviewForm : contrôle de la saisie (spec 5.3, §4 et §7)', () =
     expect(errors(fields({ nonConformities: many }))).toEqual([
       { fieldId: 'nc-50-description', message: '50 non-conformités au plus.' },
     ]);
-    // Les supprimées ne comptent pas.
-    const withRemoved = [...many.slice(0, 50), nc({ remove: true }), nc({ description: '' })];
-    expect(values(fields({ nonConformities: withRemoved })).nonConformities).toHaveLength(50);
+    // Les vides ne comptent pas.
+    const withBlank = [...many.slice(0, 50), nc({ description: '' })];
+    expect(values(fields({ nonConformities: withBlank })).nonConformities).toHaveLength(50);
   });
 
-  it('erreurs dans l’ordre du formulaire : statut, motif, commentaire, non-conformités', () => {
+  it('erreurs dans l’ordre du formulaire : statut, non-conformités, commentaire, motif (spec UI.6, §3.4)', () => {
     expect(
       errors(
         fields({
@@ -248,7 +248,7 @@ describe('parseReviewForm : contrôle de la saisie (spec 5.3, §4 et §7)', () =
           nonConformities: [nc({ description: '', impact: 'grave' })],
         }),
       ).map((error) => error.fieldId),
-    ).toEqual(['statut-C', 'motif', 'commentaire', 'nc-0-description', 'nc-0-impact-non-precise']);
+    ).toEqual(['statut-C', 'nc-0-description', 'nc-0-impact-non-precise', 'commentaire', 'motif']);
   });
 });
 
@@ -298,7 +298,7 @@ describe('reviewFormFrom : saisie enregistrée (spec 5.3, §6.3)', () => {
 describe('nonConformityRows : lignes affichées (spec 5.3, §6.3)', () => {
   it('aucune : une ligne vierge ; sinon les saisies telles quelles', () => {
     expect(nonConformityRows(fields())).toEqual([blankNonConformity()]);
-    const saisies = [nc(), nc({ description: '' }), nc({ remove: true })];
+    const saisies = [nc(), nc({ description: '' })];
     expect(nonConformityRows(fields({ nonConformities: saisies }))).toEqual(saisies);
   });
 
@@ -309,5 +309,26 @@ describe('nonConformityRows : lignes affichées (spec 5.3, §6.3)', () => {
     ]);
     const full = Array.from({ length: 50 }, () => nc());
     expect(nonConformityRows(fields({ nonConformities: full }), { add: true })).toHaveLength(50);
+  });
+});
+
+describe('removeNonConformity : retirer sans JavaScript (spec UI.6, §3.5)', () => {
+  const [a, b, c] = ['A.', 'B.', 'C.'].map((description) => nc({ description }));
+  const rows = [a, b, c].filter((row) => row !== undefined);
+
+  it('ligne retirée, les autres et le reste de la saisie gardés', () => {
+    const before = fields({ status: 'NC', comment: 'Gardé.', nonConformities: rows });
+    expect(removeNonConformity(before, 1)).toEqual({ ...before, nonConformities: [a, c] });
+  });
+
+  it('seule ligne : plus aucune non-conformité', () => {
+    expect(removeNonConformity(fields({ nonConformities: [nc()] }), 0)).toEqual(fields());
+  });
+
+  it('rang inconnu : saisie inchangée', () => {
+    const before = fields({ nonConformities: rows });
+    for (const index of [3, -1, Number.NaN]) {
+      expect(removeNonConformity(before, index)).toEqual(before);
+    }
   });
 });

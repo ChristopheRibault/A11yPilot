@@ -1,0 +1,12 @@
+@layer components {
+  .fields {
+    & > * + * {
+      margin-block-start: var(--space-3);
+    }
+  }
+
+  /* Navigateur sans `:has()` : règle ignorée, champs toujours affichés. */
+  form:not(:has([data-reveals]:checked)) .fields:not([data-open]) {
+    display: none;
+  }
+}

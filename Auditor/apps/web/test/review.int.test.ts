@@ -7,7 +7,7 @@ import {
   rowsOf,
   type Page,
 } from './app-helpers.ts';
-import { REVIEW_ID } from './web-fixtures.ts';
+import { REPORT_ID, REVIEW_ID } from './web-fixtures.ts';
 
 // Grille de saisie préremplie (spec 5.3) : instance `review`, audit de fixture « à relire ».
 // Les tests modifient la base : chacun travaille sur ses propres critères.
@@ -304,12 +304,18 @@ describe('écran d’un critère (spec 5.3, §6.3)', () => {
 
   it('navigation : précédent, suivant, retour à la grille', async () => {
     const { page } = await open(base, criterion('1.9'));
-    expect(await page.getByRole('link', { name: /précédent/ }).getAttribute('href')).toBe(
-      criterion('1.8'),
-    );
-    expect(await page.getByRole('link', { name: /suivant/ }).getAttribute('href')).toBe(
-      criterion('2.1'),
-    );
+    expect(
+      await page
+        .getByRole('link', { name: /précédent/ })
+        .first()
+        .getAttribute('href'),
+    ).toBe(criterion('1.8'));
+    expect(
+      await page
+        .getByRole('link', { name: /suivant/ })
+        .first()
+        .getAttribute('href'),
+    ).toBe(criterion('2.1'));
     expect(
       await page
         .getByRole('link', { name: /grille/i })
@@ -390,7 +396,8 @@ describe('saisie d’un critère (spec 5.3, §6.3)', () => {
     await expect.poll(() => savedNotice(page).count()).toBe(1);
     expect(await nonConformity(page, 2).getByLabel('Facile à corriger').isChecked()).toBe(true);
 
-    await nonConformity(page, 1).getByLabel('Supprimer cette non-conformité').check();
+    // Spec UI.6, §3.5 : bouton « Retirer » au lieu d'une case à cocher ; rien d'enregistré avant l'envoi.
+    await page.getByRole('button', { name: 'Retirer la non-conformité 1' }).click();
     await save(page).click();
     await expect
       .poll(() => nonConformity(page, 1).getByLabel('Description').inputValue())
@@ -400,8 +407,10 @@ describe('saisie d’un critère (spec 5.3, §6.3)', () => {
 
   it('statut autre que NC avec des non-conformités : signalé', async () => {
     const { page } = await open(base, criterion('12.10'));
-    await statusRadio(page, 'Conforme').check();
+    // Spec UI.6, §3.4 : la non-conformité se saisit avant de quitter « Non conforme ».
+    await statusRadio(page, 'Non conforme').check();
     await nonConformity(page, 1).getByLabel('Description').fill('Gardée pour mémoire.');
+    await statusRadio(page, 'Conforme').check();
     await save(page).click();
     await expect.poll(() => savedNotice(page).count()).toBe(1);
     expect(await page.getByRole('main').textContent()).toContain(
@@ -504,12 +513,212 @@ describe('saisie d’un critère (spec 5.3, §6.3)', () => {
   });
 });
 
+describe('présentation de l’écran d’un critère (spec UI.6)', () => {
+  const rows = (page: Page) => page.getByRole('group', { name: /^Non-conformité \d+$/ });
+  const enhanced = (page: Page) =>
+    page.waitForFunction(() => document.querySelector('[data-enhanced="nc"]') !== null);
+  const descriptions = (page: Page) =>
+    rows(page).evaluateAll((groups) =>
+      groups.map((group) => group.querySelector('textarea')?.value),
+    );
+
+  it('en-tête : intitulé, thématique, page et statut final ; navigation en haut et en bas', async () => {
+    const { page } = await open(base, criterion('9.1'));
+    const main = (await page.getByRole('main').textContent()) ?? '';
+    expect(main).toContain('9. Structuration de l’information · Page 1 · Accueil');
+    expect(main).toContain('Statut final : Non testé');
+    const navs = page.getByRole('navigation', { name: /^Critères de la page/ });
+    expect(await navs.count()).toBe(2);
+    for (const nav of await navs.all()) {
+      expect(await nav.getByRole('link').allTextContents()).toEqual([
+        'Critère précédent',
+        'Retour à la grille',
+        'Critère suivant',
+      ]);
+    }
+  });
+
+  it('constats et saisie côte à côte au large, l’un sous l’autre sinon', async () => {
+    const { page } = await open(base, criterion('1.1', 'page-3'));
+    const boxes = async () => {
+      const left = await page.getByRole('region', { name: 'Proposition de l’outil' }).boundingBox();
+      const right = await page.getByRole('region', { name: 'Saisie', exact: true }).boundingBox();
+      if (left === null || right === null) throw new Error('région sans rectangle');
+      return { left, right };
+    };
+    const wide = await boxes();
+    expect(wide.right.x).toBeGreaterThanOrEqual(wide.left.x + wide.left.width);
+    expect(Math.abs(wide.right.y - wide.left.y)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 768, height: 800 });
+    const narrow = await boxes();
+    expect(narrow.right.y).toBeGreaterThanOrEqual(narrow.left.y + narrow.left.height);
+  });
+
+  it.each([320, 641, 768, 1024, 1025, 1280])(
+    'rien ne déborde à %i px, tout déplié',
+    async (width) => {
+      const { page } = await open(base, criterion('12.9', 'page-1'));
+      await page.setViewportSize({ width, height: 800 });
+      await statusRadio(page, 'Non conforme').check();
+      await page.evaluate(() => {
+        document.querySelectorAll('details').forEach((details) => {
+          details.open = true;
+        });
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(1);
+    },
+  );
+
+  it.each([true, false])(
+    'non-conformités affichées avec « Non conforme » seulement (JavaScript : %s)',
+    async (javaScript) => {
+      const { page } = await open(base, criterion('9.2'), { javaScript });
+      expect(await rows(page).count()).toBe(0);
+      await statusRadio(page, 'Non conforme').check();
+      expect(await nonConformity(page, 1).isVisible()).toBe(true);
+      await nonConformity(page, 1).getByLabel('Description').fill('Titre manquant.');
+      // Masquée, jamais perdue.
+      await statusRadio(page, 'Non applicable').check();
+      expect(await rows(page).count()).toBe(0);
+      await statusRadio(page, 'Non conforme').check();
+      expect(await nonConformity(page, 1).getByLabel('Description').inputValue()).toBe(
+        'Titre manquant.',
+      );
+    },
+  );
+
+  it('erreur sur une non-conformité : visible quel que soit le statut', async () => {
+    const { page } = await open(base, criterion('9.3'), { javaScript: false });
+    await statusRadio(page, 'Non conforme').check();
+    await nonConformity(page, 1).getByLabel('Recommandation').fill('Corriger la liste.');
+    await statusRadio(page, 'Conforme').check();
+    await save(page).click();
+    await page.waitForURL(/saisie=/);
+    expect(await statusRadio(page, 'Conforme').isChecked()).toBe(true);
+    expect(await nonConformity(page, 1).getByLabel('Description').isVisible()).toBe(true);
+  });
+
+  it('ajouter et retirer sur place : sans envoi, focus, annonce, saisies gardées', async () => {
+    const { page } = await open(base, criterion('9.4'));
+    await enhanced(page);
+    const before = page.url();
+    await statusRadio(page, 'Non conforme').check();
+    const add = page.getByRole('button', { name: 'Ajouter une non-conformité' });
+    const status = page.getByRole('status');
+    await nonConformity(page, 1).getByLabel('Description').fill('A.');
+    for (const [n, text] of [
+      [2, 'B.'],
+      [3, 'C.'],
+    ] as const) {
+      await add.click();
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.id))
+        .toBe(`nc-${n - 1}-description`);
+      await expect.poll(() => status.allTextContents()).toContain(`Non-conformité ${n} ajoutée.`);
+      await nonConformity(page, n).getByLabel('Description').fill(text);
+    }
+    await nonConformity(page, 3).getByRole('radio', { name: 'Majeur', exact: true }).check();
+
+    await page.getByRole('button', { name: 'Retirer la non-conformité 1' }).click();
+    await expect.poll(() => descriptions(page)).toEqual(['B.', 'C.']);
+    await expect.poll(() => status.allTextContents()).toContain('Non-conformité 1 retirée.');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('nc-0-description');
+    expect(
+      await nonConformity(page, 2).getByRole('radio', { name: 'Majeur', exact: true }).isChecked(),
+    ).toBe(true);
+    expect(
+      await nonConformity(page, 1)
+        .getByRole('radio', { name: 'Non précisé', exact: true })
+        .isChecked(),
+    ).toBe(true);
+    expect(page.url()).toBe(before);
+
+    // Rien d'enregistré avant l'envoi ; puis les deux restantes le sont.
+    const other = (await open(base, criterion('9.4'))).page;
+    expect(await statusRadio(other, 'Non testé').isChecked()).toBe(true);
+    await save(page).click();
+    await expect.poll(() => savedNotice(page).count()).toBe(1);
+    expect(await descriptions(page)).toEqual(['B.', 'C.']);
+    expect(
+      await nonConformity(page, 2).getByRole('radio', { name: 'Majeur', exact: true }).isChecked(),
+    ).toBe(true);
+  });
+
+  it('retirer la seule non-conformité : une carte vierge la remplace', async () => {
+    const { page } = await open(base, criterion('10.1'));
+    await enhanced(page);
+    await statusRadio(page, 'Non conforme').check();
+    await nonConformity(page, 1).getByLabel('Description').fill('À oublier.');
+    await page.getByRole('button', { name: 'Retirer la non-conformité 1' }).click();
+    await expect.poll(() => descriptions(page)).toEqual(['']);
+  });
+
+  it('sans JavaScript : ajouter et retirer renvoient le formulaire, saisies gardées', async () => {
+    const { page } = await open(base, criterion('10.2'), { javaScript: false });
+    await statusRadio(page, 'Non conforme').check();
+    await page.getByLabel('Commentaire').fill('Gardé.');
+    await nonConformity(page, 1).getByLabel('Description').fill('A.');
+    await page.getByRole('button', { name: 'Ajouter une non-conformité' }).click();
+    await page.waitForURL(/saisie=/);
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.id))
+      .toBe('nc-1-description');
+    await nonConformity(page, 2).getByLabel('Description').fill('B.');
+    await page.getByRole('button', { name: 'Retirer la non-conformité 1' }).click();
+    await page.waitForLoadState('load');
+    await expect.poll(() => descriptions(page)).toEqual(['B.']);
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.id))
+      .toBe('nc-0-description');
+    expect(await page.getByLabel('Commentaire').inputValue()).toBe('Gardé.');
+    const other = (await open(base, criterion('10.2'))).page;
+    expect(await statusRadio(other, 'Non testé').isChecked()).toBe(true);
+  });
+
+  it('enregistrer et passer au suivant : lien vers le critère précédent dans le message', async () => {
+    const { page } = await open(base, criterion('10.3'));
+    await statusRadio(page, 'Conforme').check();
+    await page.getByRole('button', { name: 'Enregistrer et passer au critère suivant' }).click();
+    await page.waitForURL(`**${criterion('10.4')}*`);
+    expect(
+      await savedNotice(page).getByRole('link', { name: '10.3', exact: true }).getAttribute('href'),
+    ).toBe(criterion('10.3'));
+  });
+
+  it('audit terminé : décision complète, aucune saisie', async () => {
+    const path = `/audits/${REPORT_ID}/pages/page-1/criteres/1.1`;
+    const { page } = await open(base, path);
+    const decision = page.getByRole('region', { name: 'Décision de l’auditeur' });
+    const text = ((await decision.textContent()) ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('Non conforme');
+    expect(text).toContain('Logo sans alternative textuelle.');
+    expect(text).toMatch(/Recommandation : \S/);
+    expect(text).toMatch(/Impact : (Mineur|Majeur|Bloquant)/);
+    expect(await page.getByRole('main').getByRole('button').count()).toBe(0);
+  });
+
+  it('journal : légende masquée, lignes empilées à 320 px', async () => {
+    const { page } = await open(base, `/audits/${REPORT_ID}/pages/page-1/criteres/1.1`);
+    expect(await page.getByRole('heading', { level: 2, name: 'Journal du critère' }).count()).toBe(
+      1,
+    );
+    const row = page.getByRole('table', { name: 'Journal du critère' }).locator('tbody tr').first();
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(await row.evaluate((tr) => getComputedStyle(tr).display)).toBe('block');
+  });
+});
+
 describe('écrans de la saisie passés au moteur de l’outil (spec 5.3, §10)', () => {
   it.each([
     ['grille', grid()],
     ['grille filtrée', `${grid()}?statut=NT&proposition=a_verifier`],
     ['critère avec constats', criterion('1.1')],
     ['critère sans constat', criterion('13.12')],
+    ['critère en lecture seule', `/audits/${REPORT_ID}/pages/page-1/criteres/1.1`],
   ])(
     '%s : aucun constat certain',
     async (name, path) => {

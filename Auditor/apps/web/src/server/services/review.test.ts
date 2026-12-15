@@ -87,7 +87,6 @@ const ncFields = (overrides: Partial<ReviewFormFields['nonConformities'][number]
   recommendation: '',
   impact: '',
   quickWin: false,
-  remove: false,
   source: '',
   ...overrides,
 });
@@ -270,7 +269,6 @@ describe('takeProposal et takeFinding : formulaire prérempli (spec 5.3, §6.3 e
       recommendation: draft.recommendation ?? '',
       impact: '',
       quickWin: false,
-      remove: false,
       source: draft.source ?? '',
     };
   };
@@ -350,10 +348,22 @@ describe('readReviewIntent (spec 5.3, §6.3)', () => {
       kind: 'take-finding',
       source: 'axe/image-alt',
     });
+    // Spec UI.6, §5.1.
+    expect(readReviewIntent(form(`${REVIEW_INTENTS.remove}2`))).toEqual({
+      kind: 'remove-non-conformity',
+      index: 2,
+    });
   });
 
   it('absente, inconnue ou constat sans source : enregistrer (touche Entrée)', () => {
-    for (const intent of [undefined, 'autre', 'reprendre-constat:']) {
+    for (const intent of [
+      undefined,
+      'autre',
+      'reprendre-constat:',
+      REVIEW_INTENTS.remove,
+      `${REVIEW_INTENTS.remove}-1`,
+      `${REVIEW_INTENTS.remove}x`,
+    ]) {
       expect(readReviewIntent(form(intent))).toEqual({ kind: 'save', next: false });
     }
   });
@@ -624,6 +634,7 @@ describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => 
     const screen = getCriterionScreen(ctx, AUDIT_ID, 'page-1', '1.1');
     expect(screen.criterion).toEqual({
       id: '1.1',
+      themeNumber: 1,
       themeTitle: 'Images',
       title: plainText(referential.get('1.1').title),
       tests: referential.get('1.1').tests.map((test) => ({
@@ -641,6 +652,7 @@ describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => 
         title: 'Accueil',
         url: 'https://exemple.fr/',
         href: reviewPaths.grid(AUDIT_ID, 'page-1'),
+        heading: 'Page 1 · Accueil',
       },
       saveHref: reviewPaths.save(AUDIT_ID, 'page-1', '1.1'),
     });
@@ -733,12 +745,24 @@ describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => 
           recommendation: 'Ajouter alt.',
           impact: 'majeur',
           quickWin: true,
-          remove: false,
           source: 'axe/image-alt',
         },
       ],
     });
     expect(screen.revision).toBe(2);
+    // Spec UI.6, §3.9 : décision enregistrée, prête à afficher (lecture seule, conflit).
+    expect(screen.stored).toEqual({
+      finalStatus: 'C',
+      comment: 'Deux logos.',
+      nonConformities: [
+        {
+          description: 'Logo.',
+          recommendation: 'Ajouter alt.',
+          impactLabel: 'Majeur',
+          quickWin: true,
+        },
+      ],
+    });
     // Statut « Conforme » : la non-conformité enregistrée ne compte pas.
     expect(screen.ignoredNonConformities).toBe(1);
     expect(screen.decisions).toEqual([
@@ -765,6 +789,7 @@ describe('getCriterionScreen : écran d’un critère (spec 5.3, §6.3)', () => 
     const screen = getCriterionScreen(ctx, AUDIT_ID, 'page-1', '1.2');
     expect(screen.form).toEqual(fields());
     expect(screen).toMatchObject({ revision: 0, ignoredNonConformities: 0, decisions: [] });
+    expect(screen.stored).toEqual({ finalStatus: null, comment: null, nonConformities: [] });
   });
 
   it('précédent et suivant dans l’ordre du référentiel ; aucun avant 1.1 ni après 13.12', async () => {

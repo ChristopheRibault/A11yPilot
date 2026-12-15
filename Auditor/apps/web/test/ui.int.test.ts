@@ -67,11 +67,16 @@ describe('boutons : une variante pour chacun (spec UI.0, §5.4)', () => {
     expect(await buttonVariants(page)).toEqual({ Filtrer: 'secondary' });
   });
 
-  it('écran d’un critère : « Enregistrer » et « Ajouter l’image » principaux, les autres secondaires', async () => {
+  it('écran d’un critère : « Enregistrer » seul bouton principal (spec UI.6, §3.6, §3.7)', async () => {
     const { page } = await open(web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`);
+    // Non-conformités et ajout d'image : masqués tant qu'ils ne servent pas.
+    await page.getByRole('radio', { name: 'Non conforme', exact: true }).check();
+    await page.getByText('Ajouter une image', { exact: true }).click();
     const variants = await buttonVariants(page);
-    expect(variants['Enregistrer']).toBe('primary');
-    expect(variants['Ajouter l’image']).toBe('primary');
+    expect(Object.entries(variants).filter(([, variant]) => variant === 'primary')).toEqual([
+      ['Enregistrer', 'primary'],
+    ]);
+    expect(variants['Ajouter l’image']).toBe('secondary');
     expect(variants['Enregistrer et passer au critère suivant']).toBe('secondary');
     expect(variants['Ajouter une non-conformité']).toBe('secondary');
     expect(Object.values(variants).every((variant) => variant !== null)).toBe(true);
@@ -89,7 +94,11 @@ describe('boutons : une variante pour chacun (spec UI.0, §5.4)', () => {
 
 describe('liens d’action en forme de bouton (spec UI.0, §3.6)', () => {
   const variantOf = (page: Page, name: string) =>
-    page.getByRole('main').getByRole('link', { name, exact: true }).getAttribute('data-variant');
+    page
+      .getByRole('main')
+      .getByRole('link', { name, exact: true })
+      .first()
+      .getAttribute('data-variant');
 
   it('liste : « Nouvel audit » principal', async () => {
     const { page } = await open(web.full, '/');
@@ -114,7 +123,7 @@ describe('liens d’action en forme de bouton (spec UI.0, §3.6)', () => {
 
   it('écran d’un critère : navigation entre critères secondaire', async () => {
     const { page } = await open(web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`);
-    expect(await variantOf(page, 'Retour à la grille de la page')).toBe('secondary');
+    expect(await variantOf(page, 'Retour à la grille')).toBe('secondary');
     expect(await variantOf(page, 'Critère suivant')).toBe('secondary');
   });
 });

@@ -18,8 +18,6 @@ export interface NonConformityFields {
   /** `''` (non précisé), `mineur`, `majeur`, `bloquant`. */
   impact: string;
   quickWin: boolean;
-  /** Case « Supprimer cette non-conformité ». */
-  remove: boolean;
   /** `detector/ruleId` d'une non-conformité reprise d'un constat ; `''` sinon. */
   source: string;
 }
@@ -63,6 +61,12 @@ const FINAL_STATUSES: readonly FinalStatus[] = ['C', 'NC', 'NA'];
 /** Identifiant du premier bouton radio du statut : cible des erreurs du formulaire. */
 export const STATUS_FIELD_ID = 'statut-C';
 
+export const IMPACT_LABELS: Readonly<Record<UserImpact, string>> = {
+  mineur: 'Mineur',
+  majeur: 'Majeur',
+  bloquant: 'Bloquant',
+};
+
 /** Non-conformité vierge. */
 export function blankNonConformity(): NonConformityFields {
   return {
@@ -70,7 +74,6 @@ export function blankNonConformity(): NonConformityFields {
     recommendation: '',
     impact: '',
     quickWin: false,
-    remove: false,
     source: '',
   };
 }
@@ -91,14 +94,12 @@ export function readReviewForm(formData: FormData): ReviewFormFields {
     const impact = stringField(formData, field('impact'));
     const source = stringField(formData, field('source'));
     const quickWin = formData.has(field('facile'));
-    const remove = formData.has(field('supprimer'));
     const present =
       description !== undefined ||
       recommendation !== undefined ||
       impact !== undefined ||
       source !== undefined ||
-      quickWin ||
-      remove;
+      quickWin;
     if (!present) continue;
     while (nonConformities.length < index) nonConformities.push(blankNonConformity());
     nonConformities.push({
@@ -106,7 +107,6 @@ export function readReviewForm(formData: FormData): ReviewFormFields {
       recommendation: recommendation ?? '',
       impact: impact ?? '',
       quickWin,
-      remove,
       source: source ?? '',
     });
   }
@@ -132,13 +132,12 @@ const isFinalStatus = (value: string): value is FinalStatus =>
 const isImpact = (value: string): value is UserImpact =>
   (USER_IMPACTS as readonly string[]).includes(value);
 
-/** Ligne vide (rien de saisi, source mise à part) ou à supprimer : ignorée. */
-const ignored = (row: NonConformityFields) =>
-  row.remove ||
-  (row.description.trim() === '' &&
-    row.recommendation.trim() === '' &&
-    row.impact === '' &&
-    !row.quickWin);
+/** Ligne vide (rien de saisi, source mise à part) : ignorée à l'enregistrement. */
+export const isBlankNonConformity = (row: NonConformityFields) =>
+  row.description.trim() === '' &&
+  row.recommendation.trim() === '' &&
+  row.impact === '' &&
+  !row.quickWin;
 
 /** Non-conformités gardées et leurs erreurs, dans l'ordre du formulaire. */
 function nonConformityErrors(rows: readonly NonConformityFields[]): {
@@ -149,7 +148,7 @@ function nonConformityErrors(rows: readonly NonConformityFields[]): {
   const errors: FieldError[] = [];
   let filled = 0;
   rows.forEach((row, index) => {
-    if (ignored(row)) return;
+    if (isBlankNonConformity(row)) return;
     filled++;
     const field = (name: string) => `nc-${index}-${name}`;
     if (filled > REVIEW_LIMITS.nonConformities) {
@@ -200,7 +199,8 @@ function readRevision(value: string): number {
 }
 
 /**
- * Contrôle (limites de la spec 5.3, §4) ; non-conformités vides ou à supprimer ignorées. Origine
+ * Contrôle (limites de la spec 5.3, §4) ; non-conformités vides ignorées. Erreurs
+ * dans l'ordre du formulaire (spec UI.6, §3.4). Origine
  * `proposal` seulement si le formulaire vient d'une reprise et que le statut choisi est celui repris
  * (`proposedFinal`).
  */
@@ -213,10 +213,8 @@ export function parseReviewForm(
   if (status !== null && !isFinalStatus(status)) {
     errors.push({ fieldId: STATUS_FIELD_ID, message: 'Choisissez un statut.' });
   }
-  const reason = fields.reason.trim();
-  if (reason.length > MAX_REASON_LENGTH) {
-    errors.push({ fieldId: 'motif', message: tooLong('Le motif', MAX_REASON_LENGTH) });
-  }
+  const { kept, errors: rowErrors } = nonConformityErrors(fields.nonConformities);
+  errors.push(...rowErrors);
   const comment = fields.comment.trim();
   if (comment.length > REVIEW_LIMITS.comment) {
     errors.push({
@@ -224,8 +222,10 @@ export function parseReviewForm(
       message: tooLong('Le commentaire', REVIEW_LIMITS.comment),
     });
   }
-  const { kept, errors: rowErrors } = nonConformityErrors(fields.nonConformities);
-  errors.push(...rowErrors);
+  const reason = fields.reason.trim();
+  if (reason.length > MAX_REASON_LENGTH) {
+    errors.push({ fieldId: 'motif', message: tooLong('Le motif', MAX_REASON_LENGTH) });
+  }
   if (errors.length > 0 || (status !== null && !isFinalStatus(status))) {
     return { ok: false, errors };
   }
@@ -253,7 +253,6 @@ export function nonConformityFields(nc: NonConformity): NonConformityFields {
     recommendation: nc.recommendation ?? '',
     impact: nc.impact ?? '',
     quickWin: nc.quickWin,
-    remove: false,
     source: nc.source ?? '',
   };
 }
@@ -284,4 +283,12 @@ export function nonConformityRows(
     rows.push(blankNonConformity());
   }
   return rows;
+}
+
+/** Saisie sans la non-conformité de rang `index` (spec UI.6, §3.5) ; rang inconnu : inchangée. */
+export function removeNonConformity(fields: ReviewFormFields, index: number): ReviewFormFields {
+  return {
+    ...fields,
+    nonConformities: fields.nonConformities.filter((_, rank) => rank !== index),
+  };
 }

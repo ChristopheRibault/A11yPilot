@@ -18,6 +18,7 @@ import { findingView, type FindingView } from './evidence.ts';
 import { PAGE_TYPE_LABELS, type Progress } from './audits.ts';
 import { auditTitle, formatDateTime, pageHeading, progressLabel } from './format.ts';
 import {
+  IMPACT_LABELS,
   PROPOSAL_ORIGIN,
   STATUS_FIELD_ID,
   nonConformityFields,
@@ -196,6 +197,7 @@ export function takeFinding(
 export type ReviewIntent =
   | { kind: 'save'; next: boolean }
   | { kind: 'add-non-conformity' }
+  | { kind: 'remove-non-conformity'; index: number }
   | { kind: 'take-proposal' }
   | { kind: 'take-finding'; source: string };
 
@@ -204,6 +206,8 @@ export const REVIEW_INTENTS = {
   save: 'enregistrer',
   saveNext: 'enregistrer-suivant',
   add: 'ajouter-non-conformite',
+  /** Suivie du rang (à partir de 0) : `retirer-non-conformite:1`. */
+  remove: 'retirer-non-conformite:',
   takeProposal: 'reprendre-proposition',
   /** Suivie de la source : `reprendre-constat:axe/image-alt`. */
   takeFinding: 'reprendre-constat:',
@@ -215,6 +219,10 @@ export function readReviewIntent(formData: FormData): ReviewIntent {
   if (intent === REVIEW_INTENTS.saveNext) return { kind: 'save', next: true };
   if (intent === REVIEW_INTENTS.add) return { kind: 'add-non-conformity' };
   if (intent === REVIEW_INTENTS.takeProposal) return { kind: 'take-proposal' };
+  if (typeof intent === 'string' && intent.startsWith(REVIEW_INTENTS.remove)) {
+    const rank = intent.slice(REVIEW_INTENTS.remove.length);
+    if (/^\d+$/.test(rank)) return { kind: 'remove-non-conformity', index: Number(rank) };
+  }
   if (typeof intent === 'string' && intent.startsWith(REVIEW_INTENTS.takeFinding)) {
     const source = intent.slice(REVIEW_INTENTS.takeFinding.length);
     if (source !== '') return { kind: 'take-finding', source };
@@ -441,14 +449,29 @@ export interface AttachmentView {
   deleteLabel: string;
 }
 
+/** Décision enregistrée d'un critère. */
+export interface StoredReview {
+  finalStatus: FinalStatus | null;
+  comment: string | null;
+  nonConformities: {
+    description: string;
+    recommendation: string | null;
+    /** « Mineur », « Majeur », « Bloquant » ; `null` : non précisé. */
+    impactLabel: string | null;
+    quickWin: boolean;
+  }[];
+}
+
 export interface CriterionScreen {
   auditId: string;
   auditTitle: string;
   auditHref: string;
   editable: boolean;
-  page: { id: string; title: string; url: string; href: string };
+  /** `heading` : « Page 1 · Accueil » (spec UI.6, §5.1). */
+  page: { id: string; title: string; url: string; href: string; heading: string };
   criterion: {
     id: string;
+    themeNumber: number;
     themeTitle: string;
     title: string;
     tests: { id: string; lines: string[] }[];
@@ -465,6 +488,8 @@ export interface CriterionScreen {
   };
   /** Saisie enregistrée. */
   form: ReviewFormFields;
+  /** La même, prête à afficher : en-tête, lecture seule, conflit (spec UI.6, §3.9). */
+  stored: StoredReview;
   revision: number;
   /** Non-conformités enregistrées qui ne comptent pas : statut autre que NC. */
   ignoredNonConformities: number;
@@ -493,14 +518,20 @@ export function getCriterionScreen(
   const neighbour = (id: string | undefined) =>
     id === undefined ? null : reviewPaths.criterion(auditId, pageId, id);
   const { verdict } = review;
+  const page = pageView(review.page);
   return {
     auditId,
     auditTitle: auditTitle(review.auditName, review.auditCreatedAt, ctx.timeZone),
     auditHref: `/audits/${auditId}`,
     editable: review.auditStatus === 'review',
-    page: { ...pageView(review.page), href: reviewPaths.grid(auditId, pageId) },
+    page: {
+      ...page,
+      href: reviewPaths.grid(auditId, pageId),
+      heading: pageHeading(neighbourPages(ctx, auditId, pageId).index, page.title, page.url),
+    },
     criterion: {
       id: criterion,
+      themeNumber: official.theme,
       themeTitle: ctx.referential.themes.find((t) => t.number === official.theme)?.title ?? '',
       title: plainText(official.title),
       tests: official.tests.map((test) => ({ id: test.id, lines: test.text.map(plainText) })),
@@ -520,6 +551,16 @@ export function getCriterionScreen(
       proposedFinal: proposalDraft(verdict)?.status ?? null,
     },
     form: reviewFormFrom(review),
+    stored: {
+      finalStatus: review.finalStatus,
+      comment: review.comment,
+      nonConformities: review.nonConformities.map((nc) => ({
+        description: nc.description,
+        recommendation: nc.recommendation,
+        impactLabel: nc.impact === null ? null : IMPACT_LABELS[nc.impact],
+        quickWin: nc.quickWin,
+      })),
+    },
     revision: review.revision,
     ignoredNonConformities: review.finalStatus === 'NC' ? 0 : review.nonConformities.length,
     decisions: review.decisions.toReversed().map((decision) => ({
@@ -640,7 +681,7 @@ const isBlank = (row: NonConformityFields) =>
   !row.quickWin;
 
 const hasSource = (rows: readonly NonConformityFields[], source: string) =>
-  rows.some((row) => !row.remove && row.source === source);
+  rows.some((row) => row.source === source);
 
 /** Lignes saisies (vides retirées) suivies des non-conformités rédigées dont la source est nouvelle. */
 function withDrafts(

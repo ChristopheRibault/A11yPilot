@@ -21,6 +21,7 @@ import {
   readAuditForm,
   readReviewForm,
   readReviewIntent,
+  removeNonConformity,
   reopenAudit,
   reviewPaths,
   ReviewNotFoundError,
@@ -53,6 +54,8 @@ export interface ReviewFormState {
   errors: FieldError[];
   /** « Ajouter une non-conformité » : une ligne vierge de plus. */
   addNonConformity: boolean;
+  /** « Retirer la non-conformité n » : rang de la ligne qui reçoit le focus (spec UI.6, §3.5). */
+  rowFocus?: number;
   /** Révision dépassée : la version enregistrée est montrée à côté. */
   conflict: boolean;
 }
@@ -216,6 +219,17 @@ export function postReview(
   const intent = readReviewIntent(formData);
   if (intent.kind === 'add-non-conformity') {
     return redisplay({ fields, errors: [], addNonConformity: true, conflict: false });
+  }
+  if (intent.kind === 'remove-non-conformity') {
+    const kept = removeNonConformity(fields, intent.index);
+    const last = Math.max(0, kept.nonConformities.length - 1);
+    return redisplay({
+      fields: kept,
+      errors: [],
+      addNonConformity: false,
+      rowFocus: Math.min(intent.index, last),
+      conflict: false,
+    });
   }
   const state = getDataState();
   if (state.kind !== 'ready') return '/';

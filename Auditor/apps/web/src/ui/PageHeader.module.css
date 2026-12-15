@@ -20,6 +20,12 @@
     line-height: 1.2;
   }
 
+  .lead {
+    font-size: var(--text-lg);
+    line-height: 1.4;
+    color: var(--color-text);
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

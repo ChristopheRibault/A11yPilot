@@ -33,6 +33,10 @@ async function upload(
   file: { name: string; mimeType: string; buffer: Buffer } | null,
   caption: string,
 ): Promise<void> {
+  // Spec UI.6, §3.7 : formulaire replié, ouvert après une erreur.
+  if (!(await captionField(page).isVisible())) {
+    await page.getByText('Ajouter une image', { exact: true }).click();
+  }
   if (file !== null) await imageField(page).setInputFiles(file);
   await captionField(page).fill(caption);
   await addButton(page).click();
@@ -269,11 +273,14 @@ describe('images de l’auditeur (spec 5.4, §6)', () => {
   it('erreurs : récapitulatif, message sous le champ, légende gardée, rien d’enregistré', async () => {
     const before = await storedImages();
     const { page } = await open(base, criterion('8.2'), { javaScript: false });
+    const adding = page.locator('details').filter({ hasText: 'Ajouter une image' });
+    expect(await adding.getAttribute('open')).toBeNull();
     const pdf = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('%PDF-1.7\n') };
     await upload(page, pdf, 'Ma légende');
     expect(await errorSummary(page).textContent()).toContain(
       'Format refusé : seules les images PNG, JPEG et WebP sont acceptées.',
     );
+    expect(await adding.getAttribute('open')).not.toBeNull();
     expect(await captionField(page).inputValue()).toBe('Ma légende');
     expect(await imageField(page).getAttribute('aria-invalid')).toBe('true');
 
@@ -331,7 +338,9 @@ describe('écrans des preuves passés au moteur de l’outil (spec 5.4, §7)', (
   it('écran d’un critère, constats dépliés et image ajoutée : aucune violation axe', async () => {
     const { page } = await open(base, criterion('10.7'));
     await upload(page, png('focus.png'), 'Focus invisible sur le menu.');
-    for (const summary of await page.locator('details summary').all()) await summary.click();
+    await page.locator('details').evaluateAll((all) => {
+      for (const details of all) details.setAttribute('open', '');
+    });
     expect(await axeViolationsOf(page)).toEqual([]);
   });
 });

@@ -1,12 +1,22 @@
 import type { Metadata } from 'next';
+import { REVIEW_LIMITS } from '@a11y-auditor/core/store';
 import {
-  FINAL_STATUS_LABELS,
-  NOT_TESTED,
   getCriterionScreen,
+  reviewPaths,
   type CriterionScreen,
-  type ReviewFormFields,
 } from '../../../../../../../server/services/index.ts';
-import { Breadcrumb, ButtonLink, DataTable, PageTitle } from '../../../../../../../ui/index.ts';
+import {
+  Breadcrumb,
+  ButtonLink,
+  DataTable,
+  FinalStatusTag,
+  InlineFields,
+  Notice,
+  PageHeader,
+  PageTitle,
+  SecondaryLine,
+  SplitLayout,
+} from '../../../../../../../ui/index.ts';
 import { DataStateNotice } from '../../../../../../_components/DataStateNotice.tsx';
 import { ErrorSummary } from '../../../../../_components/fields.tsx';
 import { CriterionImages } from '../../../../../_components/CriterionImages.tsx';
@@ -18,7 +28,9 @@ import {
   type ImageSearchParams,
 } from '../../../../../_components/form-state.ts';
 import { loadAudit } from '../../../../../_components/load.ts';
-import { Proposal, ReviewForm } from '../../../../../_components/ReviewForm.tsx';
+import { Proposal } from '../../../../../_components/Proposal.tsx';
+import { ReviewForm } from '../../../../../_components/ReviewForm.tsx';
+import { StoredDecision } from '../../../../../_components/StoredDecision.tsx';
 import { SAVED_PARAM } from '../../../../../_lib/form-posts.ts';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +57,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return { title: hasErrors ? `Erreur : ${title}` : title };
 }
 
+/** Numéro de critère dans l'adresse (`enregistre=1.1`) : rien d'autre n'est repris dans un lien. */
+const CRITERION_ID = /^\d{1,2}\.\d{1,2}$/;
+
 /** Écran d'un critère : proposition de l'outil, saisie, journal (spec 5.3, §6.3). */
 export default async function CriterionReviewScreen({ params, searchParams }: Readonly<Props>) {
   const loaded = await load(params);
@@ -58,7 +73,7 @@ export default async function CriterionReviewScreen({ params, searchParams }: Re
   }
   const screen = loaded.value;
   const query = await searchParams;
-  const { fields, errors, conflict, rows } = reviewStateFrom(query, screen.form);
+  const { fields, errors, conflict, rows, focusRow } = reviewStateFrom(query, screen.form);
   const saved = typeof query[SAVED_PARAM] === 'string' ? query[SAVED_PARAM] : undefined;
   const images = imageStateFrom(query);
   return (
@@ -71,47 +86,71 @@ export default async function CriterionReviewScreen({ params, searchParams }: Re
           { label: `Critère ${screen.criterion.id}` },
         ]}
       />
-      <PageTitle>Critère {screen.criterion.id}</PageTitle>
-      {saved !== undefined && errors.length === 0 && (
-        <p role="status">
-          {saved === screen.criterion.id
-            ? 'Saisie enregistrée.'
-            : `Saisie enregistrée. Critère précédent : ${saved}.`}
-        </p>
-      )}
+      <Header screen={screen} />
+      <CriterionNavigation screen={screen} label="Critères de la page" />
+      {saved !== undefined && errors.length === 0 && <SavedNotice screen={screen} saved={saved} />}
       {errors.length > 0 && <ErrorSummary errors={errors} />}
-      <Criterion screen={screen} />
-      {conflict && <StoredVersion stored={screen.form} />}
+      {conflict && (
+        <StoredDecision id="version-enregistree" title="Version enregistrée" screen={screen} warn />
+      )}
       {screen.editable ? (
-        <ReviewForm screen={screen} fields={fields} rows={rows} errors={errors} />
+        <ReviewForm
+          screen={screen}
+          fields={fields}
+          rows={rows}
+          errors={errors}
+          focusRow={focusRow}
+          maxRows={REVIEW_LIMITS.nonConformities}
+        />
       ) : (
         <>
-          <Proposal screen={screen} />
-          <p>Cet audit n’est plus à relire : la saisie est en lecture seule.</p>
-          <StoredVersion stored={screen.form} />
+          <Notice>
+            <p>Audit terminé : la saisie est en lecture seule.</p>
+          </Notice>
+          <SplitLayout
+            start={<Proposal screen={screen} />}
+            end={<StoredDecision id="decision" title="Décision de l’auditeur" screen={screen} />}
+          />
         </>
       )}
-      {(images.status ?? images.message) !== null && (
-        <p role="status">{images.status ?? images.message}</p>
-      )}
-      <CriterionImages screen={screen} errors={images.errors} caption={images.caption} />
+      <CriterionImages
+        screen={screen}
+        errors={images.errors}
+        caption={images.caption}
+        notice={imageNotice(images)}
+      />
       <Journal screen={screen} />
-      <CriterionNavigation screen={screen} />
+      <CriterionNavigation screen={screen} label="Critères de la page (bas de page)" />
     </>
   );
 }
 
-function Criterion({ screen }: Readonly<{ screen: CriterionScreen }>) {
-  const { criterion, page } = screen;
+/** Issue du dernier envoi d'image : réussite ou refus. */
+function imageNotice({ status, message }: Readonly<ReturnType<typeof imageStateFrom>>) {
+  if (status !== null) return { variant: 'success' as const, text: status };
+  if (message !== null) return { variant: 'warning' as const, text: message };
+  return null;
+}
+
+/** En-tête (spec UI.6, §3.1) : statut final enregistré, intitulé, thématique et page, tests. */
+function Header({ screen }: Readonly<{ screen: CriterionScreen }>) {
+  const { criterion, page, stored } = screen;
   return (
-    <section aria-labelledby="critere">
-      <h2 id="critere">
-        Thématique {criterion.themeTitle} : critère {criterion.id}
-      </h2>
-      <p>{criterion.title}</p>
-      <p>
-        Page : {page.title} ({page.url})
-      </p>
+    <>
+      <PageHeader
+        title={`Critère ${criterion.id}`}
+        actions={
+          <p>
+            Statut final : <FinalStatusTag status={stored.finalStatus} />
+          </p>
+        }
+        lead={criterion.title}
+      >
+        <p>
+          {criterion.themeNumber}. {criterion.themeTitle} · {page.heading}{' '}
+          <SecondaryLine>{page.url}</SecondaryLine>
+        </p>
+      </PageHeader>
       <details>
         <summary>Tests du critère</summary>
         <ul>
@@ -129,86 +168,79 @@ function Criterion({ screen }: Readonly<{ screen: CriterionScreen }>) {
           ))}
         </ul>
       </details>
-    </section>
+    </>
   );
 }
 
-/** Saisie enregistrée : à comparer en cas de conflit, ou seule visible en lecture seule. */
-function StoredVersion({ stored }: Readonly<{ stored: ReviewFormFields }>) {
-  const status = stored.status === NOT_TESTED ? 'NT' : (stored.status as 'C' | 'NC' | 'NA');
+/** Saisie enregistrée ; après un passage au suivant, lien vers le critère qu'on vient de quitter. */
+function SavedNotice({ screen, saved }: Readonly<{ screen: CriterionScreen; saved: string }>) {
   return (
-    <section aria-labelledby="version-enregistree">
-      <h2 id="version-enregistree">Version enregistrée</h2>
-      <dl>
-        <dt>Statut</dt>
-        <dd>{FINAL_STATUS_LABELS[status]}</dd>
-        <dt>Commentaire</dt>
-        <dd>{stored.comment === '' ? 'Aucun' : stored.comment}</dd>
-        <dt>Non-conformités</dt>
-        <dd>
-          {stored.nonConformities.length === 0 ? (
-            'Aucune'
-          ) : (
-            <ul>
-              {stored.nonConformities.map((nc, index) => (
-                // Liste figée, affichée telle quelle : le rang suffit.
-                <li key={index}>{nc.description}</li>
-              ))}
-            </ul>
-          )}
-        </dd>
-      </dl>
-    </section>
+    <Notice variant="success">
+      <p role="status">
+        Saisie enregistrée.
+        {saved !== screen.criterion.id && CRITERION_ID.test(saved) && (
+          <>
+            {' '}
+            Critère précédent :{' '}
+            <a href={reviewPaths.criterion(screen.auditId, screen.page.id, saved)}>{saved}</a>.
+          </>
+        )}
+      </p>
+    </Notice>
   );
 }
 
 function Journal({ screen }: Readonly<{ screen: CriterionScreen }>) {
-  if (screen.decisions.length === 0) {
-    return (
-      <section aria-labelledby="journal">
-        <h2 id="journal">Journal du critère</h2>
-        <p>Aucune décision pour ce critère.</p>
-      </section>
-    );
-  }
   return (
-    <DataTable
-      caption="Journal du critère"
-      columns={[
-        { key: 'date', header: 'Date' },
-        { key: 'from', header: 'Ancien statut' },
-        { key: 'to', header: 'Nouveau statut' },
-        { key: 'origin', header: 'Origine' },
-        { key: 'reason', header: 'Motif' },
-      ]}
-      rows={screen.decisions.map((decision, index) => ({
-        // Journal en ajout seul : le rang dans la liste est stable.
-        key: String(index),
-        header: decision.dateLabel,
-        cells: [decision.fromLabel, decision.toLabel, decision.originLabel, decision.reason ?? ''],
-      }))}
-    />
+    <section aria-labelledby="journal">
+      <h2 id="journal">Journal du critère</h2>
+      {screen.decisions.length === 0 ? (
+        <p>Aucune décision pour ce critère.</p>
+      ) : (
+        <DataTable
+          caption="Journal du critère"
+          hiddenCaption
+          stackOnNarrow
+          columns={[
+            { key: 'date', header: 'Date' },
+            { key: 'from', header: 'Ancien statut' },
+            { key: 'to', header: 'Nouveau statut' },
+            { key: 'origin', header: 'Origine' },
+            { key: 'reason', header: 'Motif' },
+          ]}
+          rows={screen.decisions.map((decision, index) => ({
+            // Journal en ajout seul : le rang dans la liste est stable.
+            key: String(index),
+            header: decision.dateLabel,
+            cells: [
+              decision.fromLabel,
+              decision.toLabel,
+              decision.originLabel,
+              decision.reason ?? '',
+            ],
+          }))}
+        />
+      )}
+    </section>
   );
 }
 
-function CriterionNavigation({ screen }: Readonly<{ screen: CriterionScreen }>) {
+/** Navigation entre critères, sous l'en-tête et en bas de page : un nom distinct pour chacune. */
+function CriterionNavigation({
+  screen,
+  label,
+}: Readonly<{ screen: CriterionScreen; label: string }>) {
   return (
-    <nav aria-label="Critères de la page">
-      <ul>
+    <nav aria-label={label}>
+      <InlineFields>
         {screen.previousHref !== null && (
-          <li>
-            <ButtonLink href={screen.previousHref}>Critère précédent</ButtonLink>
-          </li>
+          <ButtonLink href={screen.previousHref}>Critère précédent</ButtonLink>
         )}
-        <li>
-          <ButtonLink href={screen.page.href}>Retour à la grille de la page</ButtonLink>
-        </li>
+        <ButtonLink href={screen.page.href}>Retour à la grille</ButtonLink>
         {screen.nextHref !== null && (
-          <li>
-            <ButtonLink href={screen.nextHref}>Critère suivant</ButtonLink>
-          </li>
+          <ButtonLink href={screen.nextHref}>Critère suivant</ButtonLink>
         )}
-      </ul>
+      </InlineFields>
     </nav>
   );
 }

@@ -1,0 +1,19 @@
+@layer components {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .pane {
+    min-inline-size: 0;
+  }
+
+  @media (width > 64rem) {
+    .split {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      align-items: start;
+      gap: var(--space-5);
+    }
+  }
+}

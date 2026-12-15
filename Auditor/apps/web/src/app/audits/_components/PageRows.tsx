@@ -8,6 +8,7 @@ import { FieldGroup } from '../../../ui/FieldGroup.tsx';
 import { IconButton } from '../../../ui/IconButton.tsx';
 import { ADD_PAGE_INTENT, rowIntent } from '../_lib/intents.ts';
 import { FieldMessage, TextField, errorProps } from './fields.tsx';
+import { rowErrors } from './row-errors.ts';
 
 export interface PageTypeOption {
   value: string;
@@ -38,15 +39,6 @@ type RowKind = 'up' | 'down' | 'remove';
 /** Élément à focaliser après une action : bouton d'une ligne, ou son adresse. */
 type FocusTarget = { key: number; on: RowKind | 'url' } | null;
 
-/** Erreurs du rang d'origine, renommées pour le rang affiché. */
-function errorsFor(errors: readonly FieldError[], origin: number | null, index: number) {
-  if (origin === null) return [];
-  const prefix = `page-${origin}-`;
-  return errors
-    .filter((error) => error.fieldId.startsWith(prefix))
-    .map((error) => ({ ...error, fieldId: `page-${index}-${error.fieldId.slice(prefix.length)}` }));
-}
-
 function PageRow({
   entry,
   index,
@@ -65,8 +57,8 @@ function PageRow({
   onAction: (event: MouseEvent<HTMLButtonElement>, kind: RowKind, index: number) => void;
 }>) {
   const id = (name: string) => `page-${index}-${name}`;
-  const rowErrors = errorsFor(errors, entry.origin, index);
-  const type = errorProps(rowErrors, id('type'));
+  const ownErrors = rowErrors(errors, 'page', entry.origin, index);
+  const type = errorProps(ownErrors, id('type'));
   const n = index + 1;
   const action = (kind: RowKind, icon: string, label: string) => (
     <IconButton
@@ -97,14 +89,14 @@ function PageRow({
         label="Adresse"
         type="url"
         value={entry.row.url}
-        errors={rowErrors}
+        errors={ownErrors}
         focusOnLoad={focusOnLoad}
       />
       <TextField
         id={id('label')}
         label="Libellé (facultatif)"
         value={entry.row.label}
-        errors={rowErrors}
+        errors={ownErrors}
       />
       <p className="field">
         <label htmlFor={id('type')}>Type de page</label>

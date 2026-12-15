@@ -48,11 +48,15 @@ export function formTitle(title: string, searchParams: FormSearchParams): string
 export function reviewStateFrom(searchParams: FormSearchParams, stored: ReviewFormFields) {
   const kept = getFlash<ReviewFormState>(searchParams.saisie);
   const fields = kept?.fields ?? stored;
+  const add = kept?.addNonConformity === true;
+  const rows = nonConformityRows(fields, { add });
   return {
     fields,
     errors: kept?.errors ?? [],
     conflict: kept?.conflict === true,
-    rows: nonConformityRows(fields, { add: kept?.addNonConformity === true }),
+    rows,
+    // Ligne ajoutée, ou qui prend la place de la ligne retirée (sans JavaScript, spec UI.6, §3.5).
+    focusRow: add ? rows.length - 1 : (kept?.rowFocus ?? null),
   };
 }
 

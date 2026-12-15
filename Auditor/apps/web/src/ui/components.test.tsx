@@ -7,7 +7,9 @@ import {
   ButtonLink,
   Card,
   CardGrid,
+  ChoiceGroup,
   ColumnList,
+  ConditionalFields,
   DataTable,
   DefaultSubmit,
   EmptyState,
@@ -29,6 +31,7 @@ import {
   SiteFooter,
   SiteHeader,
   SkipLink,
+  SplitLayout,
   StatusCounts,
   StatusTag,
   Tag,
@@ -276,6 +279,32 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(html).toMatch(element('a', title));
     // Ni copie ni nom de remplacement : le texte du lien est son nom.
     expect(html).not.toMatch(/aria-|title=/);
+  });
+
+  it('PageHeader : phrase d’accroche sous le titre (spec UI.6, §3.1)', () => {
+    const html = renderToStaticMarkup(<PageHeader title="Critère 1.1" lead="Intitulé entier" />);
+    expect(html).toMatch(element('p', 'Intitulé entier'));
+    expect(renderToStaticMarkup(<PageHeader title="Critère 1.1" />)).not.toContain('<p');
+  });
+
+  it('SplitLayout : deux blocs, dans l’ordre du code (spec UI.6, §3.2)', () => {
+    const html = renderToStaticMarkup(<SplitLayout start={<p>Gauche</p>} end={<p>Droite</p>} />);
+    expect(html.indexOf('Gauche')).toBeLessThan(html.indexOf('Droite'));
+  });
+
+  it('ChoiceGroup : fieldset nommé par sa légende (spec UI.6, §3.4)', () => {
+    const html = renderToStaticMarkup(<ChoiceGroup legend="Statut">choix</ChoiceGroup>);
+    expect(html).toContain('<fieldset');
+    expect(html).toMatch(element('legend', 'Statut'));
+  });
+
+  it('ConditionalFields : toujours dans la page, ouverts sur demande (spec UI.6, §3.4)', () => {
+    const closed = renderToStaticMarkup(<ConditionalFields>champs</ConditionalFields>);
+    expect(closed).toContain('champs');
+    expect(closed).not.toContain('data-open');
+    expect(renderToStaticMarkup(<ConditionalFields open>champs</ConditionalFields>)).toContain(
+      'data-open=""',
+    );
   });
 
   it('EmptyState : ton neutre par défaut, avertissement, erreur (spec UI.1, §5.2)', () => {

@@ -4,7 +4,6 @@ import {
   type AuditReportPage,
   type ConformityRate,
   type SampleCriterionStatus,
-  type UserImpact,
 } from '@a11y-auditor/core/store';
 import type { ServiceContext } from '../context.ts';
 import { AUDIT_STATUS_LABELS, AuditNotFoundError, PAGE_TYPE_LABELS } from './audits.ts';
@@ -18,6 +17,7 @@ import {
   reportRate,
   type RateSummary,
 } from './rate.ts';
+import { IMPACT_LABELS } from './review-form.ts';
 import { reviewPaths } from './review-paths.ts';
 import { plainText } from './review.ts';
 
@@ -102,12 +102,6 @@ export interface ReportScreen {
   /** Pages auditées, dans l'ordre du plan. */
   failures: ReportPageFailures[];
 }
-
-export const IMPACT_LABELS: Readonly<Record<UserImpact, string>> = {
-  mineur: 'Mineur',
-  majeur: 'Majeur',
-  bloquant: 'Bloquant',
-};
 
 const PENDING = 'Relecture en cours : le taux de conformité sera calculé';
 

@@ -113,6 +113,8 @@ export function TextAreaField(
     value: string;
     errors: readonly FieldError[];
     rows?: number;
+    /** Focus à l'arrivée (non-conformité ajoutée ou retirée sans JavaScript, spec UI.6, §3.5). */
+    focusOnLoad?: boolean;
   }>,
 ) {
   const { error, attributes } = errorProps(props.errors, props.id);
@@ -124,6 +126,9 @@ export function TextAreaField(
         name={props.id}
         defaultValue={props.value}
         rows={props.rows ?? 3}
+        // Focus voulu : la carte que l'on vient d'ajouter, ou qui prend la place de la retirée.
+        // eslint-disable-next-line jsx-a11y/no-autofocus
+        autoFocus={props.focusOnLoad}
         {...attributes}
       />
       <FieldMessage fieldId={props.id} error={error} />
