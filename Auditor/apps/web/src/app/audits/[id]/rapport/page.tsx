@@ -1,12 +1,35 @@
 import type { Metadata } from 'next';
+import type { FinalStatus, SampleCriterionStatus, UserImpact } from '@a11y-auditor/core/store';
 import {
   getReportScreen,
   type ReportFailedCriterion,
+  type ReportNonConformityView,
   type ReportPageFailures,
   type ReportScreen,
   type ReportTheme,
 } from '../../../../server/services/index.ts';
-import { Breadcrumb, DataTable, PageTitle } from '../../../../ui/index.ts';
+import {
+  Breadcrumb,
+  ButtonLink,
+  Card,
+  CardGrid,
+  DataTable,
+  Disclosure,
+  FinalStatusTag,
+  KeyFigure,
+  LabelledValue,
+  Notice,
+  PageHeader,
+  PageTitle,
+  SecondaryLine,
+  SeparatedList,
+  Tag,
+  TagCounts,
+  ThumbnailList,
+  type DataTableColumn,
+  type TagTone,
+} from '../../../../ui/index.ts';
+import { AuditStatusTag } from '../../../_components/AuditStatusTag.tsx';
 import { DataStateNotice } from '../../../_components/DataStateNotice.tsx';
 import { loadAudit } from '../../_components/load.ts';
 
@@ -31,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** Rapport d'audit (spec 5.5, §5.2) : décisions de l'auditeur seulement. */
+/** Rapport d'audit (spec 5.5, §5.2 ; UI.8) : décisions de l'auditeur seulement. */
 export default async function ReportPage({ params }: Readonly<Props>) {
   const loaded = await load(params);
   if (loaded.unavailable !== undefined) {
@@ -52,26 +75,23 @@ export default async function ReportPage({ params }: Readonly<Props>) {
           { label: 'Rapport d’audit' },
         ]}
       />
-      <PageTitle>Rapport d’audit : {report.title}</PageTitle>
-      <Header report={report} />
+      <PageHeader
+        title={`Rapport d’audit : ${report.title}`}
+        actions={<ButtonLink href={report.auditHref}>Retour à l’audit</ButtonLink>}
+      >
+        <p>
+          <AuditStatusTag status={report.status} label={report.statusLabel} />{' '}
+          <span>{report.metaLine}</span>
+        </p>
+      </PageHeader>
       <Summary report={report} />
-      <section aria-labelledby="echantillon">
-        <h2 id="echantillon">Échantillon</h2>
-        <DataTable
-          caption="Pages de l’échantillon"
-          columns={[
-            { key: 'id', header: 'Page' },
-            { key: 'title', header: 'Titre' },
-            { key: 'type', header: 'Type' },
-            { key: 'url', header: 'Adresse' },
-            { key: 'rate', header: 'Taux' },
-          ]}
-          rows={report.pages.map((page) => ({
-            key: page.id,
-            header: page.id,
-            cells: [page.title, page.typeLabel ?? '', page.url, page.rateLabel],
-          }))}
-        />
+      <Contents report={report} />
+      <Sample report={report} />
+      <section aria-labelledby="non-conformites">
+        <h2 id="non-conformites">Non-conformités par page</h2>
+        {report.failures.map((page) => (
+          <PageFailures key={page.id} page={page} />
+        ))}
       </section>
       <section aria-labelledby="resultats">
         <h2 id="resultats">Résultats par critère</h2>
@@ -79,145 +99,257 @@ export default async function ReportPage({ params }: Readonly<Props>) {
           <ThemeResults key={theme.number} theme={theme} />
         ))}
       </section>
-      <section aria-labelledby="non-conformites">
-        <h2 id="non-conformites">Non-conformités par page</h2>
-        {report.failures.map((page) => (
-          <PageFailures key={page.id} page={page} />
-        ))}
-      </section>
+      <p>
+        <SecondaryLine>{report.toolLabel}</SecondaryLine>
+      </p>
     </>
   );
 }
 
-function Header({ report }: Readonly<{ report: ReportScreen }>) {
-  return (
-    <>
-      <dl>
-        {report.auditor !== null && (
-          <>
-            <dt>Auditeur ou auditrice</dt>
-            <dd>{report.auditor}</dd>
-          </>
-        )}
-        <dt>État</dt>
-        <dd>{report.statusLabel}</dd>
-        {report.finishedLabel !== null && (
-          <>
-            <dt>Date de fin</dt>
-            <dd>{report.finishedLabel}</dd>
-          </>
-        )}
-        <dt>Référentiel</dt>
-        <dd>{report.referentialLabel}</dd>
-      </dl>
-      <p>{report.toolLabel}</p>
-    </>
-  );
-}
+/** Statut sur l'échantillon, affiché comme un statut final de l'auditeur. */
+const FINAL_STATUS: Readonly<Record<SampleCriterionStatus, FinalStatus | null>> = {
+  validated: 'C',
+  not_validated: 'NC',
+  not_applicable: 'NA',
+  not_tested: null,
+};
+
+const IMPACT_TONES: Readonly<Record<UserImpact, TagTone>> = {
+  bloquant: 'danger',
+  majeur: 'warning',
+  mineur: 'neutral',
+};
 
 function Summary({ report }: Readonly<{ report: ReportScreen }>) {
-  const { rate } = report;
+  const { rate, nonConformities } = report;
   return (
     <section aria-labelledby="synthese">
       <h2 id="synthese">Synthèse</h2>
-      {report.pendingMessage !== null && <p>{report.pendingMessage}</p>}
-      {rate !== null && (
-        <>
-          <p>{rate.sentence}</p>
-          {rate.levelLabel !== null && <p>Niveau : {rate.levelLabel}</p>}
-          {rate.averageLabel !== null && <p>{rate.averageLabel}</p>}
-          <ul>
-            <li>Critères conformes : {rate.counts.compliant}</li>
-            <li>Critères non conformes : {rate.counts.failed}</li>
-            <li>Critères non applicables : {rate.counts.notApplicable}</li>
-          </ul>
-        </>
+      {report.pendingMessage !== null && (
+        <Notice>
+          <p>{report.pendingMessage}</p>
+        </Notice>
       )}
-      {report.sampleWarning !== null && <p>{report.sampleWarning}</p>}
+      <CardGrid>
+        {rate !== null && (
+          <Card as="section" labelledBy="conformite">
+            <h3 id="conformite">Conformité</h3>
+            {rate.globalLabel !== null && <KeyFigure>{rate.globalLabel}</KeyFigure>}
+            {rate.levelLabel !== null && (
+              <p>
+                <Tag tone="info">{rate.levelLabel}</Tag>
+              </p>
+            )}
+            <p>{rate.sentence}</p>
+            {rate.averageLabel !== null && <p>{rate.averageLabel}</p>}
+          </Card>
+        )}
+        <Card as="section" labelledBy="criteres">
+          <h3 id="criteres">Critères</h3>
+          <TagCounts
+            items={report.criteria.map(({ status, count }) => ({
+              key: status,
+              tag: <FinalStatusTag status={FINAL_STATUS[status]} />,
+              count,
+            }))}
+          />
+        </Card>
+        <Card as="section" labelledBy="total-non-conformites">
+          <h3 id="total-non-conformites">Non-conformités</h3>
+          <KeyFigure>{nonConformities.total}</KeyFigure>
+          <TagCounts
+            items={nonConformities.byImpact.map(({ impact, label, count }) => ({
+              key: label,
+              tag: <Tag tone={impact === null ? 'neutral' : IMPACT_TONES[impact]}>{label}</Tag>,
+              count,
+            }))}
+          />
+          {nonConformities.quickWinLabel !== null && <p>{nonConformities.quickWinLabel}</p>}
+        </Card>
+      </CardGrid>
+      {report.sampleWarning !== null && (
+        <Notice variant="warning">
+          <p>{report.sampleWarning}</p>
+        </Notice>
+      )}
     </section>
   );
 }
 
-function ThemeResults({ theme }: Readonly<{ theme: ReportTheme }>) {
+function Contents({ report }: Readonly<{ report: ReportScreen }>) {
   return (
-    <DataTable
-      caption={`Résultats de la thématique ${theme.number} : ${theme.title}`}
-      columns={[
-        { key: 'criterion', header: 'Critère' },
-        { key: 'title', header: 'Intitulé' },
-        { key: 'status', header: 'Statut' },
-        { key: 'failed', header: 'Pages non conformes' },
-      ]}
-      rows={theme.rows.map((row) => ({
-        key: row.criterion,
-        header: row.criterion,
-        cells: [row.title, row.statusLabel, row.failedPages.join(', ')],
-      }))}
-    />
+    <nav aria-labelledby="sommaire">
+      <h2 id="sommaire">Sommaire</h2>
+      <ul>
+        <li>
+          <a href="#echantillon">Échantillon</a>
+        </li>
+        <li>
+          <a href="#non-conformites">Non-conformités par page</a>
+          {report.failures.length > 0 && (
+            <ul>
+              {report.failures.map((page) => (
+                <li key={page.id}>
+                  <a href={`#${page.anchor}`}>
+                    {page.heading} ({lowerFirst(page.countLabel)})
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+        <li>
+          <a href="#resultats">Résultats par critère</a>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
+function Sample({ report }: Readonly<{ report: ReportScreen }>) {
+  return (
+    <section aria-labelledby="echantillon">
+      <h2 id="echantillon">Échantillon</h2>
+      <DataTable
+        caption="Pages de l’échantillon"
+        hiddenCaption
+        stackOnNarrow
+        columns={[
+          { key: 'page', header: 'Page' },
+          { key: 'type', header: 'Type' },
+          { key: 'url', header: 'Adresse' },
+          { key: 'rate', header: 'Taux' },
+        ]}
+        rows={report.pages.map((page) => ({
+          key: page.id,
+          header: page.heading,
+          cells: [page.typeLabel ?? '', page.url, page.rateLabel],
+        }))}
+      />
+    </section>
   );
 }
 
 function PageFailures({ page }: Readonly<{ page: ReportPageFailures }>) {
-  const headingId = `non-conformites-${page.id}`;
   return (
-    <section aria-labelledby={headingId}>
-      <h3 id={headingId}>
-        {page.id} : {page.title}
-      </h3>
-      <p>Adresse : {page.url}</p>
-      {page.criteria.length === 0 ? (
-        <p>Aucun critère non conforme.</p>
-      ) : (
-        page.criteria.map((criterion) => (
-          <FailedCriterion key={criterion.criterion} pageId={page.id} criterion={criterion} />
-        ))
+    <section aria-labelledby={page.anchor}>
+      <h3 id={page.anchor}>{page.heading}</h3>
+      <p>
+        {page.countLabel}
+        <SecondaryLine>{page.url}</SecondaryLine>
+      </p>
+      {page.detailed.length > 0 && (
+        <CardGrid as="ul" layout="stack">
+          {page.detailed.map((criterion) => (
+            <FailedCriterion
+              key={criterion.criterion}
+              pageLabel={page.shortLabel}
+              criterion={criterion}
+            />
+          ))}
+        </CardGrid>
+      )}
+      {page.undetailed.length > 0 && (
+        <p>
+          Sans description :{' '}
+          {page.undetailed.map((item, index) => (
+            <span key={item.criterion}>
+              {index > 0 && ', '}
+              <a href={item.reviewHref}>{item.criterion}</a>
+            </span>
+          ))}
+        </p>
       )}
     </section>
   );
 }
 
+/** Carte d'un critère non conforme : non-conformités, commentaire, images, lien vers la saisie. */
 function FailedCriterion({
-  pageId,
+  pageLabel,
   criterion,
-}: Readonly<{ pageId: string; criterion: ReportFailedCriterion }>) {
+}: Readonly<{ pageLabel: string; criterion: ReportFailedCriterion }>) {
   return (
-    <article>
+    <Card as="li">
       <h4>
         Critère {criterion.criterion} : {criterion.title}
       </h4>
-      {criterion.nonConformities.length === 0 ? (
-        <p>Aucune non-conformité décrite.</p>
-      ) : (
-        <ol>
+      {criterion.nonConformities.length > 0 && (
+        <SeparatedList>
           {criterion.nonConformities.map((nc, index) => (
             // Les non-conformités n'ont pas d'identifiant : leur rang en tient lieu.
             <li key={index}>
-              <p>{nc.description}</p>
-              {nc.recommendation !== null && <p>Recommandation : {nc.recommendation}</p>}
-              {nc.impactLabel !== null && <p>Impact : {nc.impactLabel}</p>}
-              {nc.quickWin && <p>Facile à corriger</p>}
+              <NonConformityItem nc={nc} />
             </li>
           ))}
-        </ol>
+        </SeparatedList>
       )}
-      {criterion.comment !== null && <p>Commentaire de l’auditeur : {criterion.comment}</p>}
-      {criterion.images.length > 0 && (
-        <>
-          <p>Images de l’auditeur :</p>
-          <ul>
-            {criterion.images.map((image) => (
-              <li key={image.href}>
-                <a href={image.href}>{image.caption}</a>
-              </li>
-            ))}
-          </ul>
-        </>
+      {criterion.comment !== null && (
+        <LabelledValue label="Commentaire de l’auditeur">{criterion.comment}</LabelledValue>
       )}
-      <p>
+      {criterion.images.length > 0 && <ThumbnailList images={criterion.images} />}
+      <p className="no-print">
         <a href={criterion.reviewHref}>
-          Saisie du critère {criterion.criterion} sur la page {pageId}
+          Voir la saisie du critère {criterion.criterion} sur la {pageLabel}
         </a>
       </p>
-    </article>
+    </Card>
+  );
+}
+
+const QUICK_WIN = <Tag tone="info">Facile à corriger</Tag>;
+
+function NonConformityItem({ nc }: Readonly<{ nc: ReportNonConformityView }>) {
+  return (
+    <>
+      <p>{nc.description}</p>
+      {nc.recommendation !== null && (
+        <LabelledValue label="Recommandation">{nc.recommendation}</LabelledValue>
+      )}
+      {nc.impact === null ? (
+        nc.quickWin && <p>{QUICK_WIN}</p>
+      ) : (
+        <LabelledValue label="Impact">
+          <Tag tone={IMPACT_TONES[nc.impact]}>{nc.impactLabel}</Tag> {nc.quickWin && QUICK_WIN}
+        </LabelledValue>
+      )}
+    </>
+  );
+}
+
+/** Mêmes colonnes dans les treize tableaux (spec UI.8, §3.5) ; « Pages » : celles en défaut. */
+const RESULT_COLUMNS: DataTableColumn[] = [
+  { key: 'criterion', header: 'Critère', width: '5rem' },
+  { key: 'title', header: 'Intitulé', unlabelled: true },
+  { key: 'status', header: 'Statut', width: '10rem' },
+  { key: 'failed', header: 'Pages', width: '12rem' },
+];
+
+function ThemeResults({ theme }: Readonly<{ theme: ReportTheme }>) {
+  return (
+    <Disclosure
+      id={theme.anchor}
+      title={`${theme.number}. ${theme.title}`}
+      detail={theme.countLabel}
+      open={theme.hasFailure}
+    >
+      <DataTable
+        caption={`Résultats de la thématique ${theme.number} : ${theme.title}`}
+        hiddenCaption
+        stackOnNarrow="medium"
+        columns={RESULT_COLUMNS}
+        rows={theme.rows.map((row) => ({
+          key: row.criterion,
+          header: row.criterion,
+          cells: [
+            row.title,
+            <FinalStatusTag key="status" status={FINAL_STATUS[row.status]} />,
+            row.failedPages.join(', '),
+          ],
+        }))}
+      />
+    </Disclosure>
   );
 }

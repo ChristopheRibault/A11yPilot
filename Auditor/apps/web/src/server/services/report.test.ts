@@ -88,11 +88,11 @@ describe('getReportScreen : en-tête et synthèse', () => {
     expect(getReportScreen(ctx, AUDIT_ID)).toMatchObject({
       auditId: AUDIT_ID,
       title: 'Médiathèque des Tilleuls',
-      auditor: 'Camille',
       auditHref: `/audits/${AUDIT_ID}`,
+      status: 'review',
       statusLabel: 'À relire',
-      finishedLabel: null,
-      referentialLabel: 'RGAA 4.1.2',
+      // Spec UI.8, §3.1 : auditeur, référentiel et date de fin sur une seule ligne.
+      metaLine: 'Camille · RGAA 4.1.2',
       toolLabel:
         'Audit réalisé avec l’aide de A11Y Auditor 0.0.0 : propositions de l’outil relues et décidées par l’auditeur.',
       pendingMessage:
@@ -115,8 +115,9 @@ describe('getReportScreen : en-tête et synthèse', () => {
     const { ctx, finishExample } = await setup();
     finishExample();
     expect(getReportScreen(ctx, AUDIT_ID)).toMatchObject({
+      status: 'done',
       statusLabel: 'Terminé',
-      finishedLabel: '14 décembre 2026 à 18:00',
+      metaLine: 'Camille · RGAA 4.1.2 · terminé le 14 décembre 2026 à 18:00',
       pendingMessage: null,
       rate: {
         sentence: `86,7${NBSP}% des critères du RGAA version 4.1.2 sont respectés.`,
@@ -131,7 +132,7 @@ describe('getReportScreen : en-tête et synthèse', () => {
   it('page non auditable : annoncée, hors du taux ; échantillon complet : aucune annonce', async () => {
     const { ctx, repository } = await setup();
     expect(getReportScreen(ctx, AUDIT_ID).sampleWarning).toBe(
-      'Échantillon incomplet : 1 page n’a pas pu être auditée (page-2). Elle n’entre pas dans le taux.',
+      'Échantillon incomplet : 1 page n’a pas pu être auditée (Page 2 · Absente). Elle n’entre pas dans le taux.',
     );
     await repository.saveAudit({
       id: COMPLETE_ID,
@@ -160,21 +161,21 @@ describe('getReportScreen : échantillon', () => {
     expect(getReportScreen(ctx, AUDIT_ID).pages).toEqual([
       {
         id: 'page-1',
-        title: 'Accueil',
+        heading: 'Page 1 · Accueil',
         typeLabel: 'Accueil',
         url: 'https://exemple.fr/',
         rateLabel: '—',
       },
       {
         id: 'page-2',
-        title: 'Absente',
+        heading: 'Page 2 · Absente',
         typeLabel: null,
         url: 'https://exemple.fr/absente',
         rateLabel: 'Non auditée',
       },
       {
         id: 'page-3',
-        title: 'https://exemple.fr/contact?x=1',
+        heading: 'Page 3',
         typeLabel: 'Contact',
         url: 'https://exemple.fr/contact?x=1',
         rateLabel: '—',
@@ -221,10 +222,10 @@ describe('getReportScreen : résultats par critère', () => {
     expect(rows.get('1.1')).toMatchObject({
       status: 'not_validated',
       statusLabel: 'Non conforme',
-      failedPages: ['page-1', 'page-3'],
+      failedPages: ['Page 1', 'Page 3'],
     });
-    expect(rows.get('1.2')).toMatchObject({ statusLabel: 'Non conforme', failedPages: ['page-1'] });
-    expect(rows.get('10.1')).toMatchObject({ failedPages: ['page-3'] });
+    expect(rows.get('1.2')).toMatchObject({ statusLabel: 'Non conforme', failedPages: ['Page 1'] });
+    expect(rows.get('10.1')).toMatchObject({ failedPages: ['Page 3'] });
     expect(rows.get('4.1')).toMatchObject({
       status: 'validated',
       statusLabel: 'Conforme',
@@ -243,21 +244,28 @@ describe('getReportScreen : non-conformités par page', () => {
     const { ctx, finishExample } = await setup();
     finishExample();
     const { failures } = getReportScreen(ctx, AUDIT_ID);
-    expect(failures.map((page) => [page.id, page.title, page.url])).toEqual([
-      ['page-1', 'Accueil', 'https://exemple.fr/'],
-      ['page-3', 'https://exemple.fr/contact?x=1', 'https://exemple.fr/contact?x=1'],
+    expect(failures.map((page) => [page.anchor, page.heading, page.url, page.countLabel])).toEqual([
+      [
+        'non-conformites-page-1',
+        'Page 1 · Accueil',
+        'https://exemple.fr/',
+        '10 critères non conformes',
+      ],
+      [
+        'non-conformites-page-3',
+        'Page 3',
+        'https://exemple.fr/contact?x=1',
+        '4 critères non conformes',
+      ],
     ]);
-    expect(failures.map((page) => page.criteria.map((c) => c.criterion))).toEqual([
+    // Spec UI.8, §3.4 : rien n'est saisi, tous les critères sont dans la liste « sans détail ».
+    expect(failures.map((page) => page.detailed)).toEqual([[], []]);
+    expect(failures.map((page) => page.undetailed.map((c) => c.criterion))).toEqual([
       [...RATE_EXAMPLE_FAILED['page-1']],
       [...RATE_EXAMPLE_FAILED['page-3']],
     ]);
-    const [first] = failures[1]?.criteria ?? [];
-    expect(first).toEqual({
+    expect(failures[1]?.undetailed[0]).toEqual({
       criterion: '1.1',
-      title: plainText(referential.criteria[0]?.title ?? ''),
-      nonConformities: [],
-      comment: null,
-      images: [],
       reviewHref: `/audits/${AUDIT_ID}/pages/page-3/criteres/1.1`,
     });
   });
@@ -286,17 +294,26 @@ describe('getReportScreen : non-conformités par page', () => {
       size: 1234,
       caption: 'Logo du bandeau.',
     });
-    const criterion = getReportScreen(ctx, AUDIT_ID).failures[0]?.criteria[0];
+    const criterion = getReportScreen(ctx, AUDIT_ID).failures[0]?.detailed[0];
     expect(criterion).toMatchObject({
       criterion: '1.1',
+      title: plainText(referential.criteria[0]?.title ?? ''),
+      reviewHref: `/audits/${AUDIT_ID}/pages/page-1/criteres/1.1`,
       nonConformities: [
         {
           description: 'Logo sans alternative textuelle.',
           recommendation: 'Ajouter alt="Médiathèque des Tilleuls".',
+          impact: 'bloquant',
           impactLabel: 'Bloquant',
           quickWin: true,
         },
-        { description: 'Bandeau', recommendation: null, impactLabel: null, quickWin: false },
+        {
+          description: 'Bandeau',
+          recommendation: null,
+          impact: null,
+          impactLabel: null,
+          quickWin: false,
+        },
       ],
       comment: 'Deux images concernées.',
       images: [{ href: `/audits/${AUDIT_ID}/images/${image.id}`, caption: 'Logo du bandeau.' }],
@@ -316,8 +333,115 @@ describe('getReportScreen : non-conformités par page', () => {
       nonConformities: [nc()],
     });
     expect(getReportScreen(ctx, AUDIT_ID).failures).toEqual([
-      expect.objectContaining({ id: 'page-1', criteria: [] }),
-      expect.objectContaining({ id: 'page-3', criteria: [] }),
+      expect.objectContaining({ id: 'page-1', detailed: [], undetailed: [] }),
+      expect.objectContaining({ id: 'page-3', detailed: [], undetailed: [] }),
+    ]);
+  });
+});
+
+// Spec UI.8 : synthèse et présentation du rapport.
+describe('getReportScreen : décomptes et détail (spec UI.8, §5.1)', () => {
+  const review = (
+    repository: AuditRepository,
+    pageId: string,
+    criterion: string,
+    input: { status?: 'C' | 'NC'; comment?: string; nonConformities?: NonConformity[] },
+  ) =>
+    repository.saveReview({
+      auditId: AUDIT_ID,
+      pageId,
+      criterion,
+      revision: 0,
+      status: input.status ?? 'NC',
+      origin: 'manual',
+      comment: input.comment ?? null,
+      nonConformities: input.nonConformities ?? [],
+    });
+
+  it('non-conformités : total, impact du plus grave au non précisé, faciles à corriger', async () => {
+    const { ctx, repository } = await setup();
+    expect(getReportScreen(ctx, AUDIT_ID).nonConformities).toEqual({
+      total: 0,
+      byImpact: [],
+      quickWinLabel: null,
+    });
+    review(repository, 'page-1', '1.1', {
+      nonConformities: [nc({ impact: null, quickWin: false }), nc(), nc({ impact: 'mineur' })],
+    });
+    review(repository, 'page-3', '1.1', { nonConformities: [nc({ quickWin: false })] });
+    // Critère redevenu conforme : ses non-conformités gardées ne comptent pas.
+    review(repository, 'page-1', '3.1', { status: 'C', nonConformities: [nc()] });
+    expect(getReportScreen(ctx, AUDIT_ID).nonConformities).toEqual({
+      total: 4,
+      byImpact: [
+        { impact: 'bloquant', label: 'Bloquant', count: 2 },
+        { impact: 'mineur', label: 'Mineur', count: 1 },
+        { impact: null, label: 'Impact non précisé', count: 1 },
+      ],
+      quickWinLabel: '2 faciles à corriger',
+    });
+  });
+
+  it('une seule non-conformité facile à corriger : libellé au singulier', async () => {
+    const { ctx, repository } = await setup();
+    review(repository, 'page-1', '1.1', { nonConformities: [nc()] });
+    expect(getReportScreen(ctx, AUDIT_ID).nonConformities.quickWinLabel).toBe(
+      '1 facile à corriger',
+    );
+  });
+
+  it('critères de l’échantillon par statut, statuts absents omis ; audit à relire compris', async () => {
+    const { ctx, finishExample } = await setup();
+    expect(getReportScreen(ctx, AUDIT_ID).criteria).toEqual([{ status: 'not_tested', count: 106 }]);
+    finishExample();
+    expect(getReportScreen(ctx, AUDIT_ID).criteria).toEqual([
+      { status: 'not_validated', count: 13 },
+      { status: 'validated', count: 85 },
+      { status: 'not_applicable', count: 8 },
+    ]);
+  });
+
+  it('thématiques : ancre, décompte accordé, dépliées s’il y a un critère non conforme', async () => {
+    const { ctx, finishExample } = await setup();
+    finishExample();
+    const { themes } = getReportScreen(ctx, AUDIT_ID);
+    const summary = (number: number) => {
+      const theme = themes.find((item) => item.number === number);
+      return [theme?.anchor, theme?.countLabel, theme?.hasFailure];
+    };
+    expect(summary(1)).toEqual(['thematique-1', '3 non conformes, 6 conformes', true]);
+    expect(summary(2)).toEqual(['thematique-2', '2 conformes', false]);
+    expect(summary(5)).toEqual(['thematique-5', '8 non applicables', false]);
+    expect(summary(10)?.[1]).toBe('1 non conforme, 13 conformes');
+  });
+
+  it('critères avec une description, un commentaire ou une image : détaillés ; les autres à part', async () => {
+    const { ctx, repository } = await setup();
+    review(repository, 'page-1', '1.1', { nonConformities: [nc()] });
+    review(repository, 'page-1', '1.2', {});
+    review(repository, 'page-1', '1.3', { comment: 'Voir le gabarit.' });
+    review(repository, 'page-1', '3.1', {});
+    repository.addAttachment({
+      auditId: AUDIT_ID,
+      pageId: 'page-1',
+      criterion: '3.1',
+      file: '3f2a1b0c-4d5e-4f60-8a7b-9c0d1e2f3a4b.png',
+      mediaType: 'image/png',
+      size: 1234,
+      caption: 'Légende du plan.',
+    });
+    const page = getReportScreen(ctx, AUDIT_ID).failures[0];
+    expect(page?.countLabel).toBe('4 critères non conformes');
+    expect(page?.detailed.map((c) => c.criterion)).toEqual(['1.1', '1.3', '3.1']);
+    expect(page?.undetailed.map((c) => c.criterion)).toEqual(['1.2']);
+  });
+
+  it('nombre de critères non conformes d’une page : singulier, aucun', async () => {
+    const { ctx, repository } = await setup();
+    review(repository, 'page-1', '1.1', {});
+    expect(getReportScreen(ctx, AUDIT_ID).failures.map((page) => page.countLabel)).toEqual([
+      '1 critère non conforme',
+      'Aucun critère non conforme',
     ]);
   });
 });

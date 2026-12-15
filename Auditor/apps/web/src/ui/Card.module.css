@@ -17,6 +17,12 @@
     }
   }
 
+  @media print {
+    .card {
+      break-inside: avoid;
+    }
+  }
+
   @media (max-width: 30rem) {
     .card {
       padding: var(--space-3);

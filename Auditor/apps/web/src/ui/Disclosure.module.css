@@ -1,0 +1,38 @@
+@layer components {
+  .disclosure {
+    /* Le contenu replié est imprimé : sur le papier, rien ne se déplie. */
+    @media print {
+      padding: 0;
+      border: none;
+
+      &::details-content {
+        content-visibility: visible;
+        block-size: auto;
+      }
+    }
+  }
+
+  .summary {
+    flex-wrap: wrap;
+    min-block-size: var(--control-height);
+
+    @media print {
+      break-after: avoid;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  /* Le décompte passe sous le titre quand la place manque ; le titre reste à côté du chevron. */
+  .title {
+    flex: 1 1 12rem;
+  }
+
+  .detail {
+    font-size: var(--text-sm);
+    font-weight: normal;
+    color: var(--color-text-muted);
+  }
+}

@@ -139,7 +139,13 @@ Le développeur travaille en JS/TS, React, Next.js.
   - **Service** : `findingDetailGroups` porte le niveau, la recommandation et la documentation de la règle ; un constat ne garde son niveau, son message, sa recommandation et sa documentation que s'ils diffèrent (`null` sinon), aussi sur l'écran d'un critère. `getUnmappedScreen` : `page.heading`, `summary` (« 3 constats, 2 règles ») ; `unfoldedByDefault` (3 constats au plus).
   - **Composants** : `SeparatedList`, `LabelledValue` (`ui/`) ; `RuleSummary` (tête de la carte d'une règle, commune avec `Proposal`) ; `FindingDetails` reçoit `open`.
   - **Écran** : en-tête, encadré d'explication, une carte par règle, « Retour à la grille » en haut et en bas, `EmptyState` sans constat.
-- Prochaine étape : **UI.8 Rapport d'audit** (voir `docs/plan.md`).
+- Étape **UI.8 Rapport d'audit** terminée (spec : `docs/specs/ui-8-rapport.md`) :
+  - **Service** (`getReportScreen`) : `metaLine`, pages par `heading` (« Page 1 · Accueil »), `criteria` (critères de l'échantillon par statut), `nonConformities` (total, par impact, faciles à corriger ; critères non conformes seulement), thématiques avec `anchor`, `countLabel`, `hasFailure` ; par page `detailed` et `undetailed` (rien de saisi).
+  - **Composants `ui/`** : `TagCounts` (composé par `StatusCounts`), `Disclosure`, `ThumbnailList`.
+  - **Écran** : synthèse en cartes (Conformité si audit terminé, Critères, Non-conformités), sommaire, échantillon, non-conformités par page (une carte par critère, « Sans description : … »), puis 106 critères par thématique repliée, sauf celles qui ont un critère non conforme.
+  - **Impression** : règles `@media print` dans `base.css`, classe `.no-print`, thématiques toutes dépliées.
+- Point d'attention (UI.8) : un tableau dans un `details` fermé n'a pas de rôle pour Playwright ; le déplier avant `rowsOf`. Dans un tableau empilé (`stackOnNarrow`), un nom de colonne doit tenir dans 7rem.
+- Prochaine étape : **UI.9 Pages d'état** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.

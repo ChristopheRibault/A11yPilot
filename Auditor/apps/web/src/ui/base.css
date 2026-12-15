@@ -10,6 +10,7 @@
   h1,
   h2,
   h3,
+  h4,
   p,
   ol,
   ul,
@@ -57,7 +58,7 @@
     margin-block-start: var(--space-5);
   }
 
-  :is(section, article, form, fieldset, details) > * + * {
+  :is(section, article, form, fieldset, details, nav[aria-labelledby]) > * + * {
     margin-block-start: var(--space-3);
   }
 
@@ -365,6 +366,35 @@
 
     dd + dt {
       margin-block-start: var(--space-2);
+    }
+  }
+
+  /* Impression (spec UI.8, §3.6) : ni navigation ni commandes ; `.no-print` masque le reste de ce qui
+     ne sert qu'à l'écran. `!important` : l'emporte sur l'affichage donné par les composants. */
+  @media print {
+    body {
+      display: block;
+    }
+
+    main {
+      max-width: none;
+      padding: 0;
+    }
+
+    body > header,
+    nav,
+    button,
+    a[data-variant],
+    .no-print {
+      display: none !important;
+    }
+
+    :is(h1, h2, h3, h4) {
+      break-after: avoid;
+    }
+
+    tr {
+      break-inside: avoid;
     }
   }
 

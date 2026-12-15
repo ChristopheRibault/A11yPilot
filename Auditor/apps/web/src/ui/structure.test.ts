@@ -62,11 +62,14 @@ describe('le style vit dans ui/ (spec 5.1, §6.4)', () => {
     // ErrorSummary, FormActions, IconButton (21 au lieu de 13) ; UI.4 : CardGrid, StatusCounts,
     // KeyFigure (24) ; UI.5 : FinalStatusTag, InlineFields, ColumnList (27) ; RowLink (28) ;
     // UI.6 : SplitLayout, ChoiceGroup, ConditionalFields (31) ; UI.7 : SeparatedList,
-    // LabelledValue (33).
-    expect(components.length).toBe(33);
-    // StatusTag n'a pas de style propre : il compose Tag (spec UI.0, §5.3).
+    // LabelledValue (33) ; UI.8 : TagCounts, Disclosure, ThumbnailList (36).
+    expect(components.length).toBe(36);
+    // StatusTag et StatusCounts n'ont pas de style propre : ils composent Tag (spec UI.0, §5.3) et
+    // TagCounts (spec UI.8, §5.2).
     const missing = components.filter(
-      (file) => file !== 'StatusTag.tsx' && !ui.includes(file.replace(/\.tsx$/, '.module.css')),
+      (file) =>
+        !['StatusTag.tsx', 'StatusCounts.tsx'].includes(file) &&
+        !ui.includes(file.replace(/\.tsx$/, '.module.css')),
     );
     expect(missing).toEqual([]);
   });

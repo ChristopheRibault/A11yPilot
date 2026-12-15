@@ -24,6 +24,14 @@ const auditStatus = (page: Page) => page.getByTestId('audit-status').textContent
 const mainText = async (page: Page) =>
   ((await page.getByRole('main').textContent()) ?? '').replace(/\s+/g, ' ');
 
+/** Déplie toutes les thématiques du rapport (spec UI.8, §3.5) : un tableau replié n'a pas de rôle. */
+const openAll = (page: Page) =>
+  page.evaluate(() => {
+    document.querySelectorAll('details').forEach((details) => {
+      details.open = true;
+    });
+  });
+
 /** Envoi direct d'un formulaire de fin d'audit (sans passer par le bouton). */
 const post = (path: string, origin = base) =>
   fetch(new URL(path, base), {
@@ -139,7 +147,7 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
       '86,7 % des critères du RGAA version 4.1.2 sont respectés.',
       'Conformité partielle',
       'Taux moyen de conformité des pages : 92,8 %',
-      'Échantillon incomplet : 1 page n’a pas pu être auditée (page-2). Elle n’entre pas dans le taux.',
+      'Échantillon incomplet : 1 page n’a pas pu être auditée (Page 2 · Absente). Elle n’entre pas dans le taux.',
     ]) {
       expect(text).toContain(expected);
     }
@@ -147,32 +155,34 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
       await page
         .getByRole('heading', { level: 2 })
         .evaluateAll((headings) => headings.map((h) => h.textContent)),
-    ).toEqual(['Synthèse', 'Échantillon', 'Résultats par critère', 'Non-conformités par page']);
+    ).toEqual([
+      'Synthèse',
+      'Sommaire',
+      'Échantillon',
+      // Spec UI.8, §3.3 : ce qui est à corriger passe avant les 106 critères.
+      'Non-conformités par page',
+      'Résultats par critère',
+    ]);
   });
 
   it('échantillon : pages, types, adresses, taux de chaque page', async () => {
     const { page } = await open(base, report(REPORT_ID));
     expect(await rowsOf(page, 'Pages de l’échantillon')).toEqual([
-      ['page-1', 'Accueil', 'Accueil', 'https://exemple.fr/', '89,7 %'],
-      ['page-2', 'Absente', '', 'https://exemple.fr/absente', 'Non auditée'],
-      [
-        'page-3',
-        'https://exemple.fr/contact?x=1',
-        'Contact',
-        'https://exemple.fr/contact?x=1',
-        '95,9 %',
-      ],
+      ['Page 1 · Accueil', 'Accueil', 'https://exemple.fr/', '89,7 %'],
+      ['Page 2 · Absente', '', 'https://exemple.fr/absente', 'Non auditée'],
+      ['Page 3', 'Contact', 'https://exemple.fr/contact?x=1', '95,9 %'],
     ]);
   });
 
   it('résultats par critère : un tableau par thématique, statut et pages non conformes', async () => {
     const { page } = await open(base, report(REPORT_ID));
+    await openAll(page);
     const images = await rowsOf(page, 'Résultats de la thématique 1 : Images');
     expect(images[0]).toEqual([
       '1.1',
       expect.stringContaining('alternative textuelle'),
       'Non conforme',
-      'page-1, page-3',
+      'Page 1, Page 3',
     ]);
     expect(images[3]?.slice(2)).toEqual(['Conforme', '']);
     const tables = await rowsOf(page, 'Résultats de la thématique 5 : Tableaux');
@@ -191,18 +201,20 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
       'Facile à corriger',
       'Bandeau décoratif annoncé.',
       'Logo du bandeau et bandeau décoratif.',
-      // 1.2 non conforme sans non-conformité décrite.
-      'Aucune non-conformité décrite.',
+      // Spec UI.8, §3.4 : les critères sans détail sont regroupés en une liste par page.
+      'Sans description : 1.2, 1.3, 3.1, 3.2, 3.3, 6.1, 6.2, 8.1, 8.2',
     ]) {
       expect(text).toContain(expected);
     }
+    expect(text).not.toContain('Aucune non-conformité décrite.');
     const image = section.getByRole('link', { name: 'Logo du bandeau, sans alternative.' });
+    expect(await image.getByRole('img').count()).toBe(1);
     expect(await image.getAttribute('href')).toMatch(
       new RegExp(`^/audits/${REPORT_ID}/images/\\d+$`),
     );
     expect(
       await section
-        .getByRole('link', { name: 'Saisie du critère 1.1 sur la page page-1' })
+        .getByRole('link', { name: 'Voir la saisie du critère 1.1 sur la page 1' })
         .getAttribute('href'),
     ).toBe(`${overview(REPORT_ID)}/pages/page-1/criteres/1.1`);
   });
@@ -216,6 +228,7 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
     );
     expect(text).not.toContain('sont respectés');
     expect(text).not.toContain('Conformité partielle');
+    await openAll(page);
     const rows = await rowsOf(page, 'Résultats de la thématique 13 : Consultation');
     expect(rows.at(-1)?.[2]).toBe('Non testé');
   });
@@ -227,6 +240,140 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
     expect(await reportLink(page).getAttribute('data-variant')).toBe('primary');
     expect(await resultCard(page).getByText('86,7 %', { exact: true }).count()).toBe(1);
     expect((await open(base, report('00000000-0000-4000-8000-00000000ffff'))).status).toBe(404);
+  });
+});
+
+describe('présentation du rapport (spec UI.8)', () => {
+  const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+  const textOf = async (page: Page, name: string) =>
+    (await card(page, name).innerText()).replace(/\s+/g, ' ').trim();
+
+  it('audit terminé : en-tête, taux en grand, critères et non-conformités décomptés', async () => {
+    const { page } = await open(base, report(REPORT_ID));
+    const text = await mainText(page);
+    expect(text).toContain('Terminé Camille · RGAA 4.1.2 · terminé le 14 décembre 2026 à 18:00');
+    expect(
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: 'Retour à l’audit' })
+        .getAttribute('href'),
+    ).toBe(overview(REPORT_ID));
+    expect(await card(page, 'Conformité').getByText('86,7 %', { exact: true }).count()).toBe(1);
+    expect(await textOf(page, 'Critères')).toBe(
+      'Critères Non conforme 13 Conforme 85 Non applicable 8',
+    );
+    expect(await textOf(page, 'Non-conformités')).toBe(
+      'Non-conformités 2 Bloquant 1 Impact non précisé 1 1 facile à corriger',
+    );
+  });
+
+  it('audit à relire : pas de carte « Conformité », critères non testés comptés', async () => {
+    const { page } = await open(base, report(REVIEW_ID));
+    expect(await card(page, 'Conformité').count()).toBe(0);
+    expect(await textOf(page, 'Critères')).toMatch(/Non testé \d+/);
+  });
+
+  it('sommaire : chaque lien mène à une cible de la page, nombre de critères par page', async () => {
+    const { page } = await open(base, report(REPORT_ID));
+    const links = await page
+      .getByRole('navigation', { name: 'Sommaire' })
+      .getByRole('link')
+      .evaluateAll((items) =>
+        items.map((item) => ({
+          text: item.textContent,
+          found: document.getElementById((item.getAttribute('href') ?? '').slice(1)) !== null,
+        })),
+      );
+    expect(links).toEqual(
+      [
+        'Échantillon',
+        'Non-conformités par page',
+        'Page 1 · Accueil (10 critères non conformes)',
+        'Page 3 (4 critères non conformes)',
+        'Résultats par critère',
+      ].map((text) => ({ text, found: true })),
+    );
+  });
+
+  it('thématiques : dépliées seulement avec un critère non conforme, sans JavaScript', async () => {
+    const { page } = await open(base, report(REPORT_ID), { javaScript: false });
+    const opened = await page
+      .getByRole('region', { name: 'Résultats par critère' })
+      .locator('details')
+      .evaluateAll((items) => items.filter((d) => d.hasAttribute('open')).map((d) => d.id));
+    expect(opened).toEqual([1, 3, 6, 8, 10, 11, 12].map((n) => `thematique-${n}`));
+    await page.getByRole('heading', { name: '5. Tableaux' }).click();
+    expect(await page.getByRole('table', { name: /thématique 5 / }).isVisible()).toBe(true);
+  });
+
+  it('statuts en étiquettes, impact et facilité aussi', async () => {
+    const { page } = await open(base, report(REPORT_ID));
+    const table = page.getByRole('table', { name: /thématique 1 : Images/ });
+    expect(
+      await table.getByText('Non conforme', { exact: true }).first().getAttribute('data-tone'),
+    ).toBe('danger');
+    const section = page.getByRole('region', { name: 'Non-conformités par page' });
+    expect(await section.getByText('Bloquant', { exact: true }).getAttribute('data-tone')).toBe(
+      'danger',
+    );
+  });
+
+  it.each([320, 641, 768, 1024, 1025, 1280])(
+    'rien ne déborde à %i px, tout déplié',
+    async (width) => {
+      const { page } = await open(base, report(REPORT_ID));
+      await page.setViewportSize({ width, height: 800 });
+      await openAll(page);
+      expect(
+        await page.evaluate(() => ({
+          page: Math.max(
+            0,
+            document.documentElement.scrollWidth - document.documentElement.clientWidth - 1,
+          ),
+          cells: [...document.querySelectorAll('main td, main tbody th')].filter(
+            (cell) => cell.scrollWidth > cell.clientWidth + 1,
+          ).length,
+        })),
+      ).toEqual({ page: 0, cells: 0 });
+    },
+  );
+
+  it('lignes empilées à 320 px : aucun nom de colonne ne chevauche sa valeur, cellules vides masquées', async () => {
+    const { page } = await open(base, report(REPORT_ID));
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openAll(page);
+    const cells = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('main td[data-label]')].map((cell) => ({
+        empty: cell.textContent === '',
+        shown: cell.checkVisibility(),
+        // Largeur du nom de la colonne, et place qui lui est réservée.
+        excess:
+          Number.parseFloat(getComputedStyle(cell, '::before').width) -
+          Number.parseFloat(getComputedStyle(cell).paddingInlineStart),
+      })),
+    );
+    expect(cells.filter((cell) => cell.empty === cell.shown)).toEqual([]);
+    expect(cells.filter((cell) => cell.shown && cell.excess > 0)).toEqual([]);
+  });
+
+  it('impression : navigation, boutons et liens de saisie masqués, thématiques toutes lisibles', async () => {
+    const { page } = await open(base, report(REPORT_ID));
+    const shown = () =>
+      page.evaluate(() => {
+        const visible = (selector: string) =>
+          [...document.querySelectorAll(selector)].filter((el) => el.checkVisibility()).length;
+        return {
+          navigation: visible('nav'),
+          buttons: visible('a[data-variant], button'),
+          reviewLinks: [...document.querySelectorAll('main a')].filter(
+            (a) => a.textContent.startsWith('Voir la saisie') && a.checkVisibility(),
+          ).length,
+          tables: visible('main table'),
+        };
+      });
+    expect(await shown()).toEqual({ navigation: 3, buttons: 1, reviewLinks: 1, tables: 8 });
+    await page.emulateMedia({ media: 'print' });
+    expect(await shown()).toEqual({ navigation: 0, buttons: 0, reviewLinks: 0, tables: 14 });
   });
 });
 

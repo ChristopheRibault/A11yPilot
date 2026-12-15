@@ -171,7 +171,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 - [x] **UI.5 Grille d'une page** (`/audits/<id>/pages/<page-n>`, spec : `docs/specs/ui-5-grille-page.md`) : preuves de la page, filtres, 106 critères par thématique.
 - [x] **UI.6 Écran d'un critère** (`…/criteres/<n.m>`, spec : `docs/specs/ui-6-ecran-critere.md`) : proposition et constats dépliables, saisie (statut, motif, commentaire, non-conformités), images de l'auditeur, journal, précédent et suivant.
 - [x] **UI.7 Constats hors grille** (`…/hors-grille`, spec : `docs/specs/ui-7-hors-grille.md`).
-- [ ] **UI.8 Rapport d'audit** (`/audits/<id>/rapport`) : en-tête, synthèse et taux, échantillon, résultats par thématique, non-conformités par page.
+- [x] **UI.8 Rapport d'audit** (`/audits/<id>/rapport`, spec : `docs/specs/ui-8-rapport.md`).
 - [ ] **UI.9 Pages d'état** : page introuvable (404), base non configurée, absente ou illisible.
 
 **Jalon Démo** : scénario de démonstration déroulé de bout en bout (création, lancement, relecture, fin d'audit, rapport) sur un site d'essai, captures à l'appui.

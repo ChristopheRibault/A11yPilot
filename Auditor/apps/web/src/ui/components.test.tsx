@@ -12,6 +12,7 @@ import {
   ConditionalFields,
   DataTable,
   DefaultSubmit,
+  Disclosure,
   EmptyState,
   ErrorSummary,
   FieldGroup,
@@ -37,6 +38,8 @@ import {
   StatusCounts,
   StatusTag,
   Tag,
+  TagCounts,
+  ThumbnailList,
 } from './index.ts';
 
 /** Élément `name` (attributs quelconques, dont `attrs` s'ils sont donnés) dont le contenu est `text`. */
@@ -320,6 +323,47 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(html).toContain('<ol');
     // Le nom et la valeur se lisent « Fichier : logo.png ».
     expect(html.replace(/<[^>]+>/g, '')).toBe('Fichier : logo.png');
+  });
+
+  it('TagCounts : étiquettes et nombres, zéros omis, rien si tout est à zéro (spec UI.8, §5.2)', () => {
+    const html = renderToStaticMarkup(
+      <TagCounts
+        items={[
+          { key: 'a', tag: <Tag tone="danger">Bloquant</Tag>, count: 2 },
+          { key: 'b', tag: <Tag tone="warning">Majeur</Tag>, count: 0 },
+        ]}
+      />,
+    );
+    expect(html.replace(/<[^>]+>/g, '')).toBe('Bloquant 2');
+    expect(
+      renderToStaticMarkup(
+        <TagCounts items={[{ key: 'b', tag: <Tag tone="warning">Majeur</Tag>, count: 0 }]} />,
+      ),
+    ).toBe('');
+  });
+
+  it('Disclosure : titre de niveau 3 et détail dans le résumé, ouvert sur demande (spec UI.8, §3.5)', () => {
+    const block = (open: boolean) =>
+      renderToStaticMarkup(
+        <Disclosure id="thematique-1" title="1. Images" detail="9 conformes" open={open}>
+          <p>Contenu</p>
+        </Disclosure>,
+      );
+    expect(block(false)).toMatch(/^<details id="thematique-1"[^>]*><summary/);
+    expect(block(false)).not.toContain('open=""');
+    expect(block(true)).toContain('open=""');
+    expect(block(false)).toMatch(element('h3', '1. Images'));
+    expect(block(false)).toContain('9 conformes');
+  });
+
+  it('ThumbnailList : image en lien, légende visible lue une seule fois (spec UI.8, §3.4)', () => {
+    const html = renderToStaticMarkup(
+      <ThumbnailList images={[{ href: '/images/1', caption: 'Logo' }]} />,
+    );
+    expect(html).toContain('<a href="/images/1">');
+    expect(html).toContain('src="/images/1"');
+    expect(html).toContain('alt="Logo"');
+    expect(html).toMatch(/aria-hidden="true"[^>]*>Logo</);
   });
 
   it('EmptyState : ton neutre par défaut, avertissement, erreur (spec UI.1, §5.2)', () => {

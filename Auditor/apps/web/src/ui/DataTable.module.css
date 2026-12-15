@@ -44,6 +44,14 @@
     }
   }
 
+  /* Impression (spec UI.8, §3.6) : un tableau court n'est pas coupé, son en-tête ne reste pas seul en
+     bas d'une page ; un tableau plus haut que la page est coupé quand même. */
+  @media print {
+    .table:not([data-stack='medium']) {
+      break-inside: avoid;
+    }
+  }
+
   /* Largeur moyenne (spec UI.5, §8.4) : les colonnes fixes ne laisseraient rien à la colonne de texte.
      Numéro, texte long sur toute la largeur, puis les autres cellules côte à côte dessous. */
   @media (40rem < width <= 64rem) {
@@ -103,6 +111,11 @@
         font-weight: 600;
         color: var(--color-text-muted);
       }
+
+      /* Cellule vide : le nom de la colonne seul n'apprend rien (spec UI.8, §8). */
+      & td[data-label]:empty::before {
+        display: none;
+      }
     }
   }
 
@@ -152,6 +165,10 @@
         & tbody td {
           display: block;
           margin-block-start: var(--space-2);
+        }
+
+        & td[data-label]:empty {
+          display: none;
         }
 
         & td[data-label] {

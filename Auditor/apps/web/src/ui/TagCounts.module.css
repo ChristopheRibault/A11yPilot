@@ -8,6 +8,8 @@
   }
 
   .item {
+    /* Une étiquette ne descend pas par rapport à la première (marge des listes, base.css). */
+    margin: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
