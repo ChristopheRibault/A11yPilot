@@ -35,6 +35,7 @@ import {
   SiteHeader,
   SkipLink,
   SplitLayout,
+  StepList,
   StatusCounts,
   StatusTag,
   Tag,
@@ -174,8 +175,13 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
 
   it('SiteHeader : en-tête, nom de l’outil lié à l’accueil, slogan, rappel « pré-audit »', () => {
     const html = renderToStaticMarkup(<SiteHeader />);
-    expect(html).toMatch(/^<header/);
-    expect(html).toMatch(element('a', 'A11yPilot', 'href="/"'));
+    // React place avant l'en-tête le préchargement du logo.
+    expect(html).toMatch(/^(?:<link rel="preload"[^>]*>)?<header/);
+    // Spec UI.0, §9 : le logo remplace le nom écrit ; son texte de remplacement nomme le lien.
+    const brand = /<a href="\/"[^>]*>(.*?)<\/a>/.exec(html)?.[1];
+    expect(brand).toMatch(/^<img[^>]*\/>$/);
+    expect(brand).toContain('src="/logo.png"');
+    expect(brand).toContain('alt="A11yPilot"');
     expect(html).toMatch(element('p', 'L’audit d’accessibilité, augmenté par l’IA.'));
     expect(html).toContain(
       'Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.',
@@ -186,8 +192,24 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     const html = renderToStaticMarkup(<SiteHeader />);
     const nav = /<nav[^>]*aria-label="Navigation principale"[^>]*>(.*?)<\/nav>/.exec(html)?.[1];
     expect(nav).toBeDefined();
-    expect(nav).toMatch(element('a', 'Audits', 'href="/"'));
+    // Spec UI.10, §3 : la liste n'est plus à la racine.
+    expect(nav).toMatch(element('a', 'Audits', 'href="/audits"'));
     expect(nav).toMatch(element('a', 'Nouvel audit', 'href="/audits/nouveau"'));
+  });
+
+  it('StepList : liste ordonnée, une étape titrée par élément (spec UI.10, §5)', () => {
+    const html = renderToStaticMarkup(
+      <StepList
+        steps={[
+          { title: 'Choisir', text: 'Une page.' },
+          { title: 'Lancer', text: 'L’analyse.' },
+        ]}
+      />,
+    );
+    expect(html).toMatch(/^<ol/);
+    expect(html.match(/<li/g)).toHaveLength(2);
+    expect(html).toMatch(element('h3', 'Choisir'));
+    expect(html).toMatch(element('p', 'L’analyse.'));
   });
 
   it('SiteFooter : pied de page, version du moteur', () => {

@@ -35,9 +35,9 @@ const style = (page: Page, name: string, property: string) =>
 
 describe('en-tête : navigation principale (spec UI.0, §5.3)', () => {
   it('liens « Audits » et « Nouvel audit », rappel « pré-audit » gardé', async () => {
-    const { page } = await open(web.full, '/');
+    const { page } = await open(web.full, '/audits');
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-    expect(await nav.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/');
+    expect(await nav.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/audits');
     expect(await nav.getByRole('link', { name: 'Nouvel audit' }).getAttribute('href')).toBe(
       '/audits/nouveau',
     );
@@ -101,7 +101,7 @@ describe('liens d’action en forme de bouton (spec UI.0, §3.6)', () => {
       .getAttribute('data-variant');
 
   it('liste : « Nouvel audit » principal', async () => {
-    const { page } = await open(web.full, '/');
+    const { page } = await open(web.full, '/audits');
     expect(await variantOf(page, 'Nouvel audit')).toBe('primary');
   });
 
@@ -152,7 +152,8 @@ describe('champs : erreur visible autrement que par le texte (spec UI.0, §5.2)'
 
 describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', () => {
   const screens: [string, string, string][] = [
-    ['liste des audits', web.full, '/'],
+    ['accueil', web.full, '/'],
+    ['liste des audits', web.full, '/audits'],
     ['nouvel audit', web.creation, '/audits/nouveau'],
     ['écran d’un critère', web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`],
     ['rapport', web.review, `/audits/${REPORT_ID}/rapport`],
@@ -193,7 +194,7 @@ describe('liste des audits (spec UI.1, §5.3)', () => {
       .nth(column);
 
   it('état : étiquette pleine, ton selon l’état', async () => {
-    const { page } = await open(web.review, '/');
+    const { page } = await open(web.review, '/audits');
     const tag = (name: string) => cellOf(page, name, 1).locator('[data-tone]');
     expect(await tag('Maison des associations').getAttribute('data-tone')).toBe('success');
     expect(await tag('Maison des associations').getAttribute('data-fill')).toBe('solid');
@@ -201,14 +202,14 @@ describe('liste des audits (spec UI.1, §5.3)', () => {
   });
 
   it('avancement : barre décorative à côté du texte', async () => {
-    const { page } = await open(web.review, '/');
+    const { page } = await open(web.review, '/audits');
     const cell = cellOf(page, 'Médiathèque des Tilleuls', 2);
     expect(await cell.locator('[aria-hidden="true"]').count()).toBe(1);
     expect(await cell.textContent()).toMatch(/^\d+ \/ \d+ critères$/);
   });
 
   it('320 px : lignes empilées, aucun mot coupé sur deux lignes', async () => {
-    const { page } = await open(web.review, '/');
+    const { page } = await open(web.review, '/audits');
     await page.setViewportSize({ width: 320, height: 640 });
     const table = page.getByRole('table', { name: 'Audits enregistrés' });
     expect(

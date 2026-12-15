@@ -3,6 +3,7 @@
 import { Button, ButtonLink } from '../ui/Button.tsx';
 import { EmptyState } from '../ui/EmptyState.tsx';
 import { PageHeader } from '../ui/PageHeader.tsx';
+import { AUDIT_LIST_HREF } from '../paths.ts';
 
 const TITLE = 'Une erreur est survenue';
 
@@ -23,7 +24,7 @@ export default function UnexpectedError() {
             <Button type="button" variant="primary" onClick={() => window.location.reload()}>
               Réessayer
             </Button>
-            <ButtonLink href="/">Liste des audits</ButtonLink>
+            <ButtonLink href={AUDIT_LIST_HREF}>Liste des audits</ButtonLink>
           </>
         }
       >

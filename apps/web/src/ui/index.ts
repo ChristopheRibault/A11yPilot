@@ -32,6 +32,7 @@ export * from './SkipLink.tsx';
 export * from './SplitLayout.tsx';
 export * from './StatusCounts.tsx';
 export * from './StatusTag.tsx';
+export * from './StepList.tsx';
 export * from './Tag.tsx';
 export * from './TagCounts.tsx';
 export * from './ThumbnailList.tsx';

@@ -87,9 +87,10 @@ describe('jetons de couleur (spec 5.1, §6.4 ; UI.0, §5.1)', () => {
     expect([...colors.keys()].filter((name) => !paired.has(name))).toEqual([]);
   });
 
-  it('accent = bleu de l’en-tête (gardé)', () => {
+  it('accent : bleu nuit (gardé) ; en-tête blanc, aux couleurs du logo (spec UI.0, §9)', () => {
     expect(colors.get('--color-accent')).toBe('#1b2a4a');
-    expect(colors.get('--color-header-bg')).toBe('#1b2a4a');
+    expect(colors.get('--color-header-bg')).toBe('#ffffff');
+    expect(colors.get('--color-header-text')).toBe(colors.get('--color-link'));
   });
 
   it('plus de jetons par statut proposé : les tons les remplacent', () => {

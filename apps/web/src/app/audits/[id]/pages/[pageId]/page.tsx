@@ -27,6 +27,7 @@ import {
 } from '../../../../../ui/index.ts';
 import { loadAudit, loadTitle } from '../../../_components/load.ts';
 import { UnavailableScreen } from '../../../_components/UnavailableScreen.tsx';
+import { AUDIT_LIST_HREF } from '../../../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +68,7 @@ export default async function PageGridScreen(props: Readonly<Props>) {
     <>
       <Breadcrumb
         items={[
-          { label: 'Audits', href: '/' },
+          { label: 'Audits', href: AUDIT_LIST_HREF },
           { label: grid.auditTitle, href: grid.auditHref },
           { label: `Grille : ${page.title}` },
         ]}

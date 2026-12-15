@@ -31,6 +31,7 @@ import { Proposal } from '../../../../../_components/Proposal.tsx';
 import { ReviewForm } from '../../../../../_components/ReviewForm.tsx';
 import { StoredDecision } from '../../../../../_components/StoredDecision.tsx';
 import { SAVED_PARAM } from '../../../../../_lib/form-posts.ts';
+import { AUDIT_LIST_HREF } from '../../../../../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,7 +74,7 @@ export default async function CriterionReviewScreen({ params, searchParams }: Re
     <>
       <Breadcrumb
         items={[
-          { label: 'Audits', href: '/' },
+          { label: 'Audits', href: AUDIT_LIST_HREF },
           { label: screen.auditTitle, href: screen.auditHref },
           { label: `Grille : ${screen.page.title}`, href: screen.page.href },
           { label: `Critère ${screen.criterion.id}` },

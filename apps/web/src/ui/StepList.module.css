@@ -1,0 +1,33 @@
+@layer components {
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-3);
+    max-inline-size: none;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .step {
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius);
+    counter-increment: step;
+
+    /* Numéro de l'étape : la liste ordonnée le donne déjà aux technologies d'assistance. */
+    &::before {
+      content: counter(step) / '';
+      display: grid;
+      place-items: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      margin-block-end: var(--space-2);
+      border-radius: var(--radius-pill);
+      background: var(--color-accent);
+      color: var(--color-accent-text);
+      font-weight: 700;
+    }
+  }
+}

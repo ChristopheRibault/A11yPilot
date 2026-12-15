@@ -91,6 +91,7 @@ export interface ActionNotice {
 }
 
 import { ADD_PAGE_INTENT } from './intents.ts';
+import { AUDIT_LIST_HREF } from '../../../paths.ts';
 
 export { ADD_PAGE_INTENT };
 
@@ -116,7 +117,7 @@ const redisplay = (auditId: string | null, state: AuditFormState): Outcome =>
 /** Action sur un audit : inconnu → sa vue (404) ; refus → message sur sa vue d'ensemble. */
 function onAudit(auditId: string, work: (ctx: ServiceContext) => Outcome): Outcome {
   const state = getDataState();
-  if (state.kind !== 'ready') return '/';
+  if (state.kind !== 'ready') return AUDIT_LIST_HREF;
   try {
     return work(state.context);
   } catch (error) {
@@ -183,7 +184,7 @@ export const postDelete = (auditId: string): Outcome =>
   onAudit(auditId, (ctx) => {
     const title = deleteAudit(ctx, auditId);
     const notice: ListNotice = { message: `Brouillon ${quoted(title)} supprimé.` };
-    return `/?${LIST_NOTICE_PARAM}=${putFlash(notice)}`;
+    return `${AUDIT_LIST_HREF}?${LIST_NOTICE_PARAM}=${putFlash(notice)}`;
   });
 
 export const postLaunch = (auditId: string): Outcome =>
@@ -238,7 +239,7 @@ export const postStatement = (auditId: string, formData: FormData): Outcome =>
  */
 export function downloadStatement(auditId: string): Response {
   const state = getDataState();
-  if (state.kind !== 'ready') return redirect('/');
+  if (state.kind !== 'ready') return redirect(AUDIT_LIST_HREF);
   let html: string | null = null;
   try {
     html = getStatementFile(state.context, auditId);
@@ -260,7 +261,7 @@ export function downloadStatement(auditId: string): Response {
 /** Grille officielle (spec 5.7, §6.1) ; impossible : retour au rapport, qui en donne la raison. */
 export function downloadGrid(auditId: string): Response {
   const state = getDataState();
-  if (state.kind !== 'ready') return redirect('/');
+  if (state.kind !== 'ready') return redirect(AUDIT_LIST_HREF);
   let file: ExportFile | null = null;
   try {
     file = getGridFile(state.context, auditId);
@@ -285,7 +286,7 @@ const downloadResponse = (file: ExportFile, contentType: string): Response =>
 /** Rapport HTML autonome (spec 5.7, §6.1) ; audit inconnu : l'écran du rapport répond 404. */
 export async function downloadReport(auditId: string): Promise<Response> {
   const state = getDataState();
-  if (state.kind !== 'ready') return redirect('/');
+  if (state.kind !== 'ready') return redirect(AUDIT_LIST_HREF);
   try {
     return downloadResponse(
       await getReportFile(state.context, auditId),
@@ -326,7 +327,7 @@ export function postReview(
     });
   }
   const state = getDataState();
-  if (state.kind !== 'ready') return '/';
+  if (state.kind !== 'ready') return AUDIT_LIST_HREF;
   try {
     if (intent.kind !== 'save') {
       const prefilled = prefillReview(state.context, auditId, pageId, criterion, fields, intent);
@@ -375,7 +376,7 @@ export async function postAddImage(
   formData: FormData,
 ): Promise<Outcome> {
   const state = getDataState();
-  if (state.kind !== 'ready') return '/';
+  if (state.kind !== 'ready') return AUDIT_LIST_HREF;
   try {
     const result = await addCriterionAttachment(
       state.context,
@@ -416,7 +417,7 @@ export async function postRemoveImage(
   attachmentId: string,
 ): Promise<Outcome> {
   const state = getDataState();
-  if (state.kind !== 'ready') return '/';
+  if (state.kind !== 'ready') return AUDIT_LIST_HREF;
   const result = await removeCriterionAttachment(
     state.context,
     auditId,

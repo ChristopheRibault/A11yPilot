@@ -114,7 +114,7 @@ describe('fin d’audit sur la vue d’ensemble (spec 5.5, §5.1 ; UI.4, §5.2)'
 
 describe('liste des audits : colonne « Taux » (spec 5.5, §5.3)', () => {
   it('taux d’un audit terminé, « — » pour les autres', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     const rows = await rowsOf(page, 'Audits enregistrés');
     // Spec UI.1, §5.3 : « Taux » est la quatrième colonne, le niveau s'affiche sous le taux.
     const rateOf = (name: string) =>

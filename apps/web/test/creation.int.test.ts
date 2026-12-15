@@ -53,7 +53,7 @@ const status = (page: Page) => page.getByTestId('audit-status').textContent();
 
 describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
   it('accès depuis l’écran « Aucun audit enregistré » ; base pas encore créée', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     expect(existsSync(join(web.creationDataDir, 'audits.db'))).toBe(false);
     // Spec UI.1, §5.3 : bouton « Créer un audit » de l'état vide.
     await page.getByRole('main').getByRole('link', { name: 'Créer un audit' }).click();
@@ -95,7 +95,7 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     expect(await pages.textContent()).toContain('la montent, la descendent ou la retirent');
     expect(await pages.textContent()).toContain('https://exemple.fr/contact');
     const cancel = main.getByRole('link', { name: 'Annuler' });
-    expect(await cancel.getAttribute('href')).toBe('/');
+    expect(await cancel.getAttribute('href')).toBe('/audits');
     expect(await cancel.getAttribute('data-variant')).toBe('secondary');
   });
 
@@ -312,7 +312,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
   });
 
   it('modification : formulaire prérempli, nouveau nom enregistré', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     const id = await createDraft(page, 'Avant modification', [fixtureUrl('site/accueil.html')]);
     await page.getByRole('link', { name: 'Modifier' }).click();
     await page.waitForURL(`**/audits/${id}/modifier`);
@@ -334,7 +334,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
   });
 
   it('suppression : page de confirmation, puis retour à la liste sans le brouillon', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     const id = await createDraft(page, 'À supprimer', [fixtureUrl('site/accueil.html')]);
     await page.getByRole('link', { name: 'Supprimer le brouillon' }).click();
     await page.waitForURL(`**/audits/${id}/supprimer`);
@@ -359,7 +359,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
     );
     await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
     // Spec UI.3, §5.3 : retour à la liste avec un message (jeton dans l'adresse).
-    await page.waitForURL(`${base}/?message=*`);
+    await page.waitForURL(`${base}/audits?message=*`);
     expect(await page.getByRole('link', { name: 'À supprimer' }).count()).toBe(0);
     expect(await page.getByRole('status').textContent()).toBe(
       'Brouillon «\u00a0À supprimer\u00a0» supprimé.',
@@ -367,7 +367,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
   });
 
   it('liste : colonne « État », brouillons avec leurs pages prévues', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     expect(await page.getByRole('main').getByRole('link', { name: 'Nouvel audit' }).count()).toBe(
       1,
     );
@@ -388,7 +388,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
 
 describe('lancement du moteur (spec 5.2, §5 et §6.3)', () => {
   it('lancement : en cours, avancement annoncé, puis à relire avec les propositions', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     await page.getByRole('link', { name: 'Fixtures du site' }).click();
     await page.getByRole('button', { name: 'Lancer l’audit' }).click();
     await expect.poll(() => status(page)).toBe('En cours');
@@ -414,7 +414,7 @@ describe('lancement du moteur (spec 5.2, §5 et §6.3)', () => {
   }, 180_000);
 
   it('route d’avancement : JSON de l’état ; audit inconnu : 404', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     await page.getByRole('link', { name: 'Fixtures du site' }).click();
     const id = new URL(page.url()).pathname.split('/').at(-1) ?? '';
     const response = await page.request.get(new URL(`/audits/${id}/avancement`, base).href);
@@ -432,7 +432,7 @@ describe('lancement du moteur (spec 5.2, §5 et §6.3)', () => {
   });
 
   it('arrêt : interrompu avec son message ; relance et modification proposées', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     await createDraft(page, 'À arrêter', [
       fixtureUrl('site/accueil.html'),
       fixtureUrl('site/rubrique-1.html'),
@@ -486,7 +486,7 @@ describe('accessibilité des nouveaux écrans, vue par l’outil (spec 5.2, §10
   });
 
   it('brouillon, modification, confirmation de suppression, interrompu : aucun constat « certain »', async () => {
-    const { page } = await open(base, '/');
+    const { page } = await open(base, '/audits');
     const draft = await createDraft(page, 'Écrans du brouillon', [fixtureUrl('site/accueil.html')]);
     for (const [name, path] of [
       ['brouillon', `/audits/${draft}`],
@@ -495,7 +495,7 @@ describe('accessibilité des nouveaux écrans, vue par l’outil (spec 5.2, §10
     ] as const) {
       expect(await certainFindingsOf(name, base, path)).toEqual([]);
     }
-    await page.goto(new URL('/', base).href);
+    await page.goto(new URL('/audits', base).href);
     await page.getByRole('link', { name: 'À arrêter' }).click();
     const interrupted = new URL(page.url()).pathname;
     expect(await certainFindingsOf('interrompu', base, interrupted)).toEqual([]);

@@ -13,6 +13,7 @@ import {
 import { loadAudit, loadTitle } from '../../_components/load.ts';
 import { UnavailableScreen } from '../../_components/UnavailableScreen.tsx';
 import { postPaths } from '../../_lib/form-posts.ts';
+import { AUDIT_LIST_HREF } from '../../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,7 @@ export default async function DeleteAuditPage({ params }: Readonly<Props>) {
     <>
       <Breadcrumb
         items={[
-          { label: 'Audits', href: '/' },
+          { label: 'Audits', href: AUDIT_LIST_HREF },
           { label: screen.title, href: `/audits/${id}` },
           { label: 'Supprimer' },
         ]}

@@ -33,7 +33,7 @@ describe('introuvable (spec UI.9, §3.2)', () => {
       expect(await h1(page), path).toBe('Page ou critère introuvable');
       expect(await page.title(), path).toBe('Page ou critère introuvable – A11yPilot');
       expect(await mainLink(page, 'Retour à l’audit').getAttribute('href'), path).toBe(AUDIT);
-      expect(await mainLink(page, 'Liste des audits').getAttribute('href'), path).toBe('/');
+      expect(await mainLink(page, 'Liste des audits').getAttribute('href'), path).toBe('/audits');
     }
   });
 
@@ -75,7 +75,7 @@ describe('écrans d’audit sans base utilisable (spec UI.9, §3.4)', () => {
   ])('%s : fil d’Ariane vers la liste', async (path, title) => {
     const { page } = await open(web.notConfigured, `${AUDIT}${path}`);
     const crumbs = page.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(await crumbs.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/');
+    expect(await crumbs.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/audits');
     expect(await crumbs.getByText(title, { exact: true }).count()).toBe(1);
     expect(await h1(page)).toBe(title);
     await page.setViewportSize({ width: 320, height: 800 });
@@ -95,7 +95,7 @@ describe('base inutilisable, puis erreur imprévue (spec UI.9, §3.3 et §3.5)',
 
   it('fichier illisible, puis base plus récente : un écran par cause', async () => {
     await writeFile(file, 'ceci n’est pas une base SQLite, vraiment pas du tout');
-    const unreadable = (await open(web.states, '/')).page;
+    const unreadable = (await open(web.states, '/audits')).page;
     expect(await unreadable.getByRole('heading', { name: 'Base d’audits illisible' }).count()).toBe(
       1,
     );
@@ -104,7 +104,7 @@ describe('base inutilisable, puis erreur imprévue (spec UI.9, §3.3 et §3.5)',
     const db = new DatabaseSync(file);
     db.exec('PRAGMA user_version = 99');
     db.close();
-    const newer = (await open(web.states, '/')).page;
+    const newer = (await open(web.states, '/audits')).page;
     expect(
       await newer.getByRole('heading', { name: 'Base créée par une version plus récente' }).count(),
     ).toBe(1);
@@ -117,12 +117,12 @@ describe('base inutilisable, puis erreur imprévue (spec UI.9, §3.3 et §3.5)',
     const db = new DatabaseSync(file);
     db.exec('PRAGMA foreign_keys = OFF; DROP TABLE audit');
     db.close();
-    const { page, status } = await open(web.states, '/');
+    const { page, status } = await open(web.states, '/audits');
     expect(status).toBe(500);
     await page.getByRole('heading', { level: 1, name: 'Une erreur est survenue' }).waitFor();
     expect(await page.title()).toBe('Une erreur est survenue – A11yPilot');
     expect(await page.getByRole('main').textContent()).not.toContain('no such table');
-    expect(await mainLink(page, 'Liste des audits').getAttribute('href')).toBe('/');
+    expect(await mainLink(page, 'Liste des audits').getAttribute('href')).toBe('/audits');
     expect(await axeViolationsOf(page)).toEqual([]);
     const reloaded = page.waitForResponse((response) => response.url() === page.url());
     await page.getByRole('button', { name: 'Réessayer' }).click();

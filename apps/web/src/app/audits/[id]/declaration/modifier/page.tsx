@@ -10,6 +10,7 @@ import { loadAudit, loadTitle } from '../../../_components/load.ts';
 import { StatementForm } from '../../../_components/StatementForm.tsx';
 import { StatementUnavailable } from '../../../_components/StatementUnavailable.tsx';
 import { UnavailableScreen } from '../../../_components/UnavailableScreen.tsx';
+import { AUDIT_LIST_HREF } from '../../../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export default async function EditStatementPage({ params, searchParams }: Readon
     <>
       <Breadcrumb
         items={[
-          { label: 'Audits', href: '/' },
+          { label: 'Audits', href: AUDIT_LIST_HREF },
           { label: title, href: `/audits/${id}` },
           { label: 'Déclaration d’accessibilité', href: reviewPaths.statement(id) },
           { label: 'Modifier' },

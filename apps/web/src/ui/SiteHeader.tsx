@@ -1,7 +1,8 @@
+import { AUDIT_LIST_HREF, HOME_HREF, NEW_AUDIT_HREF } from '../paths.ts';
 import styles from './SiteHeader.module.css';
 
 /**
- * En-tête commun (spec UI.0, §5.3) : nom de l'outil (lien vers l'accueil), slogan, navigation principale, et
+ * En-tête commun (spec UI.0, §5.3) : logo (lien vers l'accueil ; §9), slogan, navigation principale, et
  * rappel permanent « pré-audit » dans un bandeau fin.
  */
 export function SiteHeader() {
@@ -10,18 +11,19 @@ export function SiteHeader() {
       <div className={styles['bar']}>
         <div className={styles['inner']}>
           <div>
-            <a href="/" className={styles['brand']}>
-              A11yPilot
+            <a href={HOME_HREF} className={styles['brand']}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- petit fichier déjà réduit à la bonne taille */}
+              <img src="/logo.png" alt="A11yPilot" width={624} height={168} />
             </a>
             <p className={styles['slogan']}>L’audit d’accessibilité, augmenté par l’IA.</p>
           </div>
           <nav aria-label="Navigation principale" className={styles['nav']}>
             <ul>
               <li>
-                <a href="/">Audits</a>
+                <a href={AUDIT_LIST_HREF}>Audits</a>
               </li>
               <li>
-                <a href="/audits/nouveau">Nouvel audit</a>
+                <a href={NEW_AUDIT_HREF}>Nouvel audit</a>
               </li>
             </ul>
           </nav>

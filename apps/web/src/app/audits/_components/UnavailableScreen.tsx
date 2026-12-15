@@ -1,6 +1,7 @@
 import { Breadcrumb, PageHeader } from '../../../ui/index.ts';
-import { AUDIT_LIST_HREF, DataStateNotice } from '../../_components/DataStateNotice.tsx';
+import { DataStateNotice } from '../../_components/DataStateNotice.tsx';
 import type { Unavailable } from './load.ts';
+import { AUDIT_LIST_HREF } from '../../../paths.ts';
 
 /** Écran d'un audit sans base utilisable (spec UI.9, §3.4) : fil d'Ariane, titre, explication. */
 export function UnavailableScreen({

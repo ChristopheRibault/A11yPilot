@@ -233,3 +233,12 @@ Restent aux étapes des écrans : identifiants de page coupés au trait d'union 
 - Partout : titres des écrans, pied de page, rapport, grille exportée, déclaration, paquets (`@a11ypilot/…`), format des rapports JSON (`a11ypilot/page-audit`, `a11ypilot/sample-audit`), dossier du cache (`~/.cache/a11ypilot/llm`).
 - Gardés : la commande `a11y-audit` et les variables `A11Y_…`, qui décrivent le domaine et non le nom du produit.
 - Déclaration reprise d'une saisie qui cite l'ancien nom : la ligne est remplacée, pas doublée.
+
+## 9. Logo et en-tête blanc (15 décembre 2026)
+
+- Le logo remplace le nom écrit dans l'en-tête : image dans le lien vers l'accueil, texte de remplacement « A11yPilot », 48 px de haut. Le slogan reste en texte, dessous.
+- **En-tête blanc** au lieu du bleu nuit : le logo a trois couleurs (bleu nuit, bleu vif, vert), qu'une version blanche perdrait, et son bleu nuit disparaîtrait sur le même fond. Les liens de navigation prennent le bleu des liens (`#0b4fa8`).
+- Le bleu nuit du logo (environ `#162b4f`) s'accorde à celui des boutons (`--color-accent`, `#1b2a4a`), inchangé.
+- Fichier : `apps/web/public/logo.png`, recadré et réduit (624 × 168, 74 Ko, fond blanc opaque : lisible aussi quand le navigateur impose des couleurs sombres). L'original n'est pas gardé dans le dépôt.
+- **Rappel « pré-audit »** : même texte, toujours sous l'en-tête, mais en gris clair (`--color-surface`, texte secondaire, 6,9:1) au lieu du jaune d'avertissement. Sous un en-tête blanc, le jaune ressemblait à une alerte ; le rappel est permanent et ne demande aucune action.
+- **Icône d'onglet** : `apps/web/src/app/icon.png` (192 × 192), symbole du logo sans le nom, sur un carré blanc arrondi pour rester visible dans un onglet sombre. Next la déclare lui-même.

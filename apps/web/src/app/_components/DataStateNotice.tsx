@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 import type { DataErrorCause, DataState } from '../../server/context.ts';
+import { AUDIT_LIST_HREF, NEW_AUDIT_HREF } from '../../paths.ts';
 import { ButtonLink, EmptyState } from '../../ui/index.ts';
 
 /** Liste des audits, seule issue de la plupart des pages d'état (spec UI.9, §3.2). */
-export const AUDIT_LIST_HREF = '/';
 export const AUDIT_LIST_LINK = <ButtonLink href={AUDIT_LIST_HREF}>Liste des audits</ButtonLink>;
-
-/** Création d'un audit (spec 5.2, §6.1). */
-export const NEW_AUDIT_HREF = '/audits/nouveau';
 
 /** Bouton principal des états vides (spec UI.1, §5.3). */
 const CREATE_AUDIT = (

@@ -18,13 +18,23 @@ const web = inject('web');
 const referential = loadRgaaReferential('4.1.2');
 
 describe('mise en page commune (spec 5.1, §6)', () => {
-  it('langue, rappel, en-tête, pied de page, zone principale, lien d’évitement en premier', async () => {
+  it('icône d’onglet : déclarée et servie (spec UI.0, §9)', async () => {
     const { page } = await open(web.full, '/');
+    const href = await page.locator('head link[rel="icon"]').getAttribute('href');
+    const response = await page.request.get(new URL(href ?? '', web.full).href);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/png');
+  });
+
+  it('langue, rappel, en-tête, pied de page, zone principale, lien d’évitement en premier', async () => {
+    const { page } = await open(web.full, '/audits');
     expect(await page.locator('html').getAttribute('lang')).toBe('fr');
     await expect.poll(() => page.getByText(REMINDER).count()).toBe(1);
     expect(
       await page.getByRole('banner').getByRole('link', { name: 'A11yPilot' }).getAttribute('href'),
     ).toBe('/');
+    const logo = page.getByRole('banner').getByRole('img', { name: 'A11yPilot' });
+    expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     expect(await page.getByRole('contentinfo').count()).toBe(1);
     expect(await page.locator('main#contenu').count()).toBe(1);
     await page.keyboard.press('Tab');
@@ -34,9 +44,9 @@ describe('mise en page commune (spec 5.1, §6)', () => {
   });
 });
 
-describe('liste des audits : / (spec 5.1, §6.1)', () => {
+describe('liste des audits : /audits (spec 5.1, §6.1 ; adresse : spec UI.10, §3)', () => {
   it('titre, tableau du plus récent au plus ancien, avancement après décisions', async () => {
-    const { page, status } = await open(web.full, '/');
+    const { page, status } = await open(web.full, '/audits');
     expect(status).toBe(200);
     expect(await page.title()).toBe('Audits – A11yPilot');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Audits');
@@ -60,7 +70,7 @@ describe('liste des audits : / (spec 5.1, §6.1)', () => {
   });
 
   it('en-tête : bouton « Nouvel audit » sur la ligne du titre, phrase de résumé (spec UI.1, §5.3)', async () => {
-    const { page } = await open(web.full, '/');
+    const { page } = await open(web.full, '/audits');
     const main = page.getByRole('main');
     const title = await main.getByRole('heading', { level: 1 }).boundingBox();
     const button = await main.getByRole('link', { name: 'Nouvel audit' }).boundingBox();
@@ -71,7 +81,7 @@ describe('liste des audits : / (spec 5.1, §6.1)', () => {
   });
 
   it('nom de l’audit : lien vers sa vue d’ensemble', async () => {
-    const { page } = await open(web.full, '/');
+    const { page } = await open(web.full, '/audits');
     await page.getByRole('link', { name: 'Essai' }).click();
     await page.waitForURL(`**/audits/${AUDIT_ID}`);
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Essai');
@@ -84,7 +94,7 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
     expect(status).toBe(200);
     expect(await page.title()).toBe('Essai – A11yPilot');
     const crumbs = page.getByRole('navigation', { name: 'Fil d’Ariane' });
-    expect(await crumbs.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/');
+    expect(await crumbs.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/audits');
     expect(await crumbs.locator('[aria-current="page"]').textContent()).toBe('Essai');
     const main = page.getByRole('main');
     for (const text of [
@@ -188,7 +198,7 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
       .getByRole('navigation', { name: 'Fil d’Ariane' })
       .getByRole('link', { name: 'Audits' })
       .click();
-    await page.waitForURL(`${web.full}/`);
+    await page.waitForURL(`${web.full}/audits`);
     expect(await page.title()).toBe('Audits – A11yPilot');
   });
 
@@ -211,20 +221,23 @@ describe('erreurs (spec 5.1, §6.3)', () => {
         .getByRole('main')
         .getByRole('link', { name: 'Liste des audits' })
         .getAttribute('href'),
-    ).toBe('/');
+    ).toBe('/audits');
   });
 
   it('adresse inconnue : 404 « Page introuvable » dans la mise en page de l’application', async () => {
     const { page, status } = await open(web.full, '/nulle-part');
     expect(status).toBe(404);
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Page introuvable');
+    // Spec UI.10, §3 : adresse inconnue, retour à l'accueil.
+    const home = page.getByRole('main').getByRole('link', { name: 'Accueil', exact: true });
+    expect(await home.getAttribute('href')).toBe('/');
     expect(await page.getByText(REMINDER).count()).toBe(1);
   });
 });
 
 describe('états des données (spec 5.1, §5)', () => {
   it('dossier sans base : « Aucun audit enregistré » et exemple de commande', async () => {
-    const { page, status } = await open(web.noDatabase, '/');
+    const { page, status } = await open(web.noDatabase, '/audits');
     expect(status).toBe(200);
     const main = page.getByRole('main');
     expect(await main.getByRole('heading', { name: 'Aucun audit enregistré' }).count()).toBe(1);
@@ -237,7 +250,7 @@ describe('états des données (spec 5.1, §5)', () => {
   });
 
   it('sans A11Y_DATA_DIR : « Dossier de données non configuré »', async () => {
-    const { page, status } = await open(web.notConfigured, '/');
+    const { page, status } = await open(web.notConfigured, '/audits');
     expect(status).toBe(200);
     const main = page.getByRole('main');
     expect(
@@ -259,17 +272,19 @@ describe('états des données (spec 5.1, §5)', () => {
     } finally {
       repository.close();
     }
-    const { page } = await open(web.full, '/');
+    const { page } = await open(web.full, '/audits');
     expect(await page.getByRole('link', { name: 'Ajouté à chaud' }).count()).toBe(1);
   });
 });
 
 describe('accessibilité de l’application, vue par l’outil (spec 5.1, §9)', () => {
   const screens: [string, string, string][] = [
-    ['liste', web.full, '/'],
+    // Spec UI.10, §7.
+    ['accueil', web.full, '/'],
+    ['liste', web.full, '/audits'],
     ['vue d’ensemble', web.full, `/audits/${AUDIT_ID}`],
-    ['aucun audit', web.noDatabase, '/'],
-    ['non configuré', web.notConfigured, '/'],
+    ['aucun audit', web.noDatabase, '/audits'],
+    ['non configuré', web.notConfigured, '/audits'],
   ];
 
   it.each(screens)('%s : aucun constat « certain »', async (name, base, path) => {

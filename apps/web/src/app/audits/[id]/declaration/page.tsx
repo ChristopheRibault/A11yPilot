@@ -10,6 +10,7 @@ import { loadAudit, loadTitle } from '../../_components/load.ts';
 import { StatementUnavailable } from '../../_components/StatementUnavailable.tsx';
 import { StatementView } from '../../_components/StatementView.tsx';
 import { UnavailableScreen } from '../../_components/UnavailableScreen.tsx';
+import { AUDIT_LIST_HREF } from '../../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function StatementPage({ params }: Readonly<Props>) {
     <>
       <Breadcrumb
         items={[
-          { label: 'Audits', href: '/' },
+          { label: 'Audits', href: AUDIT_LIST_HREF },
           { label: screen.title, href: `/audits/${id}` },
           { label: TITLE },
         ]}

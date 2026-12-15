@@ -16,11 +16,11 @@
     /* Séparations décoratives (cartes, lignes de tableau) : 1,4:1 sur le fond. */
     --color-border-subtle: #d5dae2;
 
-    /* En-tête : texte 14,2:1, focus 3,3:1. */
-    --color-header-bg: #1b2a4a;
-    --color-header-text: #ffffff;
+    /* En-tête (spec UI.0, §9) : blanc, fond du logo ; navigation au bleu des liens. */
+    --color-header-bg: #ffffff;
+    --color-header-text: #0b4fa8;
 
-    /* Accent (spec UI.0, §5.1) : le bleu de l'en-tête ; texte 14,2:1, survol 10,4:1. */
+    /* Accent (spec UI.0, §5.1) : bleu nuit ; texte 14,2:1, survol 10,4:1. */
     --color-accent: #1b2a4a;
     --color-accent-hover: #2b3f6b;
     --color-accent-text: #ffffff;

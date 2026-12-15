@@ -28,6 +28,7 @@ import { loadAudit, loadTitle } from '../_components/load.ts';
 import { UnavailableScreen } from '../_components/UnavailableScreen.tsx';
 import { postPaths, type ActionNotice } from '../_lib/form-posts.ts';
 import { ProgressRegion } from './ProgressRegion.tsx';
+import { AUDIT_LIST_HREF } from '../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function AuditPage({ params, searchParams }: Readonly<Props
   const hasResults = audit.status === 'review' || audit.status === 'done';
   return (
     <>
-      <Breadcrumb items={[{ label: 'Audits', href: '/' }, { label: audit.title }]} />
+      <Breadcrumb items={[{ label: 'Audits', href: AUDIT_LIST_HREF }, { label: audit.title }]} />
       <PageHeader title={audit.title} actions={headerActions(audit)}>
         <p>
           <span data-testid="audit-status">

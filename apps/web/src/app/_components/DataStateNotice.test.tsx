@@ -23,9 +23,9 @@ describe('DataStateNotice', () => {
   });
 
   it('audit corrompu seulement : lien vers la liste, qui reste lisible', () => {
-    expect(errorHtml('corrupt')).toContain('href="/"');
-    expect(errorHtml('version')).not.toContain('href="/"');
-    expect(errorHtml('unreadable')).not.toContain('href="/"');
+    expect(errorHtml('corrupt')).toContain('href="/audits"');
+    expect(errorHtml('version')).not.toContain('href="/audits"');
+    expect(errorHtml('unreadable')).not.toContain('href="/audits"');
   });
 
   it('non configuré : deux étapes, ligne à copier dans .env', () => {

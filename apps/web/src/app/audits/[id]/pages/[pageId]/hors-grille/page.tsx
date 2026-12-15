@@ -14,6 +14,7 @@ import { FindingDetails } from '../../../../_components/FindingDetails.tsx';
 import { RuleSummary } from '../../../../_components/RuleSummary.tsx';
 import { loadAudit, loadTitle } from '../../../../_components/load.ts';
 import { UnavailableScreen } from '../../../../_components/UnavailableScreen.tsx';
+import { AUDIT_LIST_HREF } from '../../../../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,7 @@ export default async function UnmappedScreen({ params }: Readonly<Props>) {
     <>
       <Breadcrumb
         items={[
-          { label: 'Audits', href: '/' },
+          { label: 'Audits', href: AUDIT_LIST_HREF },
           { label: screen.auditTitle, href: screen.auditHref },
           { label: `Grille : ${screen.page.title}`, href: screen.page.href },
           { label: 'Constats hors grille' },

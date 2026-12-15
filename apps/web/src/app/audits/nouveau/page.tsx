@@ -5,6 +5,7 @@ import { DataStateNotice } from '../../_components/DataStateNotice.tsx';
 import { AuditForm } from '../_components/AuditForm.tsx';
 import { formStateFrom, formTitle, type FormSearchParams } from '../_components/form-state.ts';
 import { postPaths } from '../_lib/form-posts.ts';
+import { AUDIT_LIST_HREF } from '../../../paths.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export default async function NewAuditPage({ searchParams }: Readonly<Props>) {
   const { fields, errors, rows, focusRow } = formStateFrom(await searchParams);
   return (
     <>
-      <Breadcrumb items={[{ label: 'Audits', href: '/' }, { label: 'Nouvel audit' }]} />
+      <Breadcrumb items={[{ label: 'Audits', href: AUDIT_LIST_HREF }, { label: 'Nouvel audit' }]} />
       <PageHeader title="Nouvel audit" />
       {state.kind === 'not-configured' || state.kind === 'error' ? (
         <DataStateNotice state={state} />
@@ -37,7 +38,7 @@ export default async function NewAuditPage({ searchParams }: Readonly<Props>) {
           }
           submitLabel="Créer le brouillon"
           action={postPaths.create}
-          cancelHref="/"
+          cancelHref={AUDIT_LIST_HREF}
         />
       )}
     </>

@@ -1,7 +1,7 @@
 import { ButtonLink, EmptyState, PageHeader } from '../../../../../ui/index.ts';
-import { AUDIT_LIST_HREF } from '../../../../_components/DataStateNotice.tsx';
 import { BackToAudit } from '../../../_components/BackToAudit.tsx';
 import { REVIEW_NOT_FOUND } from '../../../_components/load.ts';
+import { AUDIT_LIST_HREF } from '../../../../../paths.ts';
 
 /** Page ou critère inconnu d'un audit qui existe (spec UI.9, §3.2). */
 export default function ReviewNotFound() {
