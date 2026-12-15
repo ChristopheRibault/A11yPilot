@@ -2,7 +2,7 @@
 
 **L'audit d'accessibilité, augmenté par l'IA.**
 
-[![A11yPilot CI](https://github.com/ChristopheRibault/A11Y_audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristopheRibault/A11Y_audit/actions/workflows/ci.yml)
+[![A11yPilot CI](https://github.com/ChristopheRibault/A11yPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristopheRibault/A11yPilot/actions/workflows/ci.yml)
 
 Outil d'aide à l'audit d'accessibilité numérique selon le **RGAA 4.1.2** (Référentiel général d'amélioration de l'accessibilité).
 
@@ -15,13 +15,35 @@ Publics visés :
 - **l'auditeur** : gain de temps, préremplissage de la grille, preuves (sélecteurs, extraits, mesures, captures), relecture et validation des statuts ;
 - **le développeur** : le même moteur, en ligne de commande et en intégration continue, avec une vue orientée correctifs.
 
-## État d'avancement
+## Comment ça marche
 
-**En développement.** Une première version fonctionne de bout en bout en ligne de commande : `pnpm a11y-audit <url>` analyse une page avec axe-core, le Nu Html Checker (validation du code, exécuté en local) des contrôles maison (doctype, champ étiqueté par son seul placeholder) un parcours de la page au clavier (pièges, éléments jamais atteints ; captures enregistrées avec `--out`) et un contrôle du lien d'évitement (présence, fonctionnement, visibilité au focus) et une mesure du défilement horizontal dans une fenêtre de 320 px (éléments responsables désignés, capture enregistrée avec `--out`) et une vérification de la prise de focus visible (captures avec et sans focus comparées, éléments cachés sous un bandeau fixé signalés) et une simulation du texte agrandi à 200 % et des espacements de texte agrandis (textes coupés ou qui débordent de leur boîte) et trois sondes rapides (nouvelle fenêtre ouverte sans action, contenu masqué ou pivoté selon l'orientation, son lancé automatiquement), et propose un statut pour chacun des 106 critères (résumé en français, ou rapport complet avec `--json`). 38 critères sont couverts pour l'instant (5 autres reçoivent des constats indicatifs) ; un inventaire de la page propose « non applicable » pour les images, cadres, médias, tableaux, liens et formulaires absents ; les autres critères restent « non évalués ». Installation : voir [Prérequis](#prérequis).
+1. **Choisir les pages** : une adresse, ou un échantillon de pages d'un même site, en ligne de commande ou dans l'application web locale.
+2. **Lancer l'analyse** : chaque page est ouverte dans Chromium et examinée par des détecteurs : règles d'axe-core, validation du code, parcours au clavier, agrandissement du texte, fenêtre de 320 px… Si un modèle de langage est configuré, il juge aussi la pertinence des alternatives, des liens, du titre et des étiquettes.
+3. **Lire les propositions** : chaque constat est rattaché à un critère, avec sa preuve, et chaque critère reçoit un statut proposé (non conforme, à vérifier, aucun problème détecté, non applicable, non évalué).
+4. **Décider** : dans l'application, l'auditeur relit chaque critère, reprend ou corrige la proposition et décrit les non-conformités.
+5. **Conclure** : une fois tous les critères décidés, l'application calcule le taux de conformité selon la méthode officielle, puis produit le rapport, la grille d'audit officielle et un brouillon de déclaration d'accessibilité. Ces documents ne contiennent que les décisions de l'auditeur, jamais les propositions de l'outil.
 
-Quand un fournisseur de modèle de langage est configuré (Anthropic ou compatible OpenAI : Mistral, Ollama…), l'outil fait aussi juger la pertinence des alternatives d'images, des intitulés de liens, du titre de page et des étiquettes de champs (critères 1.3, 6.1, 8.6, 11.2 : 42 critères couverts en tout). Seuls des extraits sont envoyés, avec leur contexte et celui du site, jamais le reste de la page (valeurs saisies, paramètres d'adresse, contenu masqué) ; le coût est plafonné, les réponses sont mises en cache, et `--no-ai` supprime tout envoi. Les jugements de l'IA sont toujours des propositions « à vérifier ». Plusieurs pages d'un même site peuvent être auditées en une commande (plusieurs adresses, ou un plan avec libellés et types de pages : `--plan`) : chaque critère reçoit alors un statut pour l'échantillon (non conforme dès qu'une page l'est, non applicable seulement s'il l'est partout), en plus du statut par page. Sur un échantillon, l'outil compare aussi les pages entre elles : deux systèmes de navigation au moins, menus à la même place, accès au plan du site et à la recherche identiques, étiquettes cohérentes pour des champs de même fonction (47 critères couverts avec l'IA). Un audit peut être enregistré dans une base locale (`--data <dossier>`) avec ses preuves. Une application web locale (`pnpm web`) en affiche la liste et la vue d'ensemble de chacun, et permet de créer un audit (nom, auditeur, pages) puis de lancer le moteur, avec l'avancement en direct ; ses écrans sont eux-mêmes passés au moteur de l'outil, sans constat « non conforme ». L'auditeur y relit ensuite chaque page dans une grille préremplie : il reprend la proposition de l'outil en un clic ou la corrige, pose le statut de chaque critère, décrit les non-conformités, et chaque décision est journalisée. Chaque constat s'y déplie avec ses preuves (sélecteurs, extraits, mesures, captures), et l'auditeur peut joindre ses propres captures à un critère. Une fois tous les critères décidés, l'auditeur termine l'audit : l'application calcule alors le taux de conformité selon la méthode officielle (jamais à partir des propositions de l'outil) et présente un rapport tiré de ses seules décisions. À partir d'un audit terminé, elle prépare aussi un brouillon de déclaration d'accessibilité au format officiel, que l'organisme relit et publie. Prochaine étape : les rapports (grille d'audit officielle, HTML). La qualité des jugements de l'IA sera mesurée plus tard, à partir des décisions de relecture.
+## Critères couverts
 
-Le plan de travail et l'avancement détaillé sont dans [`docs/plan.md`](docs/plan.md).
+**47 critères sur 106** ont au moins un détecteur : 38 par des contrôles automatiques, 4 par l'IA (si elle est configurée) et 5 en comparant les pages d'un échantillon. Les autres se vérifient à la main.
+
+| Thématique                        | Contrôles automatiques               | IA   | Comparaison des pages  | À la main                                                |
+| --------------------------------- | ------------------------------------ | ---- | ---------------------- | -------------------------------------------------------- |
+| 1. Images                         | 1.1                                  | 1.3  | —                      | 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9                        |
+| 2. Cadres                         | 2.1, 2.2                             | —    | —                      | —                                                        |
+| 3. Couleurs                       | 3.2                                  | —    | —                      | 3.1, 3.3                                                 |
+| 4. Multimédia                     | 4.3, 4.10                            | —    | —                      | 4.1, 4.2, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.11, 4.12, 4.13 |
+| 5. Tableaux                       | 5.2, 5.4, 5.6, 5.7                   | —    | —                      | 5.1, 5.3, 5.5, 5.8                                       |
+| 6. Liens                          | 6.2                                  | 6.1  | —                      | —                                                        |
+| 7. Scripts                        | 7.1, 7.3                             | —    | —                      | 7.2, 7.4, 7.5                                            |
+| 8. Éléments obligatoires          | 8.1, 8.2, 8.3, 8.4, 8.5, 8.8         | 8.6  | —                      | 8.7, 8.9, 8.10                                           |
+| 9. Structuration de l’information | 9.1, 9.2, 9.3                        | —    | —                      | 9.4                                                      |
+| 10. Présentation de l’information | 10.4, 10.6, 10.7, 10.8, 10.11, 10.12 | —    | —                      | 10.1, 10.2, 10.3, 10.5, 10.9, 10.10, 10.13, 10.14        |
+| 11. Formulaires                   | 11.1, 11.9, 11.13                    | 11.2 | 11.3                   | 11.4, 11.5, 11.6, 11.7, 11.8, 11.10, 11.11, 11.12        |
+| 12. Navigation                    | 12.7, 12.8, 12.9                     | —    | 12.1, 12.2, 12.4, 12.5 | 12.3, 12.6, 12.10, 12.11                                 |
+| 13. Consultation                  | 13.1, 13.2, 13.8, 13.9               | —    | —                      | 13.3, 13.4, 13.5, 13.6, 13.7, 13.10, 13.11, 13.12        |
+
+« Couvert » ne veut pas dire « vérifié en entier » : un détecteur examine souvent une partie seulement du critère. Le détail, critère par critère (détecteur utilisé et ce qu'il vérifie), est dans [`docs/couverture.md`](docs/couverture.md).
 
 ## Prérequis
 
@@ -83,13 +105,30 @@ Les critères 1.3, 6.1, 8.6 et 11.2 (pertinence des alternatives, liens, titre d
 
 Ces variables peuvent aussi être placées dans un fichier `.env` (ignoré par git), lu par `pnpm a11y-audit` : copier `.env.example` en `.env` et y mettre la clé. Ne jamais commiter de clé.
 
+Le coût de l'audit est plafonné (`--ai-budget` ; par défaut 0,25 $ par page, au moins 1 $) ; la dépense s'affiche dans le résumé et dans le bloc `ai` du rapport JSON. Les verdicts de l'IA sont toujours « à vérifier ».
+
+## Application web
+
+Indiquer le dossier des données dans `A11Y_DATA_DIR` (variable d'environnement ou `.env`), puis lancer `pnpm web` et ouvrir http://127.0.0.1:3000. L'application ne s'ouvre qu'en local et n'a pas d'authentification. Elle fonctionne sans JavaScript.
+
+- **Créer et lancer** : « Nouvel audit » demande le nom, l'auditeur et les pages. Le moteur tourne dans un processus séparé, avec les mêmes détecteurs que la ligne de commande ; l'avancement s'affiche en direct et « Arrêter l'audit » l'interrompt. Un seul audit tourne à la fois.
+- **Relire** : chaque page a sa grille des 106 critères, avec des filtres, et chaque critère son écran : constats et preuves, statut final, motif, commentaire, non-conformités (description, recommandation, impact) et journal des décisions. « Reprendre la proposition » préremplit la saisie, jamais avec « conforme » ; rien n'est enregistré avant « Enregistrer ».
+- **Joindre des images** : PNG, JPEG ou WebP, 5 Mio au plus, 10 par critère, avec une légende. Elles sont enregistrées aussitôt.
+- **Terminer** : quand chaque critère de chaque page auditée a un statut, « Terminer l'audit » donne le taux de conformité et le rapport, à télécharger en HTML ou sous forme de grille officielle (ODS, 20 pages au plus). « Reprendre la relecture » rouvre la saisie.
+- **Déclarer** : « Déclaration d'accessibilité » prépare le texte officiel à partir des décisions de l'auditeur et des informations de l'organisme.
+
 ## Enregistrement des audits
 
-Avec `--data <dossier>` (ou la variable `A11Y_DATA_DIR`), l'audit est enregistré à la fin dans `<dossier>/audits.db` (base SQLite, ouverte par `node:sqlite`, sans dépendance) et ses preuves dans `<dossier>/artifacts/<id>/` : DOM rendu et capture pleine page de chaque page (`page-1/snapshot/`), captures des détecteurs. `--name <texte>` nomme l'audit. L'identifiant s'affiche sur la sortie d'erreur (« Audit enregistré : … »). Sans dossier de données, rien n'est enregistré ; `--data` ne se combine pas avec `--out`. La base garde aussi les décisions de l'auditeur (statut final par page et par critère, journal en ajout seul), qu'écrira l'interface de relecture.
+La ligne de commande et l'application partagent la même base. En ligne de commande, l'audit est enregistré à la fin si un dossier est donné (`--data <dossier>` ou `A11Y_DATA_DIR`) ; `--name <texte>` le nomme, et son identifiant s'affiche sur la sortie d'erreur. `--data` ne se combine pas avec `--out`.
 
-L'application (`pnpm web`) lit la même base : liste des audits et vue d'ensemble de chacun (pages, propositions de l'outil, avancement). Elle permet aussi de créer un audit (« Nouvel audit » : nom, auditeur, pages de l'échantillon), de le modifier tant qu'il n'est pas lancé, puis de lancer le moteur : un processus Node séparé audite les pages avec les mêmes détecteurs que la CLI (IA comprise si elle est configurée, sauf case « Ne pas utiliser l'IA »), l'avancement s'affiche en direct, et l'audit passe « À relire » à la fin. Un seul audit tourne à la fois ; « Arrêter l'audit » l'interrompt. Le dossier et la base sont créés au premier brouillon ; le journal de chaque lancement est dans `<A11Y_DATA_DIR>/logs/`. Chromium (`pnpm setup:browsers`) et Java sont requis comme pour la CLI. L'application ne s'ouvre qu'en local (127.0.0.1, sans authentification). Pour un audit « À relire », chaque page auditée a sa grille (les 106 critères par thématique, filtres par statut final et par proposition) et chaque critère son écran de saisie : proposition de l'outil (constats regroupés par règle), statut final (conforme, non conforme, non applicable, non testé), motif, commentaire, non-conformités (description, recommandation, impact, facile à corriger) et journal des décisions. « Reprendre la proposition » préremplit la saisie (jamais « conforme ») ; rien n'est enregistré avant « Enregistrer ». Chaque constat se déplie avec toutes ses preuves (sélecteur, extrait HTML affiché en texte, mesure, capture de l'outil) ; la grille donne la capture pleine page, le DOM rendu (en texte) et les constats rattachés à aucun critère. L'auditeur peut joindre à un critère ses propres images (PNG, JPEG ou WebP, 5 Mio au plus, 10 par critère, légende obligatoire), enregistrées aussitôt dans `<A11Y_DATA_DIR>/attachments/` et supprimables définitivement. Tout fonctionne sans JavaScript. Quand chaque critère de chaque page auditée a un statut, « Terminer l'audit » donne le taux de conformité selon la méthode officielle (taux global, taux de chaque page, taux moyen, niveau ; arrondi vers le bas à une décimale) et un rapport consultable (`/audits/<id>/rapport`) tiré des seules décisions de l'auditeur ; « Reprendre la relecture » rouvre la saisie. « Déclaration d'accessibilité » (`/audits/<id>/declaration`) prépare alors le texte officiel : l'auditeur saisit l'organisme, le contact et l'environnement de test, le reste vient de ses décisions ; le fichier HTML se télécharge une fois les champs obligatoires remplis. La base passe en version 6 à la première ouverture ; une version antérieure de l'outil ne peut plus l'ouvrir.
+| Dans le dossier des données | Contenu                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `audits.db`                 | Base SQLite : audits, constats, décisions de l'auditeur et leur journal           |
+| `artifacts/<id>/`           | Preuves de l'outil : DOM rendu et capture de chaque page, captures des détecteurs |
+| `attachments/<id>/`         | Images jointes par l'auditeur                                                     |
+| `logs/`                     | Journal de chaque lancement depuis l'application                                  |
 
-Le coût de l'audit est plafonné (`--ai-budget` ; par défaut 0,25 $ par page, au moins 1 $) ; la dépense s'affiche dans le résumé et dans le bloc `ai` du rapport JSON. Les verdicts de l'IA sont toujours « à vérifier ».
+Une version plus récente de l'outil peut mettre la base à jour à l'ouverture ; une version antérieure ne peut alors plus l'ouvrir.
 
 ## Structure
 
@@ -138,13 +177,12 @@ A11yPilot/
 ├── fixtures/
 │   └── pages/             Pages HTML servies en local aux tests d'intégration (un dossier par famille)
 └── docs/
+    ├── couverture.md      Les 106 critères, leurs détecteurs et ce qu'ils vérifient
     ├── plan.md            Plan de travail et avancement
     ├── architecture.md    Architecture cible, modèle de données, règles de gestion
-    ├── rgaa-tools-matrix.md  Critères RGAA × outils de détection
+    ├── rgaa-tools-matrix.md  Étude des outils possibles par critère
     └── specs/             Une spécification par étape
 ```
-
-D'autres paquets seront ajoutés au fil du plan.
 
 ## Méthode de travail
 

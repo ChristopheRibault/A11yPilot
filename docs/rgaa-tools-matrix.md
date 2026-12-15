@@ -2,6 +2,8 @@
 
 Document de travail du projet : pour chacun des 106 critères du RGAA 4.1, quels outils peuvent contribuer à le vérifier, et à quel niveau de fiabilité.
 
+> Ce que l'outil vérifie **aujourd'hui**, critère par critère, est dans [`couverture.md`](couverture.md), tenu à jour par un test. Ce document-ci reste l'étude des outils possibles, pour choisir les prochains détecteurs.
+
 > **À lire avant d’utiliser ce tableau.**
 > - La liste des 106 critères et leurs intitulés vient de la table de correspondance RGAA ↔ WCAG de la DINUM (intitulés de la version 4.0, formulés en 4.1.2 de façon parfois légèrement différente). Les intitulés ci-dessous sont des reformulations abrégées : le libellé officiel fait foi.
 > - Les colonnes **axe**, **Playwright**, **IA** et **Nu HTML** sont mon analyse du périmètre de chaque outil ; les identifiants de règles axe-core sont issus de ma connaissance d’axe-core 4.x (voir la commande de vérification plus bas).
@@ -34,7 +36,7 @@ Document de travail du projet : pour chacun des 106 critères du RGAA 4.1, quels
 | **axe** | axe-core (via `@axe-core/playwright`) | Moteur de règles WCAG exécuté sur la page rendue. Déjà branché. Les identifiants de règles sont listés plus bas. |
 | **Playwright** | Navigateur piloté : collecte du DOM, contrôles maison, sondes dynamiques | Mesures que seul un navigateur permet : clavier, focus, fenêtre de 320 px, zoom, états. Déjà branché pour 4.10, 8.1, 11.1 (partiel), 7.3 (partiel), 10.4, 10.7, 10.11, 10.12, 12.7, 12.9, 13.2, 13.9 ; et, sur un échantillon de pages, 11.3, 12.1, 12.2, 12.4, 12.5 (comparaison des pages). |
 | **IA** | LLM (Anthropic, Mistral, etc.) | Jugement de pertinence sur des extraits de page ; avec vision, sur des captures. Déjà branché pour 1.3, 6.1, 8.6, 11.2 (texte seulement). |
-| **Nu HTML** | Nu Html Checker (validateur W3C) | Validité du code source (8.1, 8.2) et erreurs de structure. Pas encore branché. |
+| **Nu HTML** | Nu Html Checker (validateur W3C) | Validité du code source (8.1, 8.2) et erreurs de structure. Déjà branché pour 8.2, en local. |
 | **Asqatasun** | Moteur libre d’audit RGAA (tests RGAA natifs) | Utilisé par l’observatoire de l’accessibilité numérique, qui annonce couvrir 45 % du RGAA (117 tests sur 257). Bon candidat comme second avis RGAA. Pas encore branché. |
 | **Autres moteurs WCAG** | IBM equal-access, Siteimprove Alfa, HTML_CodeSniffer, WAVE (API payante) | Moteurs de règles WCAG qui recoupent axe-core et en complètent quelques règles. L’apport principal est la redondance (un second avis) plutôt que de nouveaux critères. Pas encore branchés. |
 
@@ -299,8 +301,6 @@ node -e "const a=require('axe-core');console.log(a.getRules().map(r=>r.ruleId+' 
 
 ## Pistes de priorisation
 
-- **Gains rapides** : brancher Nu HTML Checker pour 8.2 (règles axe-core toutes rattachées depuis l'étape 1.6).
-- **Sondes Playwright à fort rendement** : 10.4 (zoom), 10.7 (focus visible), 10.12 (espacement du texte), 13.9 (orientation), 13.2 (nouvelle fenêtre), 4.10 (son automatique).
-- **Fonctionnalité transverse** : l’échantillon multi-pages (indispensable pour 11.3 et 12.1 à 12.5, et pour le taux de conformité global).
+- **Familles suivantes de l'IA** (texte) : 2.2, 11.9, 5.5 (voir `plan.md`).
 - **Second avis** : tester Asqatasun sur les mêmes fixtures pour transformer les `?` en `●`/`—`.
 - **Vision** : envoyer des captures à un modèle pour 1.2, 1.8, 3.1, 10.9, 10.10 (toujours en proposition à valider).
