@@ -31,6 +31,8 @@ import {
   REPORT_NON_CONFORMITIES,
   REVIEW_ID,
   SCRIPT_EXCERPT,
+  STATEMENT_ID,
+  STATEMENT_NEXT_ID,
   TINY_PNG,
   type WebServers,
 } from './web-fixtures.ts';
@@ -145,6 +147,12 @@ async function prepareReviewDatabase(dataDir: string): Promise<void> {
     await save(FINISH_ID, 'Piscine municipale');
     recordStatuses(repository, FINISH_ID, rateExampleStatuses(referential));
     await prepareReportAudit(dataDir, repository, () => save(REPORT_ID, 'Maison des associations'));
+    // Déclaration d'accessibilité (spec 5.6) : deux audits terminés du même site.
+    for (const id of [STATEMENT_ID, STATEMENT_NEXT_ID]) {
+      await save(id, id === STATEMENT_ID ? 'Théâtre des Marronniers' : 'Théâtre, nouvel audit');
+      recordStatuses(repository, id, rateExampleStatuses(referential));
+      repository.finishAudit(id);
+    }
   } finally {
     repository.close();
   }

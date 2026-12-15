@@ -4,6 +4,7 @@ import type { CollectError, PageSnapshot } from '../collect/index.ts';
 import type { CriterionId, DetectorRun, Finding, ProposedStatus } from '../model/index.ts';
 import type { ReportAi, ReportInfo } from '../report/index.ts';
 import type { AuditPlan, PlannedPage, SampleAggregation, SampleAudit } from '../sample/index.ts';
+import type { StatementFields } from '../statement/fields.ts';
 
 /** Nom de la base dans un dossier de données (CLI `--data`, application `A11Y_DATA_DIR`). */
 export const AUDIT_DATABASE_FILE = 'audits.db';
@@ -322,6 +323,18 @@ export interface AuditReport {
   pages: AuditReportPage[];
 }
 
+/** Enregistrement de la saisie de la déclaration (spec 5.6, §6). */
+export interface StatementInput {
+  auditId: string;
+  /** Révision lue avant la saisie ; 0 : rien d'enregistré. */
+  revision: number;
+  fields: StatementFields;
+}
+
+export interface StoredStatement extends StatementInput {
+  updatedAt: string;
+}
+
 /** Enregistrement de la saisie d'un critère (spec 5.3, §5.2). */
 export interface ReviewInput {
   auditId: string;
@@ -457,6 +470,15 @@ export interface AuditRepository {
   reopenAudit(auditId: string): StoredAuditSummary;
   /** Rapport de l'auditeur (spec 5.5, §4.3) ; audit inconnu : `null`. */
   getAuditReport(auditId: string): AuditReport | null;
+  /** Saisie de la déclaration d'accessibilité (spec 5.6, §6) ; `null` si rien n'est enregistré. */
+  getStatement(auditId: string): StoredStatement | null;
+  /**
+   * Audit terminé, sinon `AuditStateError` ; valeur fausse : `ReviewLimitError` ; révision dépassée :
+   * `StatementConflictError`. `revision` : 0 au premier enregistrement.
+   */
+  saveStatement(input: StatementInput): StoredStatement;
+  /** Dernière saisie enregistrée pour la même adresse de site, normalisée. */
+  findStatementForSite(siteUrl: string): StoredStatement | null;
   close(): void;
 }
 
@@ -557,6 +579,17 @@ export class ReviewConflictError extends Error {
   constructor(currentRevision: number) {
     super(`Ce critère a été modifié entre-temps (révision ${currentRevision}).`);
     this.name = 'ReviewConflictError';
+    this.currentRevision = currentRevision;
+  }
+}
+
+/** Déclaration enregistrée entre-temps (spec 5.6, §10.2). */
+export class StatementConflictError extends Error {
+  readonly currentRevision: number;
+
+  constructor(currentRevision: number) {
+    super(`Cette déclaration a été modifiée entre-temps (révision ${currentRevision}).`);
+    this.name = 'StatementConflictError';
     this.currentRevision = currentRevision;
   }
 }

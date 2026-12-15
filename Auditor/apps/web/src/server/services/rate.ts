@@ -1,14 +1,17 @@
 import {
   computeConformityRate,
+  formatRate,
+  rateInputFrom,
   type AuditReport,
   type ConformityLevel,
   type ConformityRate,
   type CriterionId,
-  type RateInput,
   type SampleCriterionStatus,
 } from '@a11y-auditor/core/store';
 
 // Taux de conformité tel qu'affiché (spec 5.5, §3.5). Ni Next ni React ici (spec 5.1, §4).
+
+export { formatRate, rateInputFrom };
 
 export const CONFORMITY_LEVEL_LABELS: Readonly<Record<ConformityLevel, string>> = {
   totale: 'Conformité totale',
@@ -41,24 +44,6 @@ export interface RateSummary {
 /** Message d'un audit sans page auditée (fin d'audit refusée, section « Fin d'audit »). */
 export const NOTHING_TO_FINISH = 'Aucune page auditée : rien à terminer.';
 
-/** Espace insécable, avant « % ». */
-const NBSP = '\u00a0';
-
-/**
- * Marge des erreurs d'arrondi des nombres à virgule flottante (0,29 × 1000 = 289,99…). Un taux est une
- * fraction de dénominateur au plus de quelques milliers : un vrai écart avec un millième entier est
- * bien plus grand.
- */
-const FLOAT_MARGIN = 1e-6;
-
-/** Pourcentage à une décimale, arrondi vers le bas, virgule décimale, espace insécable : « 86,7 % ». */
-export function formatRate(value: number): string {
-  const permille = Math.floor(value * 1000 + FLOAT_MARGIN);
-  const units = Math.floor(permille / 10);
-  const tenths = permille % 10;
-  return `${tenths === 0 ? units : `${units},${tenths}`}${NBSP}%`;
-}
-
 /**
  * « Il reste 37 critères à décider. », « Il reste 1 critère à décider. » ; avec le total : « Il reste
  * 37 critères à décider sur 318. »
@@ -67,27 +52,6 @@ export function remainingLabel(notTested: number, total?: number): string {
   const criteria = notTested === 1 ? 'critère' : 'critères';
   const of = total === undefined ? '' : ` sur ${total}`;
   return `Il reste ${notTested} ${criteria} à décider${of}.`;
-}
-
-/** Entrée du calcul : statuts finaux des pages auditées, dans l'ordre du plan. */
-export function rateInputFrom(report: AuditReport, criteria: readonly CriterionId[]): RateInput {
-  return {
-    criteria,
-    pages: report.pages.flatMap((page) =>
-      page.audited
-        ? [
-            {
-              id: page.id,
-              statuses: Object.fromEntries(
-                page.criteria.flatMap((row) =>
-                  row.finalStatus === null ? [] : [[row.criterion, row.finalStatus]],
-                ),
-              ),
-            },
-          ]
-        : [],
-    ),
-  };
 }
 
 export function rateSummary(

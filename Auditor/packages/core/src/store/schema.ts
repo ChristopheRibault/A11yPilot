@@ -212,6 +212,15 @@ const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE audit ADD COLUMN finished_at TEXT;
   `,
+  // Version 6 (spec 5.6, §6) : saisie de la déclaration d'accessibilité, une par audit. Ajout seulement.
+  `
+  CREATE TABLE statement (
+    audit_id TEXT PRIMARY KEY REFERENCES audit (id),
+    fields TEXT NOT NULL,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    updated_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 /** Version du schéma de la base (`PRAGMA user_version`). */

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { FinalStatus, SampleCriterionStatus, UserImpact } from '@a11y-auditor/core/store';
 import {
   getReportScreen,
+  reviewPaths,
   type ReportFailedCriterion,
   type ReportNonConformityView,
   type ReportPageFailures,
@@ -67,7 +68,14 @@ export default async function ReportPage({ params }: Readonly<Props>) {
       />
       <PageHeader
         title={`Rapport d’audit : ${report.title}`}
-        actions={<ButtonLink href={report.auditHref}>Retour à l’audit</ButtonLink>}
+        actions={
+          <>
+            {report.status === 'done' && (
+              <ButtonLink href={reviewPaths.statement(id)}>Déclaration d’accessibilité</ButtonLink>
+            )}
+            <ButtonLink href={report.auditHref}>Retour à l’audit</ButtonLink>
+          </>
+        }
       >
         <p>
           <AuditStatusTag status={report.status} label={report.statusLabel} />{' '}

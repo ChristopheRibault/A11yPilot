@@ -371,7 +371,8 @@ describe('présentation du rapport (spec UI.8)', () => {
           tables: visible('main table'),
         };
       });
-    expect(await shown()).toEqual({ navigation: 3, buttons: 1, reviewLinks: 1, tables: 8 });
+    // Deux boutons depuis la 5.6 : « Déclaration d’accessibilité » et « Retour à l’audit ».
+    expect(await shown()).toEqual({ navigation: 3, buttons: 2, reviewLinks: 1, tables: 8 });
     await page.emulateMedia({ media: 'print' });
     expect(await shown()).toEqual({ navigation: 0, buttons: 0, reviewLinks: 0, tables: 14 });
   });

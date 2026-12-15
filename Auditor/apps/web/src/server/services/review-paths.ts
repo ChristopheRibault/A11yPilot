@@ -21,4 +21,9 @@ export const reviewPaths = {
   finish: (auditId: string) => `/audits/${auditId}/terminer`,
   reopen: (auditId: string) => `/audits/${auditId}/reprendre`,
   report: (auditId: string) => `/audits/${auditId}/rapport`,
+  /** Déclaration d'accessibilité (spec 5.6, §5). */
+  statement: (auditId: string) => `/audits/${auditId}/declaration`,
+  editStatement: (auditId: string) => `/audits/${auditId}/declaration/modifier`,
+  saveStatement: (auditId: string) => `/audits/${auditId}/declaration/modifier/envoi`,
+  downloadStatement: (auditId: string) => `/audits/${auditId}/declaration/telecharger`,
 };

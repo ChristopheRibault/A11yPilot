@@ -7,9 +7,9 @@ import { NOTHING_TO_FINISH, remainingLabel } from './rate.ts';
 // Fin d'audit et reprise de la relecture (spec 5.5, §4 et §6).
 
 /** Traduit les erreurs du dépôt : audit inconnu, état qui ne permet pas l'action, audit incomplet. */
-function guarded(auditId: string, stateMessage: string, work: () => void): void {
+export function guardedState<T>(auditId: string, stateMessage: string, work: () => T): T {
   try {
-    work();
+    return work();
   } catch (error) {
     if (error instanceof UnknownAuditError) throw new AuditNotFoundError(auditId);
     if (error instanceof AuditStateError) throw new AuditActionError(stateMessage);
@@ -27,10 +27,10 @@ function guarded(auditId: string, stateMessage: string, work: () => void): void 
  * 37 critères à décider. », « Aucune page auditée : rien à terminer. », « Cet audit n’est pas à relire. »).
  */
 export function finishAudit(ctx: ServiceContext, auditId: string): void {
-  guarded(auditId, 'Cet audit n’est pas à relire.', () => ctx.repository.finishAudit(auditId));
+  guardedState(auditId, 'Cet audit n’est pas à relire.', () => ctx.repository.finishAudit(auditId));
 }
 
 /** « Reprendre la relecture » : refus → `AuditActionError` (« Cet audit n’est pas terminé. »). */
 export function reopenAudit(ctx: ServiceContext, auditId: string): void {
-  guarded(auditId, 'Cet audit n’est pas terminé.', () => ctx.repository.reopenAudit(auditId));
+  guardedState(auditId, 'Cet audit n’est pas terminé.', () => ctx.repository.reopenAudit(auditId));
 }

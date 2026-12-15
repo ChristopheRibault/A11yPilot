@@ -20,6 +20,7 @@ import {
   type SampleAudit,
   type SamplePageAudit,
 } from '../sample/index.ts';
+import { checkStatementFields, statementFieldsSchema } from '../statement/fields.ts';
 import { openDatabase } from './schema.ts';
 import {
   AuditExistsError,
@@ -34,6 +35,9 @@ import {
   REVIEW_LIMITS,
   ReviewConflictError,
   ReviewLimitError,
+  StatementConflictError,
+  type StatementInput,
+  type StoredStatement,
   ATTACHMENT_LIMITS,
   AttachmentLimitError,
   UnknownAttachmentError,
@@ -1115,6 +1119,9 @@ export function openSqliteAuditRepository(
       return summaryOf(auditId);
     },
     getAuditReport: (auditId) => getAuditReport(db, auditId),
+    getStatement: (auditId) => getStatement(db, auditId),
+    saveStatement: (input) => saveStatement(db, input, now().toISOString()),
+    findStatementForSite: (siteUrl) => findStatementForSite(db, siteUrl),
     close: () => db.close(),
   };
 }
@@ -1362,4 +1369,61 @@ function deleteAttachment(db: DatabaseSync, auditId: string, attachmentId: numbe
     db.prepare('DELETE FROM attachment WHERE id = ?').run(attachmentId);
     return attachment;
   });
+}
+
+/** Saisie validée à la lecture : base modifiée hors de l'outil → `StoreCorruptError`. */
+function readStatement(row: Row): StoredStatement {
+  const auditId = text(row, 'audit_id');
+  const parsed = statementFieldsSchema.safeParse(json(row, 'fields'));
+  if (!parsed.success) {
+    throw new StoreCorruptError(
+      `déclaration de ${auditId} invalide : ${parsed.error.issues[0]?.message ?? ''}`,
+    );
+  }
+  return {
+    auditId,
+    revision: integer(row, 'revision'),
+    fields: parsed.data,
+    updatedAt: text(row, 'updated_at'),
+  };
+}
+
+function getStatement(db: DatabaseSync, auditId: string): StoredStatement | null {
+  const row = db.prepare('SELECT * FROM statement WHERE audit_id = ?').get(auditId);
+  return row === undefined ? null : readStatement(row);
+}
+
+function saveStatement(db: DatabaseSync, input: StatementInput, at: string): StoredStatement {
+  const { auditId, fields } = input;
+  return transaction(db, () => {
+    const status = statusOf(db, auditId);
+    if (status !== 'done')
+      throw new AuditStateError(auditId, status, 'enregistrer la déclaration de');
+    const [issue] = checkStatementFields(fields);
+    if (issue !== undefined) throw new ReviewLimitError(`${issue.field} : ${issue.message}`);
+    const row = db.prepare('SELECT revision FROM statement WHERE audit_id = ?').get(auditId);
+    const current = row === undefined ? 0 : integer(row, 'revision');
+    if (input.revision !== current) throw new StatementConflictError(current);
+    const revision = current + 1;
+    db.prepare(
+      `INSERT INTO statement (audit_id, fields, revision, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (audit_id) DO UPDATE SET
+         fields = excluded.fields, revision = excluded.revision, updated_at = excluded.updated_at`,
+    ).run(auditId, JSON.stringify(fields), revision, at);
+    return { auditId, revision, fields, updatedAt: at };
+  });
+}
+
+/** Adresse normalisée (casse de l'hôte, barre finale) ; `null` si elle n'en est pas une. */
+const siteKey = (url: string): string | null =>
+  URL.canParse(url) ? new URL(url).href.replace(/\/$/, '') : null;
+
+function findStatementForSite(db: DatabaseSync, siteUrl: string): StoredStatement | null {
+  const key = siteKey(siteUrl);
+  if (key === null) return null;
+  const statements = db
+    .prepare('SELECT * FROM statement ORDER BY updated_at DESC')
+    .all()
+    .map(readStatement);
+  return statements.find((statement) => siteKey(statement.fields.siteUrl) === key) ?? null;
 }

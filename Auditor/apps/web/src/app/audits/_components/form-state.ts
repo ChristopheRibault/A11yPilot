@@ -5,6 +5,7 @@ import {
   nonConformityRows,
   type AuditFormFields,
   type ReviewFormFields,
+  type StatementFormFields,
 } from '../../../server/services/index.ts';
 import {
   IMAGE_OUTCOMES,
@@ -13,6 +14,7 @@ import {
   type AuditFormState,
   type ImageFormState,
   type ReviewFormState,
+  type StatementFormState,
 } from '../_lib/form-posts.ts';
 
 export interface FormSearchParams {
@@ -40,7 +42,7 @@ export function formStateFrom(
 
 /** Titre du document : préfixé « Erreur : » quand le formulaire est réaffiché avec des erreurs. */
 export function formTitle(title: string, searchParams: FormSearchParams): string {
-  const kept = getFlash<AuditFormState>(searchParams.saisie);
+  const kept = getFlash<{ errors: unknown[] }>(searchParams.saisie);
   return kept !== undefined && kept.errors.length > 0 ? `Erreur : ${title}` : title;
 }
 
@@ -89,4 +91,18 @@ export function imageStateFrom(searchParams: ImageSearchParams): ImageFormState 
     message: kept?.message ?? null,
     status,
   };
+}
+
+/** Déclaration : saisie gardée par le dernier envoi (jeton `saisie`), sinon `initial`. */
+export function statementStateFrom(
+  searchParams: FormSearchParams,
+  initial: StatementFormFields,
+): StatementFormState {
+  return (
+    getFlash<StatementFormState>(searchParams.saisie) ?? {
+      fields: initial,
+      errors: [],
+      conflict: false,
+    }
+  );
 }

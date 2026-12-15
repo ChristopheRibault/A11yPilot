@@ -4,6 +4,7 @@ import { getFlash } from '../../../server/flash.ts';
 import {
   getAuditOverview,
   getAuditProgress,
+  reviewPaths,
   type AuditOverview,
   type OverviewPage,
   type PlannedPageView,
@@ -145,6 +146,11 @@ function headerActions(audit: AuditOverview): ReactNode {
     finish?.showReport === true && (
       <ButtonLink key="report" href={finish.reportHref} variant={done ? 'primary' : 'secondary'}>
         Consulter le rapport
+      </ButtonLink>
+    ),
+    done && (
+      <ButtonLink key="statement" href={reviewPaths.statement(audit.id)}>
+        Déclaration d’accessibilité
       </ButtonLink>
     ),
     finish?.canReopen === true && (

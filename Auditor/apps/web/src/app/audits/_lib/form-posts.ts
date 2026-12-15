@@ -12,6 +12,8 @@ import {
   createAudit,
   deleteAudit,
   finishAudit,
+  getStatementFile,
+  getStatementForm,
   launchAudit,
   applyRowAction,
   parseAuditForm,
@@ -21,15 +23,19 @@ import {
   readAuditForm,
   readReviewForm,
   readReviewIntent,
+  readStatementForm,
   removeNonConformity,
   reopenAudit,
   reviewPaths,
   ReviewNotFoundError,
   saveCriterionReview,
+  saveStatementForm,
+  STATEMENT_FILE_NAME,
   updateAudit,
   type AuditFormFields,
   type FieldError,
   type ReviewFormFields,
+  type StatementFormFields,
 } from '../../../server/services/index.ts';
 
 // Envois des formulaires (spec 5.2, §7) : formulaires HTML ordinaires (`method="post"` et adresse
@@ -202,6 +208,51 @@ export const postReopen = (auditId: string): Outcome =>
     reopenAudit(ctx, auditId);
     return `/audits/${auditId}`;
   });
+
+/** Saisie de la déclaration gardée entre deux envois (spec 5.6, §5). */
+export interface StatementFormState {
+  fields: StatementFormFields;
+  errors: FieldError[];
+  /** Révision dépassée : enregistrer de nouveau remplacera la version enregistrée. */
+  conflict: boolean;
+}
+
+/** Envoi des informations de la déclaration (spec 5.6, §5). */
+export const postStatement = (auditId: string, formData: FormData): Outcome =>
+  onAudit(auditId, (ctx) => {
+    const fields = readStatementForm(formData);
+    const result = saveStatementForm(ctx, auditId, fields);
+    if (result.ok) return reviewPaths.statement(auditId);
+    const { errors, conflict } = result;
+    const revision = conflict ? getStatementForm(ctx, auditId).fields.revision : fields.revision;
+    const state: StatementFormState = { fields: { ...fields, revision }, errors, conflict };
+    return `${reviewPaths.editStatement(auditId)}?saisie=${putFlash(state)}`;
+  });
+
+/**
+ * Fichier de la déclaration (spec 5.6, §5.2) ; indisponible ou incomplète : retour à l'aperçu, qui dit
+ * ce qui manque.
+ */
+export function downloadStatement(auditId: string): Response {
+  const state = getDataState();
+  if (state.kind !== 'ready') return redirect('/');
+  let html: string | null = null;
+  try {
+    html = getStatementFile(state.context, auditId);
+  } catch (error) {
+    // Audit inconnu : l'aperçu répond 404.
+    if (!(error instanceof AuditNotFoundError)) throw error;
+  }
+  if (html === null) return redirect(reviewPaths.statement(auditId));
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${STATEMENT_FILE_NAME}"`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
 
 /**
  * Envoi de la saisie d'un critère (spec 5.3, §6.3) : boutons de reprise et « Ajouter » réaffichent le

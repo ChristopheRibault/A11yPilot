@@ -1,4 +1,5 @@
 import {
+  plainText,
   ATTACHMENT_LIMITS,
   AuditStateError,
   PROPOSED_STATUSES,
@@ -49,10 +50,7 @@ export const DECISION_ORIGIN_LABELS: Readonly<Record<DecisionOrigin, string>> = 
   proposal: 'Reprise de la proposition',
 };
 
-/** Texte du référentiel sans liens Markdown (`[texte](#ancre)` → texte) ni accents graves. */
-export function plainText(markdown: string): string {
-  return markdown.replaceAll(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll('`', '');
-}
+export { plainText };
 
 // --- Filtres de la grille ---
 

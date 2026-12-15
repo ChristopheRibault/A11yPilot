@@ -28,3 +28,5 @@ export type {
 } from '../model/index.ts';
 // Étape 5.5 : taux de conformité (calcul pur, sans dépendance).
 export * from '../rate/index.ts';
+// Étape 5.6 : déclaration d'accessibilité (calcul pur, sans dépendance).
+export * from '../statement/index.ts';

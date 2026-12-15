@@ -9,6 +9,7 @@ import { buildSampleJsonReport } from '../report/index.ts';
 import { reportInfoFixture, sampleAuditFixture } from './sample-audit.fixture.ts';
 import {
   AuditIncompleteError,
+  EMPTY_STATEMENT_FIELDS,
   StoreOpenError,
   openSqliteAuditRepository,
   type AuditRepository,
@@ -76,11 +77,11 @@ describe('migration de la base : version 1 → 2 (spec 5.2, §4.1)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 1 });
   });
 
-  it('ouverture : dernière version (5 depuis la 5.5), table audit_run, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (6 depuis la 5.6), table audit_run, clés étrangères cohérentes', async () => {
     const file = await v1Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
     expect(
       db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'audit_run'")
@@ -213,11 +214,11 @@ describe('migration de la base : version 2 → 3 (spec 5.3, §4.4)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
   });
 
-  it('ouverture : dernière version (5 depuis la 5.5), table non_conformity, colonnes ajoutées, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (6 depuis la 5.6), table non_conformity, colonnes ajoutées, clés étrangères cohérentes', async () => {
     const file = await v2Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
     const columns = (table: string) =>
       db
         .prepare(`SELECT name FROM pragma_table_info('${table}')`)
@@ -356,11 +357,11 @@ describe('migration de la base : version 3 → 4 (spec 5.4, §6.2)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
   });
 
-  it('ouverture : dernière version (5 depuis la 5.5), table attachment, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (6 depuis la 5.6), table attachment, clés étrangères cohérentes', async () => {
     const file = await v3Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
     expect(
       db
         .prepare("SELECT name FROM pragma_table_info('attachment')")
@@ -474,11 +475,11 @@ describe('migration de la base : version 4 → 5 (spec 5.5, §4.2)', () => {
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
   });
 
-  it('ouverture : version 5, colonne audit.finished_at vide, clés étrangères cohérentes', async () => {
+  it('ouverture : dernière version (6 depuis la 5.6), colonne audit.finished_at vide, clés étrangères cohérentes', async () => {
     const file = await v4Copy();
     openSqliteAuditRepository(file).close();
     const db = raw(file);
-    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
     expect(
       db
         .prepare("SELECT name FROM pragma_table_info('audit')")
@@ -541,5 +542,85 @@ describe('migration de la base : version 4 → 5 (spec 5.5, §4.2)', () => {
     const db = raw(file);
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
     expect(db.prepare('SELECT count(*) AS n FROM attachment').get()).toEqual({ n: 1 });
+  });
+});
+
+/**
+ * Base enregistrée en version 5 (étape 5.5) : celle de la version 4, dont l'audit de la CLI est
+ * entièrement décidé et terminé le 14 décembre 2026.
+ */
+const V5_DB = fileURLToPath(new URL('./__fixtures__/audits-v5.db', import.meta.url));
+const V5_EXPECTED = fileURLToPath(
+  new URL('./__fixtures__/audits-v5.expected.json', import.meta.url),
+);
+
+interface ExpectedV5 extends Omit<ExpectedV4, 'summaries' | 'audits'> {
+  summaries: StoredAuditSummary[];
+  audits: Record<string, ExpectedV4['audits'][string] & { finishedAt: string | null }>;
+}
+
+async function v5Copy(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'a11y-migration-v5-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'audits.db');
+  await copyFile(V5_DB, file);
+  return file;
+}
+
+describe('migration de la base : version 5 → 6 (spec 5.6, §6)', () => {
+  it('la fixture est bien une base version 5', async () => {
+    const db = raw(await v5Copy());
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+  });
+
+  it('ouverture : version 6, table statement vide, clés étrangères cohérentes', async () => {
+    const file = await v5Copy();
+    openSqliteAuditRepository(file).close();
+    const db = raw(file);
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
+    expect(db.prepare('SELECT count(*) AS n FROM statement').get()).toEqual({ n: 0 });
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' });
+  });
+
+  it('données identiques : résumés, rapports JSON, audits et dates de fin, lancements, journaux, saisies', async () => {
+    const expected = JSON.parse(await readFile(V5_EXPECTED, 'utf8')) as ExpectedV5;
+    const repository = open(await v5Copy());
+    expect(repository.listAudits()).toEqual(expected.summaries);
+    for (const [id, report] of Object.entries(expected.reports)) {
+      const audit = repository.getAudit(id);
+      if (audit === null) throw new Error(`audit ${id} absent`);
+      expect(JSON.parse(JSON.stringify(buildSampleJsonReport(audit, info)))).toEqual(report);
+    }
+    for (const [id, audit] of Object.entries(expected.audits)) {
+      expect(repository.getAudit(id)).toMatchObject(audit);
+      expect(repository.getRun(id)).toEqual(expected.runs[id]);
+    }
+    expect(repository.listDecisions(V2_CLI_ID)).toEqual(expected.decisions);
+    expect(repository.listDecisions(V2_APP_ID)).toEqual(expected.appDecisions);
+    for (const [key, review] of Object.entries(expected.reviews)) {
+      const [pageId = '', criterion = ''] = key.split('/');
+      expect(repository.getCriterionReview(V2_APP_ID, pageId, criterion)).toMatchObject(review);
+    }
+  });
+
+  it('base migrée : déclaration de l’audit terminé enregistrable', async () => {
+    const repository = open(await v5Copy());
+    expect(repository.getStatement(V2_CLI_ID)).toBeNull();
+    const fields = { ...EMPTY_STATEMENT_FIELDS, organisation: 'Ville des Tilleuls' };
+    repository.saveStatement({ auditId: V2_CLI_ID, revision: 0, fields });
+    expect(repository.getStatement(V2_CLI_ID)).toMatchObject({ revision: 1, fields });
+  });
+
+  it('échec au milieu de la migration : base intacte, toujours en version 5', async () => {
+    const file = await v5Copy();
+    // Objet qui gêne la migration : la table existe déjà.
+    const blocker = new DatabaseSync(file);
+    blocker.exec('CREATE TABLE statement (x TEXT)');
+    blocker.close();
+    expect(() => openSqliteAuditRepository(file)).toThrow(StoreOpenError);
+    const db = raw(file);
+    expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+    expect(db.prepare('SELECT count(*) AS n FROM audit').get()).toEqual({ n: 4 });
   });
 });

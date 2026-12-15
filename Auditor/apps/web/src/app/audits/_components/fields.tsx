@@ -74,7 +74,7 @@ export function TextField(
     label: string;
     value: string;
     errors: readonly FieldError[];
-    type?: 'text' | 'url';
+    type?: 'text' | 'url' | 'email' | 'date';
     required?: boolean;
     autoComplete?: string;
     /** Aide sous l'étiquette, reliée au champ (spec UI.2, §5.3). */
@@ -113,14 +113,17 @@ export function TextAreaField(
     value: string;
     errors: readonly FieldError[];
     rows?: number;
+    /** Aide sous l'étiquette, reliée au champ. */
+    hint?: string;
     /** Focus à l'arrivée (non-conformité ajoutée ou retirée sans JavaScript, spec UI.6, §3.5). */
     focusOnLoad?: boolean;
   }>,
 ) {
-  const { error, attributes } = errorProps(props.errors, props.id);
+  const { error, attributes } = errorProps(props.errors, props.id, props.hint !== undefined);
   return (
     <p className="field">
       <label htmlFor={props.id}>{props.label}</label>
+      <FieldHint fieldId={props.id} hint={props.hint} />
       <textarea
         id={props.id}
         name={props.id}

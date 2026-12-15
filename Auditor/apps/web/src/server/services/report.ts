@@ -153,16 +153,23 @@ function pendingMessage(rate: ConformityRate, shown: boolean): string | null {
   return `${PENDING} quand chaque critère aura un statut. ${remainingLabel(rate.notTested)}`;
 }
 
-/** « Échantillon incomplet : 1 page n’a pas pu être auditée (Page 2 · Absente). Elle n’entre pas dans le taux. » */
-function sampleWarning(report: AuditReport): string | null {
+/**
+ * « Échantillon incomplet : 1 page n’a pas pu être auditée (Page 2 · Absente). » suivi de la
+ * conséquence, au singulier ou au pluriel ; `null` si toutes les pages sont auditées.
+ */
+export function sampleWarning(
+  report: AuditReport,
+  one = 'Elle n’entre pas dans le taux.',
+  many = 'Elles n’entrent pas dans le taux.',
+): string | null {
   const failed = report.pages
     .filter((page) => !page.audited)
     .map((page) => headingOf(report, page));
   if (failed.length === 0) return null;
   const list = failed.join(', ');
   return failed.length === 1
-    ? `Échantillon incomplet : 1 page n’a pas pu être auditée (${list}). Elle n’entre pas dans le taux.`
-    : `Échantillon incomplet : ${failed.length} pages n’ont pas pu être auditées (${list}). Elles n’entrent pas dans le taux.`;
+    ? `Échantillon incomplet : 1 page n’a pas pu être auditée (${list}). ${one}`
+    : `Échantillon incomplet : ${failed.length} pages n’ont pas pu être auditées (${list}). ${many}`;
 }
 
 function pageRows(

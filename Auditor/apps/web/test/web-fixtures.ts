@@ -38,6 +38,13 @@ export const REPORT_NON_CONFORMITIES = [
   },
 ] as const;
 
+/**
+ * Audits de l'instance `review` terminés (statuts de l'exemple de la 5.5), réservés à la déclaration
+ * d'accessibilité (spec 5.6) : le premier porte le parcours, le second la reprise du même site.
+ */
+export const STATEMENT_ID = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
+export const STATEMENT_NEXT_ID = '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a';
+
 /** Extrait HTML du 1.1 de l'audit `EVIDENCE_ID` : affiché en texte, jamais interprété. */
 export const SCRIPT_EXCERPT = '<img class="logo" src="logo.png"><script>alert("preuve")</script>';
 /** Image PNG de 1 × 1 pixel. */

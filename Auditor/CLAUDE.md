@@ -153,7 +153,12 @@ Le développeur travaille en JS/TS, React, Next.js.
   - **Tests** : `test/states.int.test.ts`, instance `states` dont les tests remplacent la base.
 - Point d'attention (UI.9) : `notFound()` dans `generateMetadata` perd le titre du document (utiliser `loadTitle`) ; sans JavaScript, un 404 levé par un écran et `error.tsx` donnent une page vide (limite de Next).
 - **Interface pour la démo terminée** (UI.0 à UI.9).
-- Prochaine étape : **Jalon Démo** (voir `docs/plan.md`).
+- Étape **5.6 Brouillon de déclaration d'accessibilité** codée, **pas encore terminée** (spec : `docs/specs/5.6-declaration-accessibilite.md`) ; reste un test rouge, voir le point d'attention :
+  - **Cœur** : module pur `packages/core/src/statement/` (exporté par `/store`) : `checkStatementFields` (valeurs fausses), `missingStatementFields`, `statementAuditFrom` (audit terminé, complet, avec un taux), `buildStatement` (structure affichée par l'écran et écrite dans le fichier), `statementToHtml`. `formatRate`, `rateInputFrom` (`rate/`) et `plainText` (`referential/`) sont passés de l'application au cœur.
+  - **Base en version 6** (ajout seulement) : table `statement` (saisie en JSON, révision) ; `getStatement`, `saveStatement` (`StatementConflictError`), `findStatementForSite` ; fixture `store/__fixtures__/audits-v5.db`.
+  - **Application** : service `statement.ts`, écrans `/audits/<id>/declaration` (aperçu) et `/declaration/modifier`, envoi `/declaration/modifier/envoi`, fichier `/declaration/telecharger` (redirigé vers l'aperçu tant qu'un champ obligatoire manque) ; bouton sur la vue d'ensemble et le rapport d'un audit terminé.
+- Point d'attention (5.6) : un champ natif `date`, `time` ou `datetime-local` garde le focus pendant 4 à 7 appuis sur Tab (jour, mois, année, calendrier). `keyboard` y voit à tort un piège `certain` (12.9) ; `focus-visible` et `new-window` s'arrêtent au premier élément déjà vu, donc la suite de la page n'est pas examinée. Correction à valider.
+- Prochaine étape : correction de ces détecteurs, puis **Jalon Démo** (voir `docs/plan.md`).
 
 ### Ce que contient le POC (référence, `POC/src/`)
 - `collect.ts` + `browser-extract.ts` : collecte du DOM rendu, axe-core.
