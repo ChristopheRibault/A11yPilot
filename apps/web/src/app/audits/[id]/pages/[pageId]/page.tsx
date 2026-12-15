@@ -203,7 +203,7 @@ function Contents({ grid }: Readonly<{ grid: PageGrid }>) {
 
 /** Colonnes de mêmes largeurs dans les treize tableaux (spec UI.5, §5.2). */
 const COLUMNS = [
-  { key: 'criterion', header: 'Critère', width: '5rem' },
+  { key: 'criterion', header: 'Critère', width: '5.5rem' },
   { key: 'title', header: 'Intitulé', unlabelled: true },
   { key: 'proposed', header: 'Proposition', width: '13rem' },
   { key: 'findings', header: 'Constats', width: '9rem' },

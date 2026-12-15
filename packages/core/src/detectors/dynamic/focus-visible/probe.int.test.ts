@@ -308,8 +308,10 @@ describe('probeFocusVisibility : plafond d’appuis', () => {
     expect(probe.framesSkipped).toBeGreaterThan(1);
   });
 
-  it('sans option : plafond par défaut, le parcours se termine aussi (environ 2 s)', async () => {
+  // 500 appuis : environ 2 s en local, parfois plus de 15 s en intégration continue. Délai du test :
+  // celui d'un détecteur pendant un audit (60 s).
+  it('sans option : plafond par défaut, le parcours se termine aussi', async () => {
     const { probe } = await probeFixture('endless-frames.html');
     expect(probe.end).toBe('limit');
-  });
+  }, 60_000);
 });

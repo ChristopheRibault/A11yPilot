@@ -44,6 +44,13 @@
     }
   }
 
+  /* Colonnes fixes : une étiquette plus large que sa colonne passe à la ligne (spec UI.5, §9). */
+  @media (width > 64rem) {
+    .table[data-fixed] {
+      --tag-white-space: normal;
+    }
+  }
+
   /* Impression (spec UI.8, §3.6) : un tableau court n'est pas coupé, son en-tête ne reste pas seul en
      bas d'une page ; un tableau plus haut que la page est coupé quand même. */
   @media print {
@@ -134,6 +141,8 @@
       &[data-stack] {
         display: block;
         overflow-wrap: break-word;
+        /* La cellule empilée est étroite : même règle que pour les colonnes fixes (spec UI.5, §9). */
+        --tag-white-space: normal;
 
         & caption,
         & tbody,

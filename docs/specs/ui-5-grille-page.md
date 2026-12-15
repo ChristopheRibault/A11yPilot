@@ -88,7 +88,7 @@ Sous 40rem, lignes empilées (`stackOnNarrow`, UI.1) : numéro et intitulé, pui
 - **Pages voisines** : navigation « Pages de l'échantillon », liens en forme de bouton secondaire « Page précédente : Page 1 · Accueil », « Page suivante : Page 3 » ; absente pour un échantillon d'une page.
 - **Carte d'outils** : filtres sur une ligne (`InlineFields`), « Filtrer », « Tout afficher » (lien en forme de bouton, filtre actif seulement), nombre de critères affichés en zone de statut ; dessous, « Preuves de la page : Capture pleine page (PNG) · DOM rendu (texte) · Constats hors grille (n) » (région nommée par « Preuves de la page »).
 - **Sommaire** : navigation « Thématiques » (titre de niveau 2), liste en colonnes (`ColumnList`), un lien par thématique affichée (« 1. Images » et son avancement) vers sa section.
-- **Thématiques** : section `thematique-n`, titre « 1. Images », avancement en ligne secondaire, tableau (légende masquée, colonnes fixes : Critère 5rem, Intitulé, Proposition 13rem, Constats 9rem, Statut final 10rem ; lignes empilées sous 40rem), « Retour au sommaire ».
+- **Thématiques** : section `thematique-n`, titre « 1. Images », avancement en ligne secondaire, tableau (légende masquée, colonnes fixes : Critère 5,5rem (5rem avant le §9), Intitulé, Proposition 13rem, Constats 9rem, Statut final 10rem ; lignes empilées sous 40rem), « Retour au sommaire ».
 - **Ligne** : numéro en en-tête de ligne, intitulé en lien vers le critère, proposition (`StatusTag`), constats, statut final (`FinalStatusTag`) suivi de « 2 images » s'il y en a.
 
 ### 5.3 Composants `ui/`
@@ -147,3 +147,13 @@ Défaut signalé par le développeur : les quatre autres colonnes ont une largeu
 - **Jusqu'à 40rem** : lignes empilées, inchangées.
 - *Écarté* : des largeurs en pourcentage. Les étiquettes ne se coupent pas (« Aucun problème détecté ») ; à 641 px, l'intitulé resterait trop étroit.
 - Tests : à 641, 768, 900, 1024, 1025 et 1280 px, chaque intitulé a au moins 20rem de large et rien ne déborde ; ligne entière cliquable vérifiée aussi à 768 px.
+
+## 9. Police large (15 décembre 2026)
+
+Défaut révélé par l'intégration continue : avec la police du système d'Ubuntu, plus large que celle de macOS, l'étiquette « Aucun problème détecté » dépassait de sa colonne (au-delà de 64rem) et faisait défiler la page à 320 px. Un utilisateur sous Linux, ou qui impose sa police, avait le même défaut.
+
+- **Règle** : une étiquette reste sur une ligne tant que la place suffit. Dans un tableau à colonnes fixes ou à lignes empilées, elle passe à la ligne plutôt que de déborder (`--tag-white-space`, posée par `DataTable`, lue par `Tag`). Ailleurs, rien ne change.
+- Colonne « Critère » : 5,5rem au lieu de 5rem, son nom était coupé (« Critèr / e »).
+- *Écarté* : élargir la colonne « Proposition ». L'intitulé passerait sous 20rem à 1025 px, et une police encore plus large déborderait quand même.
+- *Écarté* : embarquer une police. Le défaut resterait pour qui impose la sienne.
+- **Tests** : `useWideFont` impose Verdana ou DejaVu Sans (mêmes largeurs). Les écrans à 320 px et les six largeurs du §8.4 sont vérifiés avec la police du système et avec cette police.

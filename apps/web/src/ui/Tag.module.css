@@ -9,8 +9,9 @@
     font-size: var(--text-sm);
     font-weight: 600;
     line-height: 1.4;
-    /* Une étiquette ne se coupe jamais en deux lignes (spec UI.5, §3.5). */
-    white-space: nowrap;
+    /* Une étiquette ne se coupe pas en deux lignes (spec UI.5, §3.5), sauf dans un conteneur de largeur
+       imposée qui le permet : elle en déborderait avec une police large (§9). */
+    white-space: var(--tag-white-space, nowrap);
     /* Fond gardé à l'impression : il distingue les statuts dans un tableau. */
     print-color-adjust: exact;
 

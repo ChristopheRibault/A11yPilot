@@ -161,3 +161,13 @@ export async function serveFile(html: string): Promise<string> {
   });
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
+
+/**
+ * Impose une police large à toute la page : Verdana (macOS, Windows) ou DejaVu Sans (Linux), de
+ * mêmes largeurs. La police du système change d'un poste à l'autre ; la mise en page doit tenir.
+ */
+export async function useWideFont(page: Page): Promise<void> {
+  await page.addStyleTag({
+    content: ":root { --font-body: Verdana, 'DejaVu Sans', sans-serif !important; }",
+  });
+}

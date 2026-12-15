@@ -1,5 +1,5 @@
 import { describe, expect, inject, it } from 'vitest';
-import { open, type Page } from './app-helpers.ts';
+import { open, useWideFont, type Page } from './app-helpers.ts';
 import { REPORT_ID, REVIEW_ID } from './web-fixtures.ts';
 
 // Socle visuel commun (spec UI.0) : navigation, boutons, champs, affichage à 320 px. Le rendu fin est
@@ -151,7 +151,7 @@ describe('champs : erreur visible autrement que par le texte (spec UI.0, §5.2)'
 });
 
 describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', () => {
-  it.each([
+  const screens: [string, string, string][] = [
     ['liste des audits', web.full, '/'],
     ['nouvel audit', web.creation, '/audits/nouveau'],
     ['écran d’un critère', web.review, `/audits/${REVIEW_ID}/pages/page-1/criteres/1.1`],
@@ -161,13 +161,24 @@ describe('affichage à 320 px : aucun défilement horizontal (spec UI.0, §1)', 
     ['vue d’ensemble terminée', web.review, `/audits/${REPORT_ID}`],
     // Spec UI.5, §6 : grille d'une page.
     ['grille d’une page', web.review, `/audits/${REVIEW_ID}/pages/page-1`],
-  ])('%s', async (_name, base, path) => {
-    const { page } = await open(base, path);
+  ];
+  const overflowAt320 = async (page: Page) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    const overflow = await page.evaluate(
+    return page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
-    expect(overflow).toBeLessThanOrEqual(1);
+  };
+
+  it.each(screens)('%s', async (_name, base, path) => {
+    const { page } = await open(base, path);
+    expect(await overflowAt320(page)).toBeLessThanOrEqual(1);
+  });
+
+  // Spec UI.5, §9 : la police du système est plus large sous Linux.
+  it.each(screens)('%s, police large', async (_name, base, path) => {
+    const { page } = await open(base, path);
+    await useWideFont(page);
+    expect(await overflowAt320(page)).toBeLessThanOrEqual(1);
   });
 });
 

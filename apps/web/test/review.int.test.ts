@@ -5,6 +5,7 @@ import {
   certainFindingsOf,
   open,
   rowsOf,
+  useWideFont,
   type Page,
 } from './app-helpers.ts';
 import { REPORT_ID, REVIEW_ID } from './web-fixtures.ts';
@@ -160,10 +161,16 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
   });
 
   // Spec UI.5, §8.4 : l'intitulé ne paie pas seul le rétrécissement de la fenêtre.
-  it.each([641, 768, 900, 1024, 1025, 1280])(
-    'intitulé lisible à %i px : 20rem au moins, rien ne déborde',
-    async (width) => {
+  // §9 : avec la police du système et avec une police large (celle de Linux l'est davantage).
+  const WIDTHS = [641, 768, 900, 1024, 1025, 1280];
+  it.each([
+    ...WIDTHS.map((width) => ({ width, font: 'police du système' })),
+    ...WIDTHS.map((width) => ({ width, font: 'police large' })),
+  ])(
+    'intitulé lisible à $width px, $font : 20rem au moins, rien ne déborde',
+    async ({ width, font }) => {
       const { page } = await open(base, grid());
+      if (font === 'police large') await useWideFont(page);
       await page.setViewportSize({ width, height: 800 });
       const measures = await page.evaluate(() => {
         const cells = [...document.querySelectorAll('main tbody td')];
@@ -173,8 +180,17 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
           narrowest: Math.min(...titles.map((title) => title.getBoundingClientRect().width)),
           overflowingCells: cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length,
           pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          // Nom de colonne d'un seul mot : sur une ligne, jamais coupé (en-têtes visibles au-delà de 64rem).
+          firstHeaderLines: [...document.querySelectorAll('main thead th:first-child')].map(
+            (header) => {
+              const range = document.createRange();
+              range.selectNodeContents(header);
+              return new Set([...range.getClientRects()].map((rect) => rect.top)).size;
+            },
+          ),
         };
       });
+      if (width > 1024) expect(new Set(measures.firstHeaderLines)).toEqual(new Set([1]));
       expect(measures.titles).toBe(106);
       expect(measures.narrowest).toBeGreaterThanOrEqual(320);
       expect(measures.overflowingCells).toBe(0);
