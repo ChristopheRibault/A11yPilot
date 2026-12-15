@@ -63,6 +63,12 @@ describe('collectSiteFeatures : accès (spec 4.2 §5.2, §5.3)', () => {
     });
   });
 
+  it('page du plan du site : le lien d’évitement, de même adresse, n’est pas l’accès', async () => {
+    const fixture = await useFixture('site/plan-du-site-evitement.html');
+    const { sitemap } = await collectSiteFeatures(fixture.page);
+    expect(sitemap).toMatchObject({ kind: 'link', selector: '#plan', name: 'Plan du site' });
+  });
+
   it('recherche par un champ dans une zone role=search : le champ', async () => {
     const fixture = await useFixture('site/rubrique-1.html');
     const { search } = await collectSiteFeatures(fixture.page);

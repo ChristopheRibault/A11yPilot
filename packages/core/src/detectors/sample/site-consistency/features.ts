@@ -248,7 +248,9 @@ const collectInPage = (settings: CollectSettings): SiteFeatures => {
     if (isLink(el)) {
       const path = new URL(el.href).pathname;
       if (path.toLowerCase().endsWith('.xml')) return false;
-      return sitemapName.test(nameOf(el)) || sitemapPath.test(path);
+      // Lien vers un fragment de la page elle-même (évitement) : sur la page du plan du site, son
+      // adresse évoque toujours le plan ; seul l'intitulé compte.
+      return sitemapName.test(nameOf(el)) || (!toLink(el).fragment && sitemapPath.test(path));
     }
     return isControl(el) && sitemapName.test(nameOf(el));
   };
