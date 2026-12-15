@@ -27,11 +27,11 @@
   ],
   "reports": {
     "6f1c3b9e-1d2a-4c55-9a0e-1f2e3d4c5b6a": {
-      "format": "a11y-auditor/sample-audit",
+      "format": "a11ypilot/sample-audit",
       "formatVersion": 1,
       "notice": "Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.",
       "engine": {
-        "name": "@a11y-auditor/core",
+        "name": "@a11ypilot/core",
         "version": "0.0.0"
       },
       "rgaaVersion": "4.1.2",
@@ -3637,11 +3637,11 @@
       ]
     },
     "0b7e2a4c-8d1f-4e3a-b5c6-7d8e9f0a1b2c": {
-      "format": "a11y-auditor/sample-audit",
+      "format": "a11ypilot/sample-audit",
       "formatVersion": 1,
       "notice": "Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.",
       "engine": {
-        "name": "@a11y-auditor/core",
+        "name": "@a11ypilot/core",
         "version": "0.0.0"
       },
       "rgaaVersion": "4.1.2",

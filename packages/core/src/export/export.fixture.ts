@@ -46,7 +46,7 @@ export function auditReportFixture(
     finishedAt: '2026-12-14T23:30:00.000Z',
     status: 'done',
     rgaaVersion: '4.1.2',
-    engine: { name: '@a11y-auditor/core', version: '1.2.3' },
+    engine: { name: '@a11ypilot/core', version: '1.2.3' },
     pages: [
       reportPageFixture(referential, {}, (id) => statuses['page-1'][id] ?? null),
       {

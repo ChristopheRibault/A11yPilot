@@ -1,4 +1,4 @@
-import type { CriterionReview, FinalStatus } from '@a11y-auditor/core/store';
+import type { CriterionReview, FinalStatus } from '@a11ypilot/core/store';
 import { describe, expect, it } from 'vitest';
 import {
   NOT_TESTED,

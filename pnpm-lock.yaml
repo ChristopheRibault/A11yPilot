@@ -218,7 +218,7 @@ importers:
 
   apps/cli:
     dependencies:
-      '@a11y-auditor/core':
+      '@a11ypilot/core':
         specifier: workspace:*
         version: link:../../packages/core
       playwright:
@@ -227,7 +227,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@a11y-auditor/core':
+      '@a11ypilot/core':
         specifier: workspace:*
         version: link:../../packages/core
       next:

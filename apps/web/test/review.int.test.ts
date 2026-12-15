@@ -53,7 +53,7 @@ describe('grille d’une page (spec 5.3, §6.2)', () => {
   it('titres, fil d’Ariane, adresse, une section et un tableau par thématique', async () => {
     const { page, status } = await open(base, grid());
     expect(status).toBe(200);
-    expect(await page.title()).toBe('Grille : Accueil – A11Y Auditor');
+    expect(await page.title()).toBe('Grille : Accueil – A11yPilot');
     // Spec UI.5, §5.2 : titre de la carte de la vue d'ensemble (« Grille : Accueil » avant).
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Page 1 · Accueil');
     const breadcrumb = page.getByRole('navigation', { name: 'Fil d’Ariane' });
@@ -286,7 +286,7 @@ describe('écran d’un critère (spec 5.3, §6.3)', () => {
   it('critère, tests repliés, proposition et constats regroupés, journal vide', async () => {
     const { page, status } = await open(base, criterion('1.1'));
     expect(status).toBe(200);
-    expect(await page.title()).toBe('Critère 1.1 – Accueil – A11Y Auditor');
+    expect(await page.title()).toBe('Critère 1.1 – Accueil – A11yPilot');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Critère 1.1');
     const main = page.getByRole('main');
     expect(await main.textContent()).toContain(
@@ -442,7 +442,7 @@ describe('saisie d’un critère (spec 5.3, §6.3)', () => {
     await save(page).click();
     const summary = page.getByRole('region', { name: /Le formulaire contient 1 erreur/ });
     await expect.poll(() => summary.count()).toBe(1);
-    expect(await page.title()).toBe('Erreur : Critère 3.2 – Accueil – A11Y Auditor');
+    expect(await page.title()).toBe('Erreur : Critère 3.2 – Accueil – A11yPilot');
     await expect
       .poll(() =>
         summary.evaluate(

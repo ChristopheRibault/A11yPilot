@@ -7,7 +7,7 @@ import {
   type Finding,
   type PageSnapshot,
   type ReportAi,
-} from '@a11y-auditor/core';
+} from '@a11ypilot/core';
 import { describe, expect, it } from 'vitest';
 import { formatSummary } from './summary.ts';
 
@@ -65,7 +65,7 @@ function report(
       runs,
       aggregation: aggregatePage(runs, referential),
     },
-    { engine: { name: '@a11y-auditor/core', version: '0.0.0' }, referential, ai },
+    { engine: { name: '@a11ypilot/core', version: '0.0.0' }, referential, ai },
   );
   if (!('verdicts' in built)) throw new Error('Rapport d’échec inattendu');
   return built;

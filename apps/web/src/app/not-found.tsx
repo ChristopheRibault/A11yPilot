@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { EmptyState, PageHeader } from '../ui/index.ts';
 import { AUDIT_LIST_LINK } from './_components/DataStateNotice.tsx';
 
-export const metadata: Metadata = { title: { absolute: 'Page introuvable – A11Y Auditor' } };
+export const metadata: Metadata = { title: { absolute: 'Page introuvable – A11yPilot' } };
 
 /** Adresse inconnue de l'application. */
 export default function NotFound() {

@@ -1,4 +1,4 @@
-import { PAGE_TYPES } from '@a11y-auditor/core/store';
+import { PAGE_TYPES } from '@a11ypilot/core/store';
 import {
   BLANK_PAGE_TYPE,
   MAX_FORM_PAGES,

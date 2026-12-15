@@ -1,4 +1,4 @@
-import { loadRgaaReferential, openSqliteAuditRepository, engine } from '@a11y-auditor/core/store';
+import { loadRgaaReferential, openSqliteAuditRepository, engine } from '@a11ypilot/core/store';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import {
   INITIAL_PAGE_ROWS,

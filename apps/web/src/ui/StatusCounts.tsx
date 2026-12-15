@@ -1,4 +1,4 @@
-import type { ProposedStatus } from '@a11y-auditor/core/store';
+import type { ProposedStatus } from '@a11ypilot/core/store';
 import { StatusTag } from './StatusTag.tsx';
 import { TagCounts } from './TagCounts.tsx';
 

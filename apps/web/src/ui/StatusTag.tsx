@@ -1,4 +1,4 @@
-import { PROPOSED_STATUS_LABELS, type ProposedStatus } from '@a11y-auditor/core/store';
+import { PROPOSED_STATUS_LABELS, type ProposedStatus } from '@a11ypilot/core/store';
 import { Tag, type TagTone } from './Tag.tsx';
 
 export interface StatusTagProps {

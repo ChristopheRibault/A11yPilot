@@ -8,8 +8,8 @@ import {
   type PageAggregation,
   type ProposedStatus,
   type SampleAudit,
-} from '@a11y-auditor/core/store';
-import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
+} from '@a11ypilot/core/store';
+import { reportInfoFixture, sampleAuditFixture } from '@a11ypilot/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import {
@@ -194,7 +194,7 @@ describe('getAuditOverview (spec 5.1, §6.2)', () => {
       title: 'Essai',
       dateLabel: '10 décembre 2026 à 13:00',
       rgaaVersion: '4.1.2',
-      engineLabel: '@a11y-auditor/core 0.0.0',
+      engineLabel: '@a11ypilot/core 0.0.0',
       aiLabel: 'fake mini, 0,0123 $ dépensés sur 1 $',
       warnings: ['Avertissement de l’échantillon'],
       progress: { decided: 0, total: 212, label: '0 critère décidé sur 212' },

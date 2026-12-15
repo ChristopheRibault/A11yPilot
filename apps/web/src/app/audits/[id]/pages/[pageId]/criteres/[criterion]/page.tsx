@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { REVIEW_LIMITS } from '@a11y-auditor/core/store';
+import { REVIEW_LIMITS } from '@a11ypilot/core/store';
 import {
   getCriterionScreen,
   reviewPaths,

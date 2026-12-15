@@ -15,7 +15,7 @@ Huit cas capturés : adresse inconnue, audit inconnu, critère inconnu, base abs
 **Défauts relevés :**
 
 1. **Message faux** : une page ou un critère inconnu d'un audit **qui existe** affiche « Audit introuvable. Cet audit n'existe pas dans la base ». C'est aussi le cas d'une page non auditable, pour qui en saisit l'adresse.
-2. **Titre de document perdu** : ce même écran a pour titre « A11Y Auditor », sans dire que rien n'a été trouvé (critère 8.6).
+2. **Titre de document perdu** : ce même écran a pour titre « A11yPilot », sans dire que rien n'a été trouvé (critère 8.6).
 3. **Base illisible sans issue** : un message technique (« version du RGAA inconnue : 9.9 »), sans explication, sans action et sans lien de retour. Trois causes très différentes ont le même écran : fichier illisible, base plus récente que l'outil, audit corrompu.
 4. **Écrans d'audit sans repère** : titre « Audit », pas de fil d'Ariane, alors que « Nouvel audit » en a un dans le même état.
 5. **Aucun écran pour une erreur imprévue** : il n'y a pas de fichier `error.tsx`. Next affiche alors son écran par défaut, hors de notre présentation.

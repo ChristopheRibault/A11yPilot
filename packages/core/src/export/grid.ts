@@ -131,7 +131,7 @@ function gridPage(page: AuditReportPage, index: number, referential: RgaaReferen
 }
 
 function contextOf({ name, engine }: AuditReport): string {
-  const tool = `udit réalisé avec l’aide de A11Y Auditor ${engine.version}`;
+  const tool = `udit réalisé avec l’aide d’A11yPilot ${engine.version}`;
   return name === null ? `A${tool}` : `${name}, a${tool}`;
 }
 

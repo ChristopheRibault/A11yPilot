@@ -283,7 +283,7 @@ function buildSampleAudit(referential: RgaaReferential): SampleAudit {
 
 export function reportInfoFixture(referential: RgaaReferential): ReportInfo {
   return {
-    engine: { name: '@a11y-auditor/core', version: '0.0.0' },
+    engine: { name: '@a11ypilot/core', version: '0.0.0' },
     referential,
     ai: { provider: 'fake', model: 'mini', spentUsd: 0.0123, maxUsd: 1 },
   };

@@ -4,7 +4,7 @@ import {
   type PageType,
   type PlannedPage,
   type StoredAudit,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 
 /** Une ligne « page » du formulaire, telle que saisie. */
 export interface AuditFormPage {

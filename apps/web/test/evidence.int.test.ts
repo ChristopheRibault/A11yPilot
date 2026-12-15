@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CAPTURE_PAGE_1, DOM_PAGE_1 } from '@a11y-auditor/core/testing/unit';
+import { CAPTURE_PAGE_1, DOM_PAGE_1 } from '@a11ypilot/core/testing/unit';
 import { describe, expect, inject, it } from 'vitest';
 import { axeViolationsOf, certainFindingsOf, open, rowsOf, type Page } from './app-helpers.ts';
 import { DONE_ID, EVIDENCE_ID, REVIEW_ID, SCRIPT_EXCERPT, TINY_PNG } from './web-fixtures.ts';

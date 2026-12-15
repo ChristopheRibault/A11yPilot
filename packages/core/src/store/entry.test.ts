@@ -10,7 +10,7 @@ const heavyIn = (urls: readonly string[]) =>
 
 const entry = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-describe('point d’entrée léger @a11y-auditor/core/store (spec 5.1, §3)', () => {
+describe('point d’entrée léger @a11ypilot/core/store (spec 5.1, §3)', () => {
   it('témoin : le point d’entrée complet du cœur charge bien les paquets lourds', async () => {
     const urls = await runtimeImports(entry('../index.ts'));
     for (const name of ['@axe-core/playwright', 'axe-core', 'vnu-jar', '@anthropic-ai/sdk']) {
@@ -35,7 +35,7 @@ describe('point d’entrée léger @a11y-auditor/core/store (spec 5.1, §3)', ()
     expect(store.PAGE_TYPES).toContain('plan-du-site');
     expect(typeof store.createDirectoryArtifactStore).toBe('function');
     // Étape 5.2 : identité du moteur (brouillons créés par l'application).
-    expect(store.engine.name).toBe('@a11y-auditor/core');
+    expect(store.engine.name).toBe('@a11ypilot/core');
     expect(store.engine.version).toMatch(/^\d+\.\d+\.\d+/);
     // Étape 5.6 : déclaration d'accessibilité.
     expect(typeof store.buildStatement).toBe('function');

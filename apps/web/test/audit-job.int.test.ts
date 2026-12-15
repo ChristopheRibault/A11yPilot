@@ -11,8 +11,8 @@ import {
   type AuditRepository,
   type Detector,
   type RunProgress,
-} from '@a11y-auditor/core';
-import { connectSharedBrowser, fixtureUrl } from '@a11y-auditor/core/testing';
+} from '@a11ypilot/core';
+import { connectSharedBrowser, fixtureUrl } from '@a11ypilot/core/testing';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { CANCEL_MESSAGE } from '../src/server/services/drafts.ts';
 import { runAudit, type AuditJobDeps } from '../src/server/worker/audit-job.ts';

@@ -130,7 +130,7 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
   it('titre, fil d’Ariane, en-tête, synthèse', async () => {
     const { page, status } = await open(base, report(REPORT_ID));
     expect(status).toBe(200);
-    expect(await page.title()).toBe('Rapport d’audit : Maison des associations – A11Y Auditor');
+    expect(await page.title()).toBe('Rapport d’audit : Maison des associations – A11yPilot');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe(
       'Rapport d’audit : Maison des associations',
     );
@@ -143,7 +143,7 @@ describe('rapport d’audit : /audits/<id>/rapport (spec 5.5, §5.2)', () => {
       'Camille',
       '14 décembre 2026 à 18:00',
       'RGAA 4.1.2',
-      'Audit réalisé avec l’aide de A11Y Auditor 0.0.0 : propositions de l’outil relues et décidées par l’auditeur.',
+      'Audit réalisé avec l’aide d’A11yPilot 0.0.0 : propositions de l’outil relues et décidées par l’auditeur.',
       '86,7 % des critères du RGAA version 4.1.2 sont respectés.',
       'Conformité partielle',
       'Taux moyen de conformité des pages : 92,8 %',

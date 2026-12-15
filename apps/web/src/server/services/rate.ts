@@ -10,4 +10,4 @@ export {
   remainingLabel,
   reportRate,
   type RateSummary,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';

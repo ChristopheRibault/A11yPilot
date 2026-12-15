@@ -246,10 +246,10 @@ describe('setupAi : configuration refusée par le vrai client (sans réseau)', (
 });
 
 describe('setupAi : cache', () => {
-  it('par défaut : ~/.cache/a11y-auditor/llm', () => {
+  it('par défaut : ~/.cache/a11ypilot/llm', () => {
     const { deps } = fakeDeps();
     expect(enabled(setupAi(DEFAULTS, { ANTHROPIC_API_KEY: KEY }, deps)).cacheDir).toBe(
-      join('/home/auditrice', '.cache', 'a11y-auditor', 'llm'),
+      join('/home/auditrice', '.cache', 'a11ypilot', 'llm'),
     );
   });
 

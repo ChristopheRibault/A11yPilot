@@ -1,7 +1,7 @@
 import styles from './SiteHeader.module.css';
 
 /**
- * En-tête commun (spec UI.0, §5.3) : nom de l'outil (lien vers l'accueil), navigation principale, et
+ * En-tête commun (spec UI.0, §5.3) : nom de l'outil (lien vers l'accueil), slogan, navigation principale, et
  * rappel permanent « pré-audit » dans un bandeau fin.
  */
 export function SiteHeader() {
@@ -9,9 +9,12 @@ export function SiteHeader() {
     <header>
       <div className={styles['bar']}>
         <div className={styles['inner']}>
-          <a href="/" className={styles['brand']}>
-            A11Y Auditor
-          </a>
+          <div>
+            <a href="/" className={styles['brand']}>
+              A11yPilot
+            </a>
+            <p className={styles['slogan']}>L’audit d’accessibilité, augmenté par l’IA.</p>
+          </div>
           <nav aria-label="Navigation principale" className={styles['nav']}>
             <ul>
               <li>

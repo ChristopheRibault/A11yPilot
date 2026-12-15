@@ -4,4 +4,4 @@ export {
   attachmentFileName,
   createAttachmentFiles,
   type AttachmentFiles,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';

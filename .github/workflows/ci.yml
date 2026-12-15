@@ -1,6 +1,6 @@
-# Intégration continue du projet Auditor (spec : docs/specs/0.4-integration-continue.md).
+# Intégration continue du projet A11yPilot (spec : docs/specs/0.4-integration-continue.md).
 # Installe Node (.nvmrc) et pnpm (packageManager de package.json), puis lance `pnpm check`.
-name: Auditor CI
+name: A11yPilot CI
 
 on:
   push:
@@ -48,7 +48,7 @@ jobs:
       # Navigateur des tests d'intégration : Chromium à la version fixée par Playwright.
       - name: Lire la version de Playwright
         id: playwright
-        run: echo "version=$(pnpm --filter @a11y-auditor/core exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(pnpm --filter @a11ypilot/core exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
 
       - name: Cache des navigateurs Playwright
         id: playwright-cache
@@ -59,11 +59,11 @@ jobs:
 
       - name: Installer Chromium et ses dépendances système
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter @a11y-auditor/core exec playwright install --with-deps chromium
+        run: pnpm --filter @a11ypilot/core exec playwright install --with-deps chromium
 
       - name: Installer seulement les dépendances système (Chromium en cache)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm --filter @a11y-auditor/core exec playwright install-deps chromium
+        run: pnpm --filter @a11ypilot/core exec playwright install-deps chromium
 
       # Java du Nu Html Checker (spec 1.8) : prérequis du détecteur nu-html et de ses tests.
       - name: Installer Java (Temurin 21)

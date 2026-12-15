@@ -13,7 +13,7 @@ import {
   type ArtifactStore,
   type AuditRepository,
   type RgaaReferential,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import { createAttachmentFiles, type AttachmentFiles } from './services/attachment-files.ts';
 import { createProcessJobRunner, type JobRunner } from './jobs/job-runner.ts';
 

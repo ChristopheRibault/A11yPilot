@@ -1,7 +1,7 @@
-import type { ReportAi } from '@a11y-auditor/core/store';
+import type { ReportAi } from '@a11ypilot/core/store';
 
 // Dans le cœur depuis la 5.7 : le rapport HTML les utilise.
-export { auditTitle, formatDateTime, formatDay, pageHeading } from '@a11y-auditor/core/store';
+export { auditTitle, formatDateTime, formatDay, pageHeading } from '@a11ypilot/core/store';
 
 /** Espace insécable (typographie française : avant « ? », « : », à l'intérieur des guillemets). */
 export const NBSP = '\u00a0';

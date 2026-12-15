@@ -16,7 +16,7 @@ export interface ReportableSampleAudit {
   warnings: string[];
 }
 
-export const SAMPLE_REPORT_FORMAT = 'a11y-auditor/sample-audit';
+export const SAMPLE_REPORT_FORMAT = 'a11ypilot/sample-audit';
 export const SAMPLE_REPORT_FORMAT_VERSION = 1;
 
 /** Rapport d'une page sans son en-tête (format, avertissement, moteur, version, IA). */

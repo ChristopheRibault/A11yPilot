@@ -1,7 +1,7 @@
 import { join } from 'node:path';
-import { loadRgaaReferential } from '@a11y-auditor/core';
-import { createMemoryArtifactStore, openSqliteAuditRepository } from '@a11y-auditor/core/store';
-import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
+import { loadRgaaReferential } from '@a11ypilot/core';
+import { createMemoryArtifactStore, openSqliteAuditRepository } from '@a11ypilot/core/store';
+import { reportInfoFixture, sampleAuditFixture } from '@a11ypilot/core/testing/unit';
 import { describe, expect, inject, it } from 'vitest';
 import {
   REMINDER,
@@ -23,10 +23,7 @@ describe('mise en page commune (spec 5.1, §6)', () => {
     expect(await page.locator('html').getAttribute('lang')).toBe('fr');
     await expect.poll(() => page.getByText(REMINDER).count()).toBe(1);
     expect(
-      await page
-        .getByRole('banner')
-        .getByRole('link', { name: 'A11Y Auditor' })
-        .getAttribute('href'),
+      await page.getByRole('banner').getByRole('link', { name: 'A11yPilot' }).getAttribute('href'),
     ).toBe('/');
     expect(await page.getByRole('contentinfo').count()).toBe(1);
     expect(await page.locator('main#contenu').count()).toBe(1);
@@ -41,7 +38,7 @@ describe('liste des audits : / (spec 5.1, §6.1)', () => {
   it('titre, tableau du plus récent au plus ancien, avancement après décisions', async () => {
     const { page, status } = await open(web.full, '/');
     expect(status).toBe(200);
-    expect(await page.title()).toBe('Audits – A11Y Auditor');
+    expect(await page.title()).toBe('Audits – A11yPilot');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Audits');
     const rows = await rowsOf(page, 'Audits enregistrés');
     // Spec UI.1, §5.3 : quatre colonnes (Audit avec date et pages dessous, État, Avancement, Taux).
@@ -85,7 +82,7 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
   it('titre, fil d’Ariane, informations, avancement', async () => {
     const { page, status } = await open(web.full, `/audits/${AUDIT_ID}`);
     expect(status).toBe(200);
-    expect(await page.title()).toBe('Essai – A11Y Auditor');
+    expect(await page.title()).toBe('Essai – A11yPilot');
     const crumbs = page.getByRole('navigation', { name: 'Fil d’Ariane' });
     expect(await crumbs.getByRole('link', { name: 'Audits' }).getAttribute('href')).toBe('/');
     expect(await crumbs.locator('[aria-current="page"]').textContent()).toBe('Essai');
@@ -93,7 +90,7 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
     for (const text of [
       '10 décembre 2026 à 13:00',
       'RGAA 4.1.2',
-      '@a11y-auditor/core 0.0.0',
+      '@a11ypilot/core 0.0.0',
       'fake mini, 0,0123 $ dépensés sur 1 $',
       'Avertissement de l’échantillon',
       '2 critères décidés sur 212',
@@ -174,7 +171,7 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
     expect(await details.count()).toBe(1);
     expect(await details.getAttribute('open')).toBeNull();
     expect(await details.locator('summary').textContent()).toBe('Détails techniques');
-    expect(await details.textContent()).toContain('@a11y-auditor/core 0.0.0');
+    expect(await details.textContent()).toContain('@a11ypilot/core 0.0.0');
     expect(await details.textContent()).toContain('fake mini, 0,0123 $ dépensés sur 1 $');
   });
 
@@ -192,7 +189,7 @@ describe('vue d’ensemble d’un audit : /audits/<id> (spec 5.1, §6.2)', () =>
       .getByRole('link', { name: 'Audits' })
       .click();
     await page.waitForURL(`${web.full}/`);
-    expect(await page.title()).toBe('Audits – A11Y Auditor');
+    expect(await page.title()).toBe('Audits – A11yPilot');
   });
 
   it('audit sans nom : « Audit du <date> »', async () => {
@@ -207,7 +204,7 @@ describe('erreurs (spec 5.1, §6.3)', () => {
   it('audit inconnu : 404 « Audit introuvable », lien vers la liste', async () => {
     const { page, status } = await open(web.full, '/audits/inconnu');
     expect(status).toBe(404);
-    expect(await page.title()).toBe('Audit introuvable – A11Y Auditor');
+    expect(await page.title()).toBe('Audit introuvable – A11yPilot');
     expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Audit introuvable');
     expect(
       await page

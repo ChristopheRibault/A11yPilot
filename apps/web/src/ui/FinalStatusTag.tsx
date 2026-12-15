@@ -1,4 +1,4 @@
-import type { FinalStatus } from '@a11y-auditor/core/store';
+import type { FinalStatus } from '@a11ypilot/core/store';
 import styles from './FinalStatusTag.module.css';
 import { Tag, type TagTone } from './Tag.tsx';
 

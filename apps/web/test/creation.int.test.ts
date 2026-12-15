@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { fixtureUrl } from '@a11y-auditor/core/testing';
+import { fixtureUrl } from '@a11ypilot/core/testing';
 import { describe, expect, inject, it } from 'vitest';
 import {
   axeViolationsOf,
@@ -58,7 +58,7 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     // Spec UI.1, §5.3 : bouton « Créer un audit » de l'état vide.
     await page.getByRole('main').getByRole('link', { name: 'Créer un audit' }).click();
     await page.waitForURL('**/audits/nouveau');
-    expect(await page.title()).toBe('Nouvel audit – A11Y Auditor');
+    expect(await page.title()).toBe('Nouvel audit – A11yPilot');
   });
 
   // Spec UI.2, §4 : 3 lignes de pages au départ (5 avant).
@@ -112,8 +112,9 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
       'Brouillon en cours de saisie',
     );
     expect(await pageRow(page, 1).getByLabel('Adresse').inputValue()).toBe('https://exemple.fr/');
-    // Spec UI.2, §8 : la nouvelle ligne reçoit le focus (la page s'y place au lieu du haut).
-    expect(await page.evaluate(() => document.activeElement?.id)).toBe('page-3-url');
+    // Spec UI.2, §8 : la nouvelle ligne reçoit le focus (la page s'y place au lieu du haut). Attente :
+    // le navigateur applique `autofocus` après l'affichage de la page.
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('page-3-url');
   });
 
   it('« Ajouter une page » avec JavaScript : ligne ajoutée sur place, sans envoi (spec UI.2, §8)', async () => {
@@ -239,7 +240,7 @@ describe('nouvel audit : formulaire (spec 5.2, §6.1)', () => {
     await page.getByRole('button', { name: 'Créer le brouillon' }).click();
     const summary = page.getByRole('region', { name: /Le formulaire contient 2 erreurs/ });
     await expect.poll(() => summary.count()).toBe(1);
-    expect(await page.title()).toBe('Erreur : Nouvel audit – A11Y Auditor');
+    expect(await page.title()).toBe('Erreur : Nouvel audit – A11yPilot');
     // Focus posé au chargement : `autofocus` sans JavaScript, après l'hydratation sinon.
     await expect
       .poll(() =>
@@ -316,7 +317,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
     await page.getByRole('link', { name: 'Modifier' }).click();
     await page.waitForURL(`**/audits/${id}/modifier`);
     // Spec UI.3, §5.4 : espaces insécables à l'intérieur des guillemets.
-    expect(await page.title()).toBe('Modifier «\u00a0Avant modification\u00a0» – A11Y Auditor');
+    expect(await page.title()).toBe('Modifier «\u00a0Avant modification\u00a0» – A11yPilot');
     expect(await pageRow(page, 1).getByLabel('Adresse').inputValue()).toBe(
       fixtureUrl('site/accueil.html'),
     );
@@ -342,7 +343,7 @@ describe('brouillon : création, modification, suppression (spec 5.2, §6.2)', (
       'Supprimer le brouillon «\u00a0À supprimer\u00a0»\u00a0?',
     );
     expect(await page.title()).toBe(
-      'Supprimer le brouillon «\u00a0À supprimer\u00a0»\u00a0? – A11Y Auditor',
+      'Supprimer le brouillon «\u00a0À supprimer\u00a0»\u00a0? – A11yPilot',
     );
     const main = page.getByRole('main');
     expect(await main.textContent()).toContain(

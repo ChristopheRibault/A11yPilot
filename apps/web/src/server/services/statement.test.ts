@@ -4,7 +4,7 @@ import {
   loadRgaaReferential,
   openSqliteAuditRepository,
   statementToHtml,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import {
   rateExampleStatuses,
   recordStatuses,
@@ -13,7 +13,7 @@ import {
   sampleAuditFixture,
   sampleAuditSubset,
   statementFieldsFixture,
-} from '@a11y-auditor/core/testing/unit';
+} from '@a11ypilot/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import { AuditNotFoundError } from './audits.ts';
@@ -42,7 +42,7 @@ async function setup() {
   const repository = openSqliteAuditRepository(':memory:', { now: () => current });
   onTestFinished(() => repository.close());
   const ctx = testContext(repository, {
-    engine: { name: '@a11y-auditor/core', version: '2.0.0' },
+    engine: { name: '@a11ypilot/core', version: '2.0.0' },
   });
   const finished = async (id: string, audit = sampleAuditFixture(referential)) => {
     await repository.saveAudit({
@@ -131,7 +131,7 @@ describe('getStatementForm : valeurs proposées (spec 5.6, §3.2, §5.1 et §10.
       blankForm({
         siteUrl: 'https://exemple.fr/',
         establishedOn: '2026-12-15',
-        tools: 'A11Y Auditor 0.0.0',
+        tools: 'A11yPilot 0.0.0',
       }),
     );
     // Jamais prérempli : déclarer un navigateur que personne n'a utilisé serait faux.
@@ -176,7 +176,7 @@ describe('getStatementForm : valeurs proposées (spec 5.6, §3.2, §5.1 et §10.
     repository.saveStatement({
       auditId: AUDIT_ID,
       revision: 0,
-      fields: statementFieldsFixture({ tools: ['Inspecteur de code', 'A11Y Auditor 1.2.3'] }),
+      fields: statementFieldsFixture({ tools: ['Inspecteur de code', 'A11yPilot 1.2.3'] }),
     });
     setNow('2027-03-02T10:00:00.000Z');
     await finished(NEXT_ID);
@@ -186,7 +186,7 @@ describe('getStatementForm : valeurs proposées (spec 5.6, §3.2, §5.1 et §10.
       testEnvironments: 'Firefox et NVDA\nSafari et VoiceOver',
       establishedOn: '2027-03-02',
       updatedOn: '',
-      tools: 'Inspecteur de code\nA11Y Auditor 0.0.0',
+      tools: 'Inspecteur de code\nA11yPilot 0.0.0',
       revision: 0,
     });
     expect(form.sourceNote).toBe(
@@ -194,6 +194,17 @@ describe('getStatementForm : valeurs proposées (spec 5.6, §3.2, §5.1 et §10.
     );
     // Rien n'est enregistré avant « Enregistrer ».
     expect(repository.getStatement(NEXT_ID)).toBeNull();
+  });
+
+  it('saisie enregistrée sous l’ancien nom de l’outil : ligne remplacée, pas doublée', async () => {
+    const { ctx, repository, finished } = await setup();
+    repository.saveStatement({
+      auditId: AUDIT_ID,
+      revision: 0,
+      fields: statementFieldsFixture({ tools: ['A11Y Auditor 0.0.0', 'Inspecteur de code'] }),
+    });
+    await finished(NEXT_ID);
+    expect(getStatementForm(ctx, NEXT_ID).fields.tools).toBe('A11yPilot 0.0.0\nInspecteur de code');
   });
 
   it('audit inconnu ou brouillon : AuditNotFoundError', async () => {

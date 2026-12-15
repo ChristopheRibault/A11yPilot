@@ -3,7 +3,7 @@ import {
   PROPOSED_STATUS_LABELS,
   type ProposedStatus,
   type ReportAi,
-} from '@a11y-auditor/core';
+} from '@a11ypilot/core';
 
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? 's' : ''}`;

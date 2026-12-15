@@ -1,4 +1,4 @@
-import { readOds, sheetOf } from '@a11y-auditor/core/testing/unit';
+import { readOds, sheetOf } from '@a11ypilot/core/testing/unit';
 import { describe, expect, inject, it } from 'vitest';
 import { certainFindingsOf, open, serveFile, type Page } from './app-helpers.ts';
 import { LARGE_ID, REPORT_ID, REVIEW_ID } from './web-fixtures.ts';

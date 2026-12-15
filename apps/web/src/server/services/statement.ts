@@ -14,7 +14,7 @@ import {
   type StatementAuditResult,
   type StatementField,
   type StatementFields,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import type { ServiceContext } from '../context.ts';
 import type { FieldError } from './audit-form.ts';
 import { AuditNotFoundError } from './audits.ts';
@@ -184,7 +184,9 @@ function finishedDay(report: AuditReport, timeZone: string): string {
     : new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date(report.finishedAt));
 }
 
-const TOOL_NAME = 'A11Y Auditor';
+const TOOL_NAME = 'A11yPilot';
+/** Nom de l'outil jusqu'au 15 décembre 2026 : encore présent dans des saisies enregistrées. */
+const FORMER_TOOL_NAME = 'A11Y Auditor';
 
 /** Saisie du même site sauf les dates, ou propositions tirées de l'audit (spec 5.6, §5.1, §10.2). */
 function suggestedForm(
@@ -203,7 +205,7 @@ function suggestedForm(
     };
   }
   const tools = previous.fields.tools.map((line) =>
-    line.startsWith(`${TOOL_NAME} `) ? tool : line,
+    [TOOL_NAME, FORMER_TOOL_NAME].some((name) => line.startsWith(`${name} `)) ? tool : line,
   );
   return {
     fields: formFrom({ ...previous.fields, establishedOn, updatedOn: '', tools }, 0),

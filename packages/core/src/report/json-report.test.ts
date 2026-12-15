@@ -13,7 +13,7 @@ import {
 } from './json-report.ts';
 
 const referential = loadRgaaReferential('4.1.2');
-const engine = { name: '@a11y-auditor/core', version: '0.0.0' };
+const engine = { name: '@a11ypilot/core', version: '0.0.0' };
 
 const snapshot: PageSnapshot = {
   requestedUrl: 'http://127.0.0.1:4000/page.html',
@@ -108,7 +108,7 @@ describe('buildJsonReport : en-têtes', () => {
       engine,
       rgaaVersion: '4.1.2',
     });
-    expect(report.format).toBe('a11y-auditor/page-audit');
+    expect(report.format).toBe('a11ypilot/page-audit');
     expect(report.formatVersion).toBe(1);
     expect(report.notice).toContain('pas un audit officiel');
   });

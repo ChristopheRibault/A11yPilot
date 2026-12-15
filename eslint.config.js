@@ -47,8 +47,8 @@ export default defineConfig(
         {
           paths: [
             {
-              name: '@a11y-auditor/core',
-              message: 'Services : point d’entrée léger @a11y-auditor/core/store seulement.',
+              name: '@a11ypilot/core',
+              message: 'Services : point d’entrée léger @a11ypilot/core/store seulement.',
             },
           ],
           patterns: [
@@ -57,7 +57,7 @@ export default defineConfig(
               message: 'La couche de services ne dépend ni de Next ni de React (spec 5.1, §4).',
             },
             {
-              group: ['@a11y-auditor/core/testing', '@a11y-auditor/core/testing/*'],
+              group: ['@a11ypilot/core/testing', '@a11ypilot/core/testing/*'],
               message: 'Outils de test : jamais dans le code des services.',
             },
           ],

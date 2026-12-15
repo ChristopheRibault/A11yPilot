@@ -4,7 +4,7 @@ import {
   type Evidence,
   type Finding,
   type Level,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import type { ServiceContext } from '../context.ts';
 import { auditTitle, pageHeading } from './format.ts';
 import { guarded, pageIndex, pageView } from './review-access.ts';

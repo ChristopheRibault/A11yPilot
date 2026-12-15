@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { fixtureUrl } from '@a11y-auditor/core/testing';
+import { fixtureUrl } from '@a11ypilot/core/testing';
 import { describe, expect, it } from 'vitest';
 
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
@@ -24,7 +24,7 @@ describe('a11y-audit (vrai binaire, processus séparé)', () => {
       { timeout: 25_000, env: withoutAiVariables(process.env) },
     );
     const report = JSON.parse(stdout) as Record<string, unknown>;
-    expect(report).toMatchObject({ format: 'a11y-auditor/page-audit', rgaaVersion: '4.1.2' });
+    expect(report).toMatchObject({ format: 'a11ypilot/page-audit', rgaaVersion: '4.1.2' });
     expect(report['summary']).toMatchObject({ non_conforme: 0 });
     expect(report['ai']).toBeNull();
   });

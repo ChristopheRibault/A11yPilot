@@ -16,7 +16,7 @@ import { DataStateNotice, NEW_AUDIT_HREF, NoAuditsNotice } from './_components/D
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: { absolute: 'Audits – A11Y Auditor' } };
+export const metadata: Metadata = { title: { absolute: 'Audits – A11yPilot' } };
 
 interface Props {
   searchParams: Promise<Partial<Record<typeof LIST_NOTICE_PARAM, string | string[]>>>;

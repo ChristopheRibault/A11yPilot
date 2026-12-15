@@ -22,7 +22,7 @@ const {
   loadRgaaReferential,
   openSqliteAuditRepository,
   setupAi,
-} = await import('@a11y-auditor/core');
+} = await import('@a11ypilot/core');
 const { chromium } = await import('playwright');
 const { runAudit } = await import('../server/worker/audit-job.ts');
 

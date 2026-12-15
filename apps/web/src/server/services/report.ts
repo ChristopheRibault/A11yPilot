@@ -3,21 +3,21 @@ import {
   type ReportFailedCriterion as FailedCriterionView,
   type ReportPageFailures as PageFailuresView,
   type ReportView,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import type { ServiceContext } from '../context.ts';
 import { AuditNotFoundError } from './audits.ts';
 import { reviewPaths } from './review-paths.ts';
 
 // Rapport d'audit consultable (spec 5.5, §5.2 ; UI.8, §5.1) : contenu du cœur, liens de l'application.
 
-export { sampleWarning } from '@a11y-auditor/core/store';
+export { sampleWarning } from '@a11ypilot/core/store';
 export type {
   ReportCriterionRow,
   ReportNonConformityCounts,
   ReportNonConformityView,
   ReportPageRow,
   ReportTheme,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 
 export interface ReportFailedCriterion extends Omit<FailedCriterionView, 'images'> {
   /** Images de l'auditeur : lien vers le fichier, intitulé par la légende. */

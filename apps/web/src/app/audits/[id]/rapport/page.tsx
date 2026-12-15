@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import type { FinalStatus, SampleCriterionStatus, UserImpact } from '@a11y-auditor/core/store';
+import type { FinalStatus, SampleCriterionStatus, UserImpact } from '@a11ypilot/core/store';
 import {
   getExportScreen,
   getReportScreen,

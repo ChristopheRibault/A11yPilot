@@ -31,7 +31,7 @@ export interface AiSetupDeps {
   createClient(config: LlmClientConfig): LlmClient;
   /** Défaut : `createLlmGateway`. */
   createGateway?: (client: LlmClient, options: LlmGatewayOptions) => LlmGateway;
-  /** Dossier personnel : base du cache par défaut (`~/.cache/a11y-auditor/llm`). */
+  /** Dossier personnel : base du cache par défaut (`~/.cache/a11ypilot/llm`). */
   homeDir: string;
 }
 
@@ -125,7 +125,7 @@ export function setupAi(options: AiOptions, env: EngineEnv, deps: AiSetupDeps): 
 
   const budget = createLlmBudget(options.budgetUsd);
   const cacheDir = options.cache
-    ? (read(env, 'A11Y_LLM_CACHE_DIR') ?? join(deps.homeDir, '.cache', 'a11y-auditor', 'llm'))
+    ? (read(env, 'A11Y_LLM_CACHE_DIR') ?? join(deps.homeDir, '.cache', 'a11ypilot', 'llm'))
     : null;
   try {
     const gateway = (deps.createGateway ?? createLlmGateway)(client, {

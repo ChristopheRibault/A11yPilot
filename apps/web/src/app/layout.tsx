@@ -7,7 +7,8 @@ import { MAIN_ID, SiteFooter, SiteHeader, SkipLink } from '../ui/index.ts';
 
 export const metadata: Metadata = {
   // Le modèle ne vaut que pour les segments enfants : les écrans de la racine donnent leur titre complet.
-  title: { template: '%s – A11Y Auditor', default: 'A11Y Auditor' },
+  title: { template: '%s – A11yPilot', default: 'A11yPilot' },
+  description: 'L’audit d’accessibilité, augmenté par l’IA.',
   robots: { index: false, follow: false },
 };
 

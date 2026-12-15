@@ -60,14 +60,14 @@ Chaque élément : ce qu'il est aujourd'hui, puis une suggestion. Les choix sont
 
 ### 3.4 En-tête
 
-- Aujourd'hui : fond bleu, « A11Y Auditor » (lien vers l'accueil) et une phrase de rappel « Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel. » sur la même ligne, qui passe à la ligne sur un écran étroit.
+- Aujourd'hui : fond bleu, « A11yPilot » (lien vers l'accueil) et une phrase de rappel « Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel. » sur la même ligne, qui passe à la ligne sur un écran étroit.
 - Suggestion :
   - nom de l'outil à gauche, **navigation** courte à droite : « Audits », « Nouvel audit » ;
   - rappel « pré-audit » gardé en permanence (principe du projet), mais plus discret : bandeau fin sous l'en-tête, ou phrase courte en petit texte.
 
 ### 3.5 Pied de page
 
-- Aujourd'hui : une ligne grise « A11Y Auditor : outil de pré-audit selon le RGAA 4.1.2. ».
+- Aujourd'hui : une ligne grise « A11yPilot : outil de pré-audit selon le RGAA 4.1.2. ».
 - Suggestion : garder la sobriété ; y ajouter la version du moteur et, éventuellement, le rappel « pas un audit officiel » s'il quitte l'en-tête.
 
 ### 3.6 Boutons
@@ -183,7 +183,7 @@ Jetons gardés : fond, texte, texte secondaire, lien, bordure (champs, 4,5:1), f
 - **`StatusTag`** (proposition de l'outil) : `Tag` en contour ; non conforme → `danger`, à vérifier → `warning`, aucun problème détecté → `success`, non applicable → `neutral`, non évalué → `pending`.
 - **`Notice`** : `variant` (`info` par défaut, `success`, `warning`, `error`) en `data-variant`, liseré et fond du ton ; le texte annonce toujours le type (« Action impossible : … »).
 - **`SiteHeader`** : nom de l'outil (lien vers l'accueil) et `nav` « Navigation principale » (« Audits » → `/`, « Nouvel audit » → `/audits/nouveau`) sur la bande bleue ; dessous, bandeau fin au ton `warning` avec le rappel inchangé.
-- **`SiteFooter`** : « A11Y Auditor \<version du moteur> : outil de pré-audit selon le RGAA 4.1.2. »
+- **`SiteFooter`** : « A11yPilot \<version du moteur> : outil de pré-audit selon le RGAA 4.1.2. »
 
 Les étiquettes des statuts finaux et de l'état de l'audit sont posées par les écrans (UI.1, UI.4 à UI.8) avec `Tag` en plein ; aucune correspondance statut → ton dans `ui/` hors `StatusTag`.
 
@@ -224,3 +224,12 @@ Relevés sur les captures après les premiers styles :
 - `StatusTag` n'a pas de module CSS : il compose `Tag` (exception dans `structure.test.ts`).
 
 Restent aux étapes des écrans : identifiants de page coupés au trait d'union dans les tableaux étroits, bouton « Reprendre la proposition » suivi de son explication sur la même ligne, mise en page de la section « Fin d'audit ».
+
+## 8. Nom et slogan (15 décembre 2026)
+
+- L'application s'appelle **A11yPilot** (avant : « A11Y Auditor »). Slogan : « L'audit d'accessibilité, augmenté par l'IA. »
+- En-tête : nom (lien vers l'accueil), slogan dessous en petit texte, hors du lien. Le rappel « pré-audit » reste : le slogan ne dit pas que l'outil ne fait que proposer.
+- Le slogan sert aussi de description du document (`meta description`).
+- Partout : titres des écrans, pied de page, rapport, grille exportée, déclaration, paquets (`@a11ypilot/…`), format des rapports JSON (`a11ypilot/page-audit`, `a11ypilot/sample-audit`), dossier du cache (`~/.cache/a11ypilot/llm`).
+- Gardés : la commande `a11y-audit` et les variables `A11Y_…`, qui décrivent le domaine et non le nom du produit.
+- Déclaration reprise d'une saisie qui cite l'ancien nom : la ligne est remplacée, pas doublée.

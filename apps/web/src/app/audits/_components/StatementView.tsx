@@ -3,8 +3,8 @@ import type {
   StatementBlock,
   StatementInline,
   StatementItem,
-} from '@a11y-auditor/core/store';
-import { missingMark } from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
+import { missingMark } from '@a11ypilot/core/store';
 
 // Aperçu de la déclaration (spec 5.6, §6) : la même structure que le fichier téléchargé. Les clés par
 // rang conviennent : le texte est recalculé en entier à chaque affichage.

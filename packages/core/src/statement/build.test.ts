@@ -100,7 +100,7 @@ describe('buildStatement : texte officiel (spec 5.6, §3 et §10.1)', () => {
       '- Firefox et NVDA',
       '- Safari et VoiceOver',
       '### Les outils utilisés lors de l’évaluation',
-      '- A11Y Auditor 1.2.3',
+      '- A11yPilot 1.2.3',
       '### Pages du site ayant fait l’objet de la vérification de conformité',
       '- Accueil (https://exemple.fr/)',
       '- https://exemple.fr/contact',

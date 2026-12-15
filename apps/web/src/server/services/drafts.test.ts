@@ -3,8 +3,8 @@ import {
   loadRgaaReferential,
   openSqliteAuditRepository,
   type AuditRepository,
-} from '@a11y-auditor/core/store';
-import { reportInfoFixture, sampleAuditFixture } from '@a11y-auditor/core/testing/unit';
+} from '@a11ypilot/core/store';
+import { reportInfoFixture, sampleAuditFixture } from '@a11ypilot/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import type { AuditFormFields } from './audit-form.ts';
@@ -87,7 +87,7 @@ describe('createAudit, updateAudit, deleteAudit (spec 5.2, §6.1)', () => {
       name: 'Médiathèque des Tilleuls',
       auditor: 'Camille',
       useAi: true,
-      engine: { name: '@a11y-auditor/core', version: '0.0.0' },
+      engine: { name: '@a11ypilot/core', version: '0.0.0' },
       plan: {
         pages: [
           { url: 'https://exemple.fr/', label: 'Accueil', type: 'accueil' },

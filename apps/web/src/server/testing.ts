@@ -4,7 +4,7 @@ import {
   loadRgaaReferential,
   type ArtifactStore,
   type AuditRepository,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import type { ServiceContext } from './context.ts';
 import type { AttachmentFiles } from './services/attachment-files.ts';
 import type { JobRunner } from './jobs/job-runner.ts';
@@ -92,7 +92,7 @@ export function testContext(
     repository,
     referential: loadRgaaReferential('4.1.2'),
     timeZone: 'Europe/Paris',
-    engine: { name: '@a11y-auditor/core', version: '0.0.0' },
+    engine: { name: '@a11ypilot/core', version: '0.0.0' },
     newId: () => `00000000-0000-4000-8000-${String(++next).padStart(12, '0')}`,
     aiAvailable: false,
     artifactsFor,

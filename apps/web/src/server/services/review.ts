@@ -12,7 +12,7 @@ import {
   type FindingCounts,
   type NonConformity,
   type ProposedStatus,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import type { ServiceContext } from '../context.ts';
 import type { FieldError } from './audit-form.ts';
 import { findingDetailGroups, type FindingDetailGroup } from './evidence.ts';

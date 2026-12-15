@@ -1,4 +1,4 @@
-// Point d'entrée léger (`@a11y-auditor/core/store`, spec 5.1) : base des audits, référentiel, libellés,
+// Point d'entrée léger (`@a11ypilot/core/store`, spec 5.1) : base des audits, référentiel, libellés,
 // sans navigateur ni détecteurs ni modèle de langage.
 // Étape 5.2 : identité du moteur, à déplacer depuis le point d'entrée complet (tests rouges en attendant).
 export { engine } from '../engine-identity.ts';

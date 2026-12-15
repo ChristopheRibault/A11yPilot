@@ -4,7 +4,7 @@ import {
   loadRgaaReferential,
   openSqliteAuditRepository,
   type SampleAudit,
-} from '@a11y-auditor/core/store';
+} from '@a11ypilot/core/store';
 import {
   largeSampleAudit,
   rateExampleStatuses,
@@ -14,7 +14,7 @@ import {
   sampleAuditFixture,
   sampleAuditSubset,
   sheetOf,
-} from '@a11y-auditor/core/testing/unit';
+} from '@a11ypilot/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import { AuditNotFoundError } from './audits.ts';

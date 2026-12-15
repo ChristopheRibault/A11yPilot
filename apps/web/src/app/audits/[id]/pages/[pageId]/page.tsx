@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ServiceContext } from '../../../../../server/context.ts';
-import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS } from '@a11y-auditor/core/store';
+import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS } from '@a11ypilot/core/store';
 import {
   getPageGrid,
   parseGridFilters,

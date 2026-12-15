@@ -28,7 +28,7 @@ En-tête en liste de définitions, synthèse en phrases, tableau de l'échantill
 
 ### 3.1 En-tête (recommandé)
 
-`PageHeader` : titre inchangé, étiquette d'état, ligne « Camille · RGAA 4.1.2 · terminé le 14 décembre 2026 à 18:00 », bouton « Retour à l'audit ». La mention « Audit réalisé avec l'aide de A11Y Auditor… » passe en fin de rapport.
+`PageHeader` : titre inchangé, étiquette d'état, ligne « Camille · RGAA 4.1.2 · terminé le 14 décembre 2026 à 18:00 », bouton « Retour à l'audit ». La mention « Audit réalisé avec l'aide d'A11yPilot… » passe en fin de rapport.
 
 ### 3.2 Synthèse en cartes (recommandé)
 

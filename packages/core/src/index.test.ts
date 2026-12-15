@@ -4,7 +4,7 @@ import { engine } from './index.ts';
 
 describe('engine', () => {
   it('porte le nom du paquet core', () => {
-    expect(engine.name).toBe('@a11y-auditor/core');
+    expect(engine.name).toBe('@a11ypilot/core');
   });
 
   it('porte la version déclarée dans package.json', () => {
