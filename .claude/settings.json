@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "deny": [
-      "Edit(/POC/**)",
-      "Write(/POC/**)",
-      "NotebookEdit(/POC/**)"
-    ]
-  }
-}

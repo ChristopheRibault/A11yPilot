@@ -1,18 +1,12 @@
-# Intégration continue du projet Auditor (spec : Auditor/docs/specs/0.4-integration-continue.md).
-# Installe Node (Auditor/.nvmrc) et pnpm (packageManager d'Auditor/package.json), puis lance `pnpm check`.
+# Intégration continue du projet Auditor (spec : docs/specs/0.4-integration-continue.md).
+# Installe Node (.nvmrc) et pnpm (packageManager de package.json), puis lance `pnpm check`.
 name: Auditor CI
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'Auditor/**'
-      - '.github/workflows/auditor-ci.yml'
   pull_request:
     branches: [main]
-    paths:
-      - 'Auditor/**'
-      - '.github/workflows/auditor-ci.yml'
   workflow_dispatch:
 
 # Le workflow ne fait que lire le code.
@@ -29,9 +23,6 @@ jobs:
     name: typecheck, lint, tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: Auditor
     steps:
       # Actions épinglées par empreinte de commit (version en commentaire, mise à jour par Dependabot).
       - name: Récupérer le code
@@ -42,14 +33,14 @@ jobs:
       - name: Installer pnpm (version de packageManager)
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: Auditor/package.json
+          package_json_file: package.json
 
       - name: Installer Node (version de .nvmrc) et le cache pnpm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: Auditor/.nvmrc
+          node-version-file: .nvmrc
           cache: pnpm
-          cache-dependency-path: Auditor/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Installer les dépendances (lockfile exact)
         run: pnpm install --frozen-lockfile
