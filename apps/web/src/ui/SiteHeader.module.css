@@ -25,15 +25,46 @@
     }
   }
 
+  /* Version du logo accordée au thème. */
+  .brand .logoDark {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .brand .logoLight {
+      display: none;
+    }
+
+    :root:not([data-theme='light']) .brand .logoDark {
+      display: block;
+    }
+  }
+
+  :root[data-theme='dark'] .brand .logoLight {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .brand .logoDark {
+    display: block;
+  }
+
   .slogan {
     margin: 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
   }
 
-  .nav {
+  /* Navigation et réglage du thème : à droite, l'un sous l'autre quand la place manque. */
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-4);
     margin-inline-start: auto;
+  }
 
+  .nav {
     & ul {
       display: flex;
       flex-wrap: wrap;

@@ -1,47 +1,51 @@
-/* Jetons du design system (spec 5.1, §6.4). Couleurs en #rrggbb, vérifiées par paires (tokens.test.ts). */
+/* Jetons du design system (spec 5.1, §6.4). Couleurs : light-dark(clair, sombre), vérifiées par
+   paires dans les deux modes (tokens.test.ts ; spec UI.11, §4). Les contrastes cités sont ceux du mode clair. */
 @layer reset, tokens, base, components;
 
 @layer tokens {
   :root {
+    /* Apparence du système, sauf choix de l'utilisateur (ThemeSelect). */
+    color-scheme: light dark;
+
     /* Fond de page : texte 16,7:1, texte secondaire 7,5:1, lien 7,8:1, bordure 4,5:1, focus 4,3:1. */
-    --color-bg: #ffffff;
-    --color-text: #1e1e1e;
-    --color-text-muted: #555555;
-    --color-link: #0b4fa8;
-    --color-border: #767676;
-    --color-focus: #d64d00;
+    --color-bg: light-dark(#ffffff, #121a2b);
+    --color-text: light-dark(#1e1e1e, #e6eaf2);
+    --color-text-muted: light-dark(#555555, #a9b4c6);
+    --color-link: light-dark(#0b4fa8, #8ab8ff);
+    --color-border: light-dark(#767676, #7d8aa0);
+    --color-focus: light-dark(#d64d00, #ffb054);
 
     /* Surface (en-têtes de tableau, survol) : texte 15,4:1, secondaire 6,9:1, lien 7,2:1, focus 3,9:1. */
-    --color-surface: #f4f6f9;
+    --color-surface: light-dark(#f4f6f9, #1b2538);
     /* Séparations décoratives (cartes, lignes de tableau) : 1,4:1 sur le fond. */
-    --color-border-subtle: #d5dae2;
+    --color-border-subtle: light-dark(#d5dae2, #3a4863);
 
     /* En-tête (spec UI.0, §9) : blanc, fond du logo ; navigation au bleu des liens. */
-    --color-header-bg: #ffffff;
-    --color-header-text: #0b4fa8;
+    --color-header-bg: light-dark(#ffffff, #121a2b);
+    --color-header-text: light-dark(#0b4fa8, #8ab8ff);
 
     /* Accent (spec UI.0, §5.1) : bleu nuit ; texte 14,2:1, survol 10,4:1. */
-    --color-accent: #1b2a4a;
-    --color-accent-hover: #2b3f6b;
-    --color-accent-text: #ffffff;
+    --color-accent: light-dark(#1b2a4a, #a9c7ff);
+    --color-accent-hover: light-dark(#2b3f6b, #c9dcff);
+    --color-accent-text: light-dark(#ffffff, #121a2b);
 
     /* Action destructrice, champ en erreur : texte blanc 6,6:1, sur le fond 6,6:1. */
-    --color-danger-strong: #b42318;
-    --color-danger-strong-hover: #8f1c13;
+    --color-danger-strong: light-dark(#b42318, #ff9a8f);
+    --color-danger-strong-hover: light-dark(#8f1c13, #ffb9b1);
 
     /* Tons (étiquettes, encadrés) : le libellé porte l'information, la couleur l'accompagne. */
-    --color-danger-bg: #fbe9e9;
-    --color-danger-text: #8a1c1c;
-    --color-warning-bg: #fff4d6;
-    --color-warning-text: #6b4a00;
-    --color-success-bg: #e6f4ea;
-    --color-success-text: #1d5e2c;
-    --color-neutral-bg: #eceff3;
-    --color-neutral-text: #3d4652;
-    --color-pending-bg: #f3eefa;
-    --color-pending-text: #533a7a;
-    --color-info-bg: #eef4fb;
-    --color-info-text: #0b4fa8;
+    --color-danger-bg: light-dark(#fbe9e9, #4a1c1c);
+    --color-danger-text: light-dark(#8a1c1c, #ffb4ab);
+    --color-warning-bg: light-dark(#fff4d6, #43330a);
+    --color-warning-text: light-dark(#6b4a00, #f5d38a);
+    --color-success-bg: light-dark(#e6f4ea, #173d22);
+    --color-success-text: light-dark(#1d5e2c, #9fdcae);
+    --color-neutral-bg: light-dark(#eceff3, #2c3647);
+    --color-neutral-text: light-dark(#3d4652, #cdd5e1);
+    --color-pending-bg: light-dark(#f3eefa, #36264f);
+    --color-pending-text: light-dark(#533a7a, #d3bdf5);
+    --color-info-bg: light-dark(#eef4fb, #17335c);
+    --color-info-text: light-dark(#0b4fa8, #a9cbff);
 
     /* Espacements. */
     --space-1: 0.25rem;
@@ -69,5 +73,21 @@
     --focus-ring: 3px solid var(--color-focus);
     --focus-offset: 2px;
     --content-width: 72rem;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* Papier : toujours clair (spec UI.11, §6). */
+  @media print {
+    :root,
+    :root[data-theme] {
+      color-scheme: light;
+    }
   }
 }

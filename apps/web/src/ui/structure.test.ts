@@ -55,6 +55,23 @@ describe('le style vit dans ui/ (spec 5.1, §6.4)', () => {
     expect(files('../app/').filter((file) => file.endsWith('.css'))).toEqual([]);
   });
 
+  // Spec UI.11, §7 : une couleur écrite hors des jetons n'aurait qu'une valeur pour les deux modes.
+  it('aucune couleur en dur hors de tokens.css', () => {
+    const sheets = files('./').filter((file) => file.endsWith('.css') && file !== 'tokens.css');
+    expect(sheets.length).toBeGreaterThan(0);
+    for (const file of sheets) {
+      const css = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8').replace(
+        /\/\*[\s\S]*?\*\//g,
+        '',
+      );
+      const literals =
+        css.match(
+          /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|lab)a?\(|(?<=:[^;{}]*)(?<![\w-])(?:white|black)(?![\w-])/gi,
+        ) ?? [];
+      expect(literals, file).toEqual([]);
+    }
+  });
+
   it('un module CSS par composant', () => {
     const ui = files('./');
     const components = ui.filter((file) => /^[A-Z]\w+\.tsx$/.test(file));
@@ -63,8 +80,8 @@ describe('le style vit dans ui/ (spec 5.1, §6.4)', () => {
     // KeyFigure (24) ; UI.5 : FinalStatusTag, InlineFields, ColumnList (27) ; RowLink (28) ;
     // UI.6 : SplitLayout, ChoiceGroup, ConditionalFields (31) ; UI.7 : SeparatedList,
     // LabelledValue (33) ; UI.8 : TagCounts, Disclosure, ThumbnailList (36) ;
-    // UI.10 : StepList (37).
-    expect(components.length).toBe(37);
+    // UI.10 : StepList (37) ; UI.11 : ThemeSelect (38).
+    expect(components.length).toBe(38);
     // StatusTag et StatusCounts n'ont pas de style propre : ils composent Tag (spec UI.0, §5.3) et
     // TagCounts (spec UI.8, §5.2).
     const missing = components.filter(

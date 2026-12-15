@@ -1,5 +1,6 @@
 import { AUDIT_LIST_HREF, HOME_HREF, NEW_AUDIT_HREF } from '../paths.ts';
 import styles from './SiteHeader.module.css';
+import { ThemeSelect } from './ThemeSelect.tsx';
 
 /**
  * En-tête commun (spec UI.0, §5.3) : logo (lien vers l'accueil ; §9), slogan, navigation principale, et
@@ -13,20 +14,39 @@ export function SiteHeader() {
           <div>
             <a href={HOME_HREF} className={styles['brand']}>
               {/* eslint-disable-next-line @next/next/no-img-element -- petit fichier déjà réduit à la bonne taille */}
-              <img src="/logo.png" alt="A11yPilot" width={624} height={168} />
+              <img
+                src="/logo.png"
+                alt="A11yPilot"
+                width={624}
+                height={168}
+                className={styles['logoLight']}
+              />
+              {/* Une seule version affichée, selon le thème (spec UI.11, §5) ; l'autre n'est pas chargée. */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- petit fichier déjà réduit à la bonne taille */}
+              <img
+                src="/logo-sombre.png"
+                alt="A11yPilot"
+                width={624}
+                height={168}
+                loading="lazy"
+                className={styles['logoDark']}
+              />
             </a>
             <p className={styles['slogan']}>L’audit d’accessibilité, augmenté par l’IA.</p>
           </div>
-          <nav aria-label="Navigation principale" className={styles['nav']}>
-            <ul>
-              <li>
-                <a href={AUDIT_LIST_HREF}>Audits</a>
-              </li>
-              <li>
-                <a href={NEW_AUDIT_HREF}>Nouvel audit</a>
-              </li>
-            </ul>
-          </nav>
+          <div className={styles['tools']}>
+            <nav aria-label="Navigation principale" className={styles['nav']}>
+              <ul>
+                <li>
+                  <a href={AUDIT_LIST_HREF}>Audits</a>
+                </li>
+                <li>
+                  <a href={NEW_AUDIT_HREF}>Nouvel audit</a>
+                </li>
+              </ul>
+            </nav>
+            <ThemeSelect />
+          </div>
         </div>
       </div>
       <div className={styles['reminder']}>

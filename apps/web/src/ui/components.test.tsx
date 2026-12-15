@@ -179,9 +179,12 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(html).toMatch(/^(?:<link rel="preload"[^>]*>)?<header/);
     // Spec UI.0, §9 : le logo remplace le nom écrit ; son texte de remplacement nomme le lien.
     const brand = /<a href="\/"[^>]*>(.*?)<\/a>/.exec(html)?.[1];
-    expect(brand).toMatch(/^<img[^>]*\/>$/);
-    expect(brand).toContain('src="/logo.png"');
-    expect(brand).toContain('alt="A11yPilot"');
+    // Spec UI.11, §5 : une version du logo par apparence ; la feuille de style n'en affiche qu'une.
+    const logos = brand?.match(/<img[^>]*\/>/g) ?? [];
+    expect(logos).toHaveLength(2);
+    expect(logos[0]).toContain('src="/logo.png"');
+    expect(logos[1]).toContain('src="/logo-sombre.png"');
+    for (const logo of logos) expect(logo).toContain('alt="A11yPilot"');
     expect(html).toMatch(element('p', 'L’audit d’accessibilité, augmenté par l’IA.'));
     expect(html).toContain(
       'Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.',
@@ -195,6 +198,24 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     // Spec UI.10, §3 : la liste n'est plus à la racine.
     expect(nav).toMatch(element('a', 'Audits', 'href="/audits"'));
     expect(nav).toMatch(element('a', 'Nouvel audit', 'href="/audits/nouveau"'));
+  });
+
+  it('SiteHeader : réglage du thème, étiquette visible, trois choix (spec UI.11, §3)', () => {
+    const html = renderToStaticMarkup(<SiteHeader />);
+    const id = /<label[^>]*for="([^"]+)"[^>]*>Thème<\/label>/.exec(html)?.[1];
+    expect(id).toBeDefined();
+    const select = new RegExp(`<select[^>]*id="${id}"[^>]*>(.*?)</select>`).exec(html)?.[1];
+    expect(
+      [...(select ?? '').matchAll(/value="([^"]+)"[^>]*>([^<]+)</g)].map(([, value, label]) => [
+        value,
+        label,
+      ]),
+    ).toEqual([
+      ['system', 'Système'],
+      ['light', 'Clair'],
+      ['dark', 'Sombre'],
+    ]);
+    expect(html.indexOf('</nav>')).toBeLessThan(html.indexOf('<select'));
   });
 
   it('StepList : liste ordonnée, une étape titrée par élément (spec UI.10, §5)', () => {

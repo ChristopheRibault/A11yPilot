@@ -29,14 +29,21 @@ export const REMINDER =
 
 const referential = loadRgaaReferential('4.1.2');
 
+/** Navigateur : JavaScript (actif par défaut) et apparence du système (claire par défaut). */
+export interface OpenOptions {
+  javaScript?: boolean;
+  colorScheme?: 'light' | 'dark';
+}
+
 /** Contexte où seule l'application testée (et le serveur des fixtures) est joignable. */
 export async function appContext(
   base: string,
-  options: { javaScript?: boolean } = {},
+  options: OpenOptions = {},
 ): Promise<{ context: BrowserContext; blocked: string[] }> {
   const { context, blockedRequests } = await newGuardedContext({
     allowedOrigins: [base],
     javaScriptEnabled: options.javaScript ?? true,
+    colorScheme: options.colorScheme ?? 'light',
   });
   onTestFinished(async () => {
     await context.close();
@@ -48,7 +55,7 @@ export async function appContext(
 export async function open(
   base: string,
   path: string,
-  options: { javaScript?: boolean } = {},
+  options: OpenOptions = {},
 ): Promise<{ page: Page; status: number | null }> {
   const { context } = await appContext(base, options);
   const page = await context.newPage();
@@ -116,8 +123,9 @@ export async function certainFindingsOf(
   name: string,
   base: string,
   path: string,
+  options: OpenOptions = {},
 ): Promise<string[]> {
-  const { context } = await appContext(base);
+  const { context } = await appContext(base, options);
   const result = await auditPage(context, new URL(path, base).href, {
     detectors: DETECTORS(),
     referential,

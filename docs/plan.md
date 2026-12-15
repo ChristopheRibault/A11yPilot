@@ -175,6 +175,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 - [x] **UI.8 Rapport d'audit** (`/audits/<id>/rapport`, spec : `docs/specs/ui-8-rapport.md`).
 - [x] **UI.9 Pages d'état** (spec : `docs/specs/ui-9-pages-etat.md`) : page introuvable (404), base non configurée, absente ou illisible, erreur imprévue.
 - [x] **UI.10 Page d'accueil** (`/`, spec : `docs/specs/ui-10-page-accueil.md`) : présentation de l'outil, la même pour tous ; la liste des audits passe à `/audits`. Prépare les comptes utilisateurs.
+- [x] **UI.11 Mode sombre** (spec : `docs/specs/ui-11-mode-sombre.md`) : apparence du système par défaut, ou choix clair / sombre dans l'en-tête ; chaque couleur vérifiée par contraste dans les deux modes ; version sombre du logo.
 
 **Jalon Démo** : scénario de démonstration déroulé de bout en bout (création, lancement, relecture, fin d'audit, rapport) sur un site d'essai, captures à l'appui.
 

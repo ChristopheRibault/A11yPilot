@@ -13,6 +13,8 @@ export interface GuardedContextOptions extends OpenFixtureOptions {
   allowedOrigins?: readonly string[];
   /** `false` : navigateur sans JavaScript (formulaires de l'application sans script, spec 5.3). */
   javaScriptEnabled?: boolean;
+  /** Apparence demandée par le système (`prefers-color-scheme`) ; clair par défaut (spec UI.11, §7). */
+  colorScheme?: 'light' | 'dark';
 }
 
 export interface OpenedFixture {
@@ -69,6 +71,7 @@ export async function newGuardedContext(
     viewport: options.viewport ?? DEFAULT_VIEWPORT,
     locale: 'fr-FR',
     javaScriptEnabled: options.javaScriptEnabled ?? true,
+    colorScheme: options.colorScheme ?? 'light',
   });
   const blockedRequests: string[] = [];
   await context.route('**/*', async (route) => {

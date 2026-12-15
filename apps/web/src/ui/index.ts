@@ -35,4 +35,6 @@ export * from './StatusTag.tsx';
 export * from './StepList.tsx';
 export * from './Tag.tsx';
 export * from './TagCounts.tsx';
+export * from './theme.ts';
+export * from './ThemeSelect.tsx';
 export * from './ThumbnailList.tsx';

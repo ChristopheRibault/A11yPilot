@@ -234,7 +234,7 @@ Restent aux étapes des écrans : identifiants de page coupés au trait d'union 
 - Gardés : la commande `a11y-audit` et les variables `A11Y_…`, qui décrivent le domaine et non le nom du produit.
 - Déclaration reprise d'une saisie qui cite l'ancien nom : la ligne est remplacée, pas doublée.
 
-## 9. Logo et en-tête blanc (15 décembre 2026)
+## 9. Logo et en-tête blanc (15 décembre 2026 ; mode sombre : spec UI.11)
 
 - Le logo remplace le nom écrit dans l'en-tête : image dans le lien vers l'accueil, texte de remplacement « A11yPilot », 48 px de haut. Le slogan reste en texte, dessous.
 - **En-tête blanc** au lieu du bleu nuit : le logo a trois couleurs (bleu nuit, bleu vif, vert), qu'une version blanche perdrait, et son bleu nuit disparaîtrait sur le même fond. Les liens de navigation prennent le bleu des liens (`#0b4fa8`).
