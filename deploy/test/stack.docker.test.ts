@@ -184,3 +184,34 @@ describe('audit lancé dans le conteneur (spec 6.1, §5 et §7)', () => {
     expect((await ask('/audits')).body).toContain('Jardin botanique');
   });
 });
+
+describe('sauvegardes (spec 6.1, §16)', () => {
+  const backup = (...args: string[]) => stack.compose('run', '--rm', '-T', 'backup', ...args);
+
+  it('conteneur sans privilèges, sans réseau et sans clé de l’IA', async () => {
+    const inside = (...command: string[]) => stack.compose('exec', '-T', 'backup', ...command);
+    expect(await inside('id', '-u')).not.toMatch(/^0\b/);
+    expect(await inside('printenv')).not.toContain(FAKE_KEY);
+    const interfaces = await inside('ls', '/sys/class/net');
+    expect(interfaces.split(/\s+/)).not.toContain('eth0');
+  });
+
+  it('sauvegarde, perte des données, restauration : audits retrouvés', async () => {
+    await createDraft('Théâtre des Marronniers', 'https://exemple.fr/');
+    const name = /allytandem-\S+\.tar\.gz/.exec(await backup('sauvegarder'))?.[0] ?? '';
+    expect(await backup('lister')).toContain(name);
+    // L'application ne voit pas les archives.
+    expect((await stack.exec('ls', '-A', '/backups')).trim()).toBe('');
+
+    // Données en service : restauration refusée.
+    await expect(backup('restaurer', name)).rejects.toThrow(/Restauration refusée/);
+
+    await stack.compose('down');
+    await stack.removeData();
+    await backup('restaurer', name);
+    await stack.compose('up', '--detach', '--wait');
+    expect((await ask('/audits')).body).toContain('Théâtre des Marronniers');
+    // L'application écrit bien dans les données restaurées.
+    await createDraft('Office de tourisme', 'https://exemple.fr/');
+  });
+});

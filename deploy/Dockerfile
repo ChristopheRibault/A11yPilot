@@ -40,12 +40,14 @@ COPY --from=sources /app ./
 COPY --from=build /app/apps/web/.next apps/web/.next
 
 # Données : seul dossier accessible en écriture, avec /tmp (système de fichiers en lecture seule, compose.yaml).
-RUN mkdir /data && chown node:node /data
+# Sauvegardes : volume du service `backup`, que l'application n'a pas.
+RUN mkdir /data /backups && chown node:node /data /backups
 VOLUME /data
 USER node
 ENV NODE_ENV=production \
   HOME=/tmp \
   A11Y_DATA_DIR=/data \
+  A11Y_BACKUP_DIR=/backups \
   A11Y_LLM_CACHE_DIR=/data/llm-cache \
   A11Y_PUBLIC_ONLY=1
 # Le processus d'audit est lancé depuis le dossier de l'application.

@@ -131,6 +131,10 @@ La ligne de commande et l'application partagent la même base. En ligne de comma
 
 Une version plus récente de l'outil peut mettre la base à jour à l'ouverture ; une version antérieure ne peut alors plus l'ouvrir.
 
+## Mise en ligne privée
+
+Pour partager l'application avec quelques personnes invitées, sur un serveur avec Docker : mot de passe par invité, HTTPS, adresses internes refusées aux audits, sauvegarde chaque nuit. Le [guide de déploiement](docs/deploiement.md) explique comment installer, mettre à jour, sauvegarder et restaurer. Ce n'est pas prévu pour une ouverture au public.
+
 ## Structure
 
 ```
@@ -161,6 +165,7 @@ AllyTandem/
 │           │                  (consignes, demande, conversion des verdicts en constats) ;
 │           │                  sample/site-consistency : détecteur d'échantillon 11.3, 12.1, 12.2, 12.4, 12.5
 │           │                  (relevé sur chaque page, comparaison des pages)
+│           ├── backup/        Sauvegardes de l'installation en ligne : archives, restauration, chaque nuit
 │           ├── llm/           Passerelle LLM : clients Anthropic et compatible OpenAI, client factice,
 │           │                  réponse validée par Zod, nouvelles tentatives, plafond de coût,
 │           │                  cache des réponses (mémoire ou fichiers)
@@ -175,10 +180,11 @@ AllyTandem/
 │           │                  d'un audit, statuts finaux et journal des décisions
 │           └── test-support/  Outils de test (harnais navigateur : serveur des fixtures, openFixture,
 │                              useDetectorContext ; serveur HTTP qui imite un fournisseur LLM)
-├── deploy/                Installation en ligne : image Docker, Caddy et leurs tests
+├── deploy/                Installation en ligne : image Docker, Caddy, service de sauvegarde, leurs tests
 ├── fixtures/
 │   └── pages/             Pages HTML servies en local aux tests d'intégration (un dossier par famille)
 └── docs/
+    ├── deploiement.md     Guide de mise en ligne privée : installer, mettre à jour, sauvegarder, restaurer
     ├── couverture.md      Les 106 critères, leurs détecteurs et ce qu'ils vérifient
     ├── plan.md            Plan de travail et avancement
     ├── architecture.md    Architecture cible, modèle de données, règles de gestion

@@ -68,7 +68,28 @@ services:
       retries: 12
     logging: *logging
 
+  # Sauvegarde chaque nuit (spec 6.1, §16.2). Seul à voir le volume des archives ; ni réseau, ni clé d'IA.
+  # Commandes : docker compose run --rm backup sauvegarder | lister | restaurer <archive>
+  backup:
+    image: allytandem
+    # Image construite par le service `app`, jamais cherchée dans un registre.
+    pull_policy: never
+    restart: unless-stopped
+    entrypoint: ['node', '/app/packages/core/src/backup/main.ts']
+    command: ['planifier']
+    volumes:
+      - data:/data
+      - backups:/backups
+    network_mode: none
+    read_only: true
+    tmpfs: ['/tmp']
+    init: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
 volumes:
   data:
+  backups:
   caddy-data:
   caddy-config:

@@ -69,6 +69,8 @@ export interface Stack {
   compose(...args: string[]): Promise<string>;
   /** Commande dans le conteneur de l'application. */
   exec(...command: string[]): Promise<string>;
+  /** Supprime le volume des données (conteneurs arrêtés), comme après une perte du disque. */
+  removeData(): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -121,5 +123,12 @@ export async function startStack(): Promise<Stack> {
     await stop().catch(() => undefined);
     throw error;
   }
-  return { compose, exec: (...command) => compose('exec', '-T', 'app', ...command), stop };
+  return {
+    compose,
+    exec: (...command) => compose('exec', '-T', 'app', ...command),
+    removeData: async () => {
+      await run('docker', ['volume', 'rm', `${PROJECT}_data`]);
+    },
+    stop,
+  };
 }

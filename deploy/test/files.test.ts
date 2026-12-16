@@ -93,3 +93,52 @@ describe('bac à sable de Chromium (spec 6.1, §6)', () => {
       expect(allowed, name).not.toContain(name);
   });
 });
+
+describe('sauvegardes (spec 6.1, §16.2)', () => {
+  /** Bloc d'un service de compose.yaml (deux espaces de retrait). */
+  const service = (name: string) =>
+    new RegExp(`^  ${name}:\\n((?:    .*\\n|\\n)+)`, 'm').exec(read('deploy/compose.yaml'))?.[1] ??
+    '';
+
+  it('service `backup` : ni réseau, ni clé de l’IA, système de fichiers en lecture seule', () => {
+    const backup = service('backup');
+    expect(backup).toMatch(/^\s+network_mode: none$/m);
+    expect(backup).not.toMatch(/env_file|ports:/);
+    expect(backup).toMatch(/^\s+read_only: true$/m);
+    expect(backup).toMatch(/cap_drop: \[ALL\]/);
+    expect(backup).toContain('- backups:/backups');
+  });
+
+  it('l’application ne voit pas les sauvegardes', () => {
+    expect(service('app')).toContain('- data:/data');
+    expect(service('app')).not.toContain('backups');
+  });
+});
+
+describe('guide de déploiement (spec 6.1, §11)', () => {
+  const guide = () => read('docs/deploiement.md');
+
+  it.each([
+    'Installer',
+    'Mettre à jour',
+    'Ajouter ou retirer un invité',
+    'Sauvegarder',
+    'Copier les sauvegardes hors du serveur',
+    'Restaurer',
+  ])('section « %s »', (title) => {
+    expect(guide().split('\n')).toContain(`## ${title}`);
+  });
+
+  it('chaque fichier du dépôt cité existe', () => {
+    const cited = [...guide().matchAll(/\bdeploy\/[\w.-]+/g)].map(([name]) => name);
+    expect(cited).toContain('deploy/compose.yaml');
+    // Créés sur le serveur à partir de leur modèle.
+    const created = new Set(['deploy/.env', 'deploy/invites']);
+    for (const name of cited)
+      if (!created.has(name)) expect(existsSync(path(name)), name).toBe(true);
+  });
+
+  it('cité par le README', () => {
+    expect(read('README.md')).toContain('(docs/deploiement.md)');
+  });
+});

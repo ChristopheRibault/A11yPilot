@@ -193,7 +193,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 - [ ] **6.1 Mise en ligne privée** (spec : `docs/specs/6.1-mise-en-ligne-privee.md`) : quelques invités, un seul serveur avec Docker, SQLite gardé ; mot de passe par invité, adresses internes refusées, sauvegardes. Le Jalon D est à faire avant d'inviter quelqu'un.
   - [x] Lot 1, sécurité du moteur : filtre de sortie (`A11Y_PUBLIC_ONLY`), bac à sable et environnement réduit de Chromium.
   - [x] Lot 2, image Docker et accès : `deploy/`, `pnpm test:deploy`.
-  - [ ] Lot 3, sauvegardes et guide de déploiement.
+  - [x] Lot 3, sauvegardes (service `backup`) et guide `docs/deploiement.md`.
   - [ ] Mise en ligne.
 
 ## Phase 7 : une IA qui vérifie et couvre plus de critères
