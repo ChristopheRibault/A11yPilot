@@ -1,4 +1,4 @@
-import { loadRgaaReferential } from '@a11ypilot/core/store';
+import { loadRgaaReferential } from '@allytandem/core/store';
 
 /**
  * Critères couverts par au moins un détecteur, par mode de vérification (spec UI.10, §6). Tous les

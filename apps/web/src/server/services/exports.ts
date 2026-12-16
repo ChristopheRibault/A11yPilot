@@ -5,7 +5,7 @@ import {
   reportFileOf,
   type AuditReport,
   type GridOptions,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import type { ServiceContext } from '../context.ts';
 import { AuditNotFoundError } from './audits.ts';
 import { quoted } from './format.ts';

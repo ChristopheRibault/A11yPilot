@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS, engine } from '@a11ypilot/core/store';
+import { PROPOSED_STATUSES, PROPOSED_STATUS_LABELS, engine } from '@allytandem/core/store';
 import { describe, expect, it } from 'vitest';
 import {
   Breadcrumb,
@@ -184,8 +184,8 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(logos).toHaveLength(2);
     expect(logos[0]).toContain('src="/logo.png"');
     expect(logos[1]).toContain('src="/logo-sombre.png"');
-    for (const logo of logos) expect(logo).toContain('alt="A11yPilot"');
-    expect(html).toMatch(element('p', 'L’audit d’accessibilité, augmenté par l’IA.'));
+    for (const logo of logos) expect(logo).toContain('alt="AllyTandem"');
+    expect(html).toMatch(element('p', 'L’audit d’accessibilité, à deux avec l’IA.'));
     expect(html).toContain(
       'Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.',
     );
@@ -232,7 +232,9 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
   it('SiteFooter : pied de page, version du moteur', () => {
     const html = renderToStaticMarkup(<SiteFooter />);
     expect(html).toMatch(/^<footer/);
-    expect(html).toContain(`A11yPilot ${engine.version} : outil de pré-audit selon le RGAA 4.1.2.`);
+    expect(html).toContain(
+      `AllyTandem ${engine.version} : outil de pré-audit selon le RGAA 4.1.2.`,
+    );
   });
 
   it('Notice : contenu rendu, information par défaut', () => {

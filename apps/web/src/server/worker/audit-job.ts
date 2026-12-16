@@ -12,7 +12,7 @@ import {
   type SampleAudit,
   type SampleDetector,
   type StoredAudit,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import type { Browser } from 'playwright';
 import { CANCEL_MESSAGE } from '../services/drafts.ts';
 

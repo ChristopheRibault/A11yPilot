@@ -14,10 +14,10 @@ COPY apps/cli/package.json apps/cli/
 FROM manifests AS build
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm --filter @a11ypilot/web build && rm -rf apps/web/.next/cache
+RUN pnpm --filter @allytandem/web build && rm -rf apps/web/.next/cache
 
 FROM manifests AS production
-RUN pnpm install --frozen-lockfile --prod --filter '@a11ypilot/web...'
+RUN pnpm install --frozen-lockfile --prod --filter '@allytandem/web...'
 
 # Sources exécutées par Node (cœur, processus d'audit). Droits de lecture rétablis : ceux des fichiers
 # copiés dépendent de la machine, et l'application tourne sous un autre compte.

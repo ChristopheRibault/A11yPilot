@@ -16,8 +16,8 @@ export function SiteHeader() {
               {/* eslint-disable-next-line @next/next/no-img-element -- petit fichier déjà réduit à la bonne taille */}
               <img
                 src="/logo.png"
-                alt="A11yPilot"
-                width={624}
+                alt="AllyTandem"
+                width={748}
                 height={168}
                 className={styles['logoLight']}
               />
@@ -25,14 +25,14 @@ export function SiteHeader() {
               {/* eslint-disable-next-line @next/next/no-img-element -- petit fichier déjà réduit à la bonne taille */}
               <img
                 src="/logo-sombre.png"
-                alt="A11yPilot"
-                width={624}
+                alt="AllyTandem"
+                width={748}
                 height={168}
                 loading="lazy"
                 className={styles['logoDark']}
               />
             </a>
-            <p className={styles['slogan']}>L’audit d’accessibilité, augmenté par l’IA.</p>
+            <p className={styles['slogan']}>L’audit d’accessibilité, à deux avec l’IA.</p>
           </div>
           <div className={styles['tools']}>
             <nav aria-label="Navigation principale" className={styles['nav']}>

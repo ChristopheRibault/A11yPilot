@@ -10,12 +10,12 @@ import {
   type ReportAi,
   type SampleAudit,
   type SampleJsonReport,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import { describe, expect, it } from 'vitest';
 import { formatSampleSummary } from './sample-summary.ts';
 
 const referential = loadRgaaReferential('4.1.2');
-const engine = { name: '@a11ypilot/core', version: '0.0.0' };
+const engine = { name: '@allytandem/core', version: '0.0.0' };
 
 function snapshot(url: string, warnings: string[] = []): PageSnapshot {
   return {

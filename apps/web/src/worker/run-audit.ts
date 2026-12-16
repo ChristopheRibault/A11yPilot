@@ -23,7 +23,7 @@ const {
   openNetworkGuard,
   openSqliteAuditRepository,
   setupAi,
-} = await import('@a11ypilot/core');
+} = await import('@allytandem/core');
 const { chromium } = await import('playwright');
 const { runAudit } = await import('../server/worker/audit-job.ts');
 

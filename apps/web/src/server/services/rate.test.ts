@@ -5,7 +5,7 @@ import {
   type AuditReportCriterion,
   type ConformityRate,
   type FinalStatus,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import { describe, expect, it } from 'vitest';
 import {
   CONFORMITY_LEVEL_LABELS,
@@ -86,7 +86,7 @@ function report(statuses: Record<string, Partial<Record<string, FinalStatus>>>):
     finishedAt: null,
     status: 'review',
     rgaaVersion: '4.1.2',
-    engine: { name: '@a11ypilot/core', version: '0.0.0' },
+    engine: { name: '@allytandem/core', version: '0.0.0' },
     pages: [
       {
         id: 'page-1',

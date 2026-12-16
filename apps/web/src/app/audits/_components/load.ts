@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { StoreCorruptError } from '@a11ypilot/core/store';
+import { StoreCorruptError } from '@allytandem/core/store';
 import { getDataState, type DataState, type ServiceContext } from '../../../server/context.ts';
 import { AuditNotFoundError, ReviewNotFoundError } from '../../../server/services/index.ts';
 

@@ -1,4 +1,4 @@
-// Outils de test sans navigateur pour les autres paquets (`@a11ypilot/core/testing/unit`) : jamais en production.
+// Outils de test sans navigateur pour les autres paquets (`@allytandem/core/testing/unit`) : jamais en production.
 export * from './import-graph.ts';
 export * from '../store/sample-audit.fixture.ts';
 export * from '../statement/statement.fixture.ts';

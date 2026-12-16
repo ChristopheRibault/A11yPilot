@@ -10,7 +10,7 @@ const run = promisify(execFile);
 const COMPOSE_FILE = fileURLToPath(new URL('../compose.yaml', import.meta.url));
 
 /** Projet Docker à part : ne touche ni aux conteneurs ni au volume d'une vraie installation. */
-const PROJECT = 'a11ypilot-test';
+const PROJECT = 'allytandem-test';
 export const HTTP_PORT = 18080;
 export const HTTPS_PORT = 18443;
 export const ORIGIN = `https://localhost:${HTTPS_PORT}`;

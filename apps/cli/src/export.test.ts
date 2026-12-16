@@ -8,7 +8,7 @@ import {
   loadRgaaReferential,
   openSqliteAuditRepository,
   type SampleAudit,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import {
   largeSampleAudit,
   rateExampleStatuses,
@@ -17,7 +17,7 @@ import {
   reportInfoFixture,
   sampleAuditFixture,
   sheetOf,
-} from '@a11ypilot/core/testing/unit';
+} from '@allytandem/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { EXIT_CODE, runCli } from './cli.ts';
 
@@ -74,7 +74,7 @@ async function dataDir(): Promise<string> {
     name: 'Jardin botanique',
     plan: { pages: [{ url: 'https://exemple.fr/' }] },
     useAi: false,
-    info: { engine: { name: '@a11ypilot/core', version: '0.0.0' }, referential },
+    info: { engine: { name: '@allytandem/core', version: '0.0.0' }, referential },
   });
   repository.close();
   return dir;

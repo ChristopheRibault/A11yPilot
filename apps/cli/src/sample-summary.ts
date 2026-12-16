@@ -3,7 +3,7 @@ import type {
   ProposedStatus,
   SampleJsonReport,
   SampleReportPage,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import { describeAi, plural, statusCounts } from './format.ts';
 
 /** Décomptes d'une page, en minuscules : « non conformes 1, à vérifier 0, … ». */

@@ -8,7 +8,7 @@ import {
 } from '../model/index.ts';
 import type { RgaaReferential } from '../referential/index.ts';
 
-export const JSON_REPORT_FORMAT = 'a11ypilot/page-audit';
+export const JSON_REPORT_FORMAT = 'allytandem/page-audit';
 export const JSON_REPORT_FORMAT_VERSION = 1;
 export const REPORT_NOTICE =
   'Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.';

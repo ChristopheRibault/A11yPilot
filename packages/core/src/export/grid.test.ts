@@ -50,7 +50,7 @@ describe('gridFrom : en-tête (spec 5.7, §4.1)', () => {
     expect(gridOf(auditReportFixture(referential))).toMatchObject({
       date: '15/12/2026',
       auditor: 'Camille',
-      context: 'Médiathèque des Tilleuls, audit réalisé avec l’aide d’A11yPilot 1.2.3',
+      context: 'Médiathèque des Tilleuls, audit réalisé avec l’aide d’AllyTandem 1.2.3',
       site: 'exemple.fr',
     });
   });
@@ -71,7 +71,7 @@ describe('gridFrom : en-tête (spec 5.7, §4.1)', () => {
     expect(gridOf(report)).toMatchObject({
       date: 'Audit en cours',
       auditor: '',
-      context: 'Audit réalisé avec l’aide d’A11yPilot 1.2.3',
+      context: 'Audit réalisé avec l’aide d’AllyTandem 1.2.3',
     });
   });
 });

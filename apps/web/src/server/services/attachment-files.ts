@@ -4,4 +4,4 @@ export {
   attachmentFileName,
   createAttachmentFiles,
   type AttachmentFiles,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';

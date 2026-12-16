@@ -1,7 +1,7 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openSqliteAuditRepository } from '@a11ypilot/core/store';
+import { openSqliteAuditRepository } from '@allytandem/core/store';
 import { describe, expect, inject, it } from 'vitest';
 import { axeViolationsOf, certainFindingsOf, open, type Page } from './app-helpers.ts';
 import { CORRUPT_ID, REVIEW_ID } from './web-fixtures.ts';
@@ -31,7 +31,7 @@ describe('introuvable (spec UI.9, §3.2)', () => {
       const { page, status } = await open(web.review, `${AUDIT}${path}`);
       expect(status, path).toBe(404);
       expect(await h1(page), path).toBe('Page ou critère introuvable');
-      expect(await page.title(), path).toBe('Page ou critère introuvable – A11yPilot');
+      expect(await page.title(), path).toBe('Page ou critère introuvable – AllyTandem');
       expect(await mainLink(page, 'Retour à l’audit').getAttribute('href'), path).toBe(AUDIT);
       expect(await mainLink(page, 'Liste des audits').getAttribute('href'), path).toBe('/audits');
     }
@@ -50,7 +50,7 @@ describe('introuvable (spec UI.9, §3.2)', () => {
       const { page, status } = await open(web.review, `${UNKNOWN}${path}`);
       expect(status, path).toBe(404);
       expect(await h1(page), path).toBe('Audit introuvable');
-      expect(await page.title(), path).toBe('Audit introuvable – A11yPilot');
+      expect(await page.title(), path).toBe('Audit introuvable – AllyTandem');
       expect(await mainLink(page, 'Retour à l’audit').count(), path).toBe(0);
       expect(await mainLink(page, 'Liste des audits').count(), path).toBe(1);
     }
@@ -120,7 +120,7 @@ describe('base inutilisable, puis erreur imprévue (spec UI.9, §3.3 et §3.5)',
     const { page, status } = await open(web.states, '/audits');
     expect(status).toBe(500);
     await page.getByRole('heading', { level: 1, name: 'Une erreur est survenue' }).waitFor();
-    expect(await page.title()).toBe('Une erreur est survenue – A11yPilot');
+    expect(await page.title()).toBe('Une erreur est survenue – AllyTandem');
     expect(await page.getByRole('main').textContent()).not.toContain('no such table');
     expect(await mainLink(page, 'Liste des audits').getAttribute('href')).toBe('/audits');
     expect(await axeViolationsOf(page)).toEqual([]);

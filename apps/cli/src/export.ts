@@ -13,7 +13,7 @@ import {
   type AuditRepository,
   type EngineEnv,
   type StoredAuditSummary,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import type { ExportCommand, ExportFileKind } from './args.ts';
 import { EXIT_CODE, type CliIo } from './cli.ts';
 import { dataDirOf } from './storage.ts';

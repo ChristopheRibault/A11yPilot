@@ -7,8 +7,8 @@ import {
   type CriterionVerdict,
   type Finding,
   type SampleAudit,
-} from '@a11ypilot/core/store';
-import { reportInfoFixture, sampleAuditFixture } from '@a11ypilot/core/testing/unit';
+} from '@allytandem/core/store';
+import { reportInfoFixture, sampleAuditFixture } from '@allytandem/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import type { ReviewFormFields } from './review-form.ts';

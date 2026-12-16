@@ -142,7 +142,7 @@ describe('reportFileOf : contenu (le même que l’écran du rapport)', () => {
       'Échantillon incomplet : 1 page n’a pas pu être auditée (Page 2 · Absente).',
       'Page 1 · Accueil https://exemple.fr/ 89,7 %',
       'Non auditée',
-      'Audit réalisé avec l’aide d’A11yPilot 1.2.3 : propositions de l’outil relues et décidées par l’auditeur.',
+      'Audit réalisé avec l’aide d’AllyTandem 1.2.3 : propositions de l’outil relues et décidées par l’auditeur.',
     ]) {
       expect(text).toContain(expected);
     }

@@ -218,7 +218,7 @@ importers:
 
   apps/cli:
     dependencies:
-      '@a11ypilot/core':
+      '@allytandem/core':
         specifier: workspace:*
         version: link:../../packages/core
       playwright:
@@ -227,7 +227,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@a11ypilot/core':
+      '@allytandem/core':
         specifier: workspace:*
         version: link:../../packages/core
       next:

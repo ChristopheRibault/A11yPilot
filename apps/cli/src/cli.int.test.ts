@@ -9,8 +9,8 @@ import {
   type FakeLlmClient,
   type FakeLlmResponse,
   type LlmClientConfig,
-} from '@a11ypilot/core';
-import { fixtureUrl, newGuardedContext } from '@a11ypilot/core/testing';
+} from '@allytandem/core';
+import { fixtureUrl, newGuardedContext } from '@allytandem/core/testing';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { EXIT_CODE, runCli, type CliDeps } from './cli.ts';
 
@@ -88,7 +88,7 @@ describe('runCli : audit d’une page', () => {
     const code = await run(fixtureUrl('axe/images.html'), '--json');
     expect(code).toBe(EXIT_CODE.ok);
     const report = JSON.parse(out.stdout) as Record<string, unknown>;
-    expect(report).toMatchObject({ format: 'a11ypilot/page-audit', formatVersion: 1 });
+    expect(report).toMatchObject({ format: 'allytandem/page-audit', formatVersion: 1 });
     expect(report['verdicts']).toHaveLength(106);
     expect(out.stdout.endsWith('\n')).toBe(true);
     expect(out.stdout).toContain('\n  "format"');
@@ -165,7 +165,7 @@ describe('runCli : page non auditable', () => {
     const code = await run(fixtureUrl('axe/absente.html'), '--json');
     expect(code).toBe(EXIT_CODE.notAuditable);
     expect(JSON.parse(out.stdout)).toMatchObject({
-      format: 'a11ypilot/page-audit',
+      format: 'allytandem/page-audit',
       error: { kind: 'http_status', status: 404 },
     });
   });
@@ -377,7 +377,7 @@ describe('runCli : échantillon de pages (étape 4.1)', () => {
       sample: { pageCount: number; auditedPages: number; failedPages: number; verdicts: unknown[] };
       pages: { id: string; requestedUrl: string; report: Record<string, unknown> }[];
     };
-    expect(report.format).toBe('a11ypilot/sample-audit');
+    expect(report.format).toBe('allytandem/sample-audit');
     expect(report.sample).toMatchObject({ pageCount: 2, auditedPages: 1, failedPages: 1 });
     expect(report.sample.verdicts).toHaveLength(106);
     expect(report.pages.map((p) => [p.id, p.requestedUrl])).toEqual([
@@ -544,7 +544,7 @@ describe('runCli : --data, enregistrement de l’audit (étape 4.3)', () => {
     const dir = await temporaryDir();
     const { out, run } = harness(undefined, { env: { A11Y_DATA_DIR: dir } });
     expect(await run(fixtureUrl('keyboard/trap.html'), '--json')).toBe(EXIT_CODE.ok);
-    expect(JSON.parse(out.stdout)).toMatchObject({ format: 'a11ypilot/page-audit' });
+    expect(JSON.parse(out.stdout)).toMatchObject({ format: 'allytandem/page-audit' });
     const id = savedId(out.stderr, dir);
     const stored = openStored(dir).getAudit(id);
     expect(stored?.name).toBeNull();
@@ -630,7 +630,7 @@ describe('runCli : --data, enregistrement de l’audit (étape 4.3)', () => {
     expect(await run(fixtureUrl('axe/images.html'), '--json', '--data', dir)).toBe(
       EXIT_CODE.unexpected,
     );
-    expect(JSON.parse(out.stdout)).toMatchObject({ format: 'a11ypilot/page-audit' });
+    expect(JSON.parse(out.stdout)).toMatchObject({ format: 'allytandem/page-audit' });
     expect(out.stderr).toContain('Enregistrement de l’audit impossible : disque plein');
     expect(out.stderr).not.toMatch(SAVED);
     expect(closed).toBe(1);

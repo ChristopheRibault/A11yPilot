@@ -3,14 +3,14 @@ import {
   loadRgaaReferential,
   openSqliteAuditRepository,
   type AuditRepository,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import {
   rateExampleStatuses,
   recordStatuses,
   reportInfoFixture,
   sampleAuditFixture,
   sampleAuditSubset,
-} from '@a11ypilot/core/testing/unit';
+} from '@allytandem/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import { AuditNotFoundError, getAuditOverview, listAudits } from './audits.ts';

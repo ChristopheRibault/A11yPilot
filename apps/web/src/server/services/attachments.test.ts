@@ -4,8 +4,8 @@ import {
   loadRgaaReferential,
   openSqliteAuditRepository,
   type AuditRepository,
-} from '@a11ypilot/core/store';
-import { reportInfoFixture, sampleAuditFixture } from '@a11ypilot/core/testing/unit';
+} from '@allytandem/core/store';
+import { reportInfoFixture, sampleAuditFixture } from '@allytandem/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext, type MemoryAttachmentFiles } from '../testing.ts';
 import type { AttachmentFiles } from './attachment-files.ts';

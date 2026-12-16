@@ -12,7 +12,7 @@ describe('page d’accueil : / (spec UI.10)', () => {
   it('titre, parties dans l’ordre, actions', async () => {
     const { page, status } = await open(web.full, '/');
     expect(status).toBe(200);
-    expect(await page.title()).toBe('A11yPilot : préparer un audit RGAA');
+    expect(await page.title()).toBe('AllyTandem : préparer un audit RGAA');
     const main = page.getByRole('main');
     expect(await main.getByRole('heading', { level: 1 }).textContent()).toBe(
       'Préparez vos audits RGAA, gardez la décision',

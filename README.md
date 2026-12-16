@@ -1,8 +1,8 @@
-# A11yPilot
+# AllyTandem
 
-**L'audit d'accessibilité, augmenté par l'IA.**
+**L'audit d'accessibilité, à deux avec l'IA.**
 
-[![A11yPilot CI](https://github.com/ChristopheRibault/A11yPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristopheRibault/A11yPilot/actions/workflows/ci.yml)
+[![AllyTandem CI](https://github.com/ChristopheRibault/AllyTandem/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristopheRibault/AllyTandem/actions/workflows/ci.yml)
 
 Outil d'aide à l'audit d'accessibilité numérique selon le **RGAA 4.1.2** (Référentiel général d'amélioration de l'accessibilité).
 
@@ -102,7 +102,7 @@ Les critères 1.3, 6.1, 8.6 et 11.2 (pertinence des alternatives, liens, titre d
 | `A11Y_LLM_MODEL`, `A11Y_LLM_BASE_URL`           | Modèle et adresse du fournisseur (adresse obligatoire en `openai-compatible`)   |
 | `A11Y_LLM_API_KEY`, `A11Y_LLM_EFFORT`           | Clé (prioritaire sur `ANTHROPIC_API_KEY`) ; effort Anthropic                    |
 | `A11Y_LLM_PRICE_INPUT`, `A11Y_LLM_PRICE_OUTPUT` | Prix en dollars par million de jetons, pour un modèle hors table (Ollama : `0`) |
-| `A11Y_LLM_CACHE_DIR`                            | Dossier du cache des réponses (défaut `~/.cache/a11ypilot/llm`)                 |
+| `A11Y_LLM_CACHE_DIR`                            | Dossier du cache des réponses (défaut `~/.cache/allytandem/llm`)                |
 
 Ces variables peuvent aussi être placées dans un fichier `.env` (ignoré par git), lu par `pnpm a11y-audit` : copier `.env.example` en `.env` et y mettre la clé. Ne jamais commiter de clé.
 
@@ -134,7 +134,7 @@ Une version plus récente de l'outil peut mettre la base à jour à l'ouverture 
 ## Structure
 
 ```
-A11yPilot/
+AllyTandem/
 ├── apps/
 │   ├── cli/               Ligne de commande a11y-audit
 │   └── web/               Application d'audit (Next.js) : src/app (écrans), src/server (accès à la base,

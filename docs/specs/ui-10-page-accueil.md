@@ -4,7 +4,7 @@
 
 ## 1. Rôle
 
-Donner à l'application une vraie page d'accueil, à la racine (`/`) : elle explique à quoi sert A11yPilot, comment il marche et ce qu'il ne fait pas. Elle est **la même pour tout le monde**. La liste des audits passe à l'adresse `/audits`.
+Donner à l'application une vraie page d'accueil, à la racine (`/`) : elle explique à quoi sert AllyTandem, comment il marche et ce qu'il ne fait pas. Elle est **la même pour tout le monde**. La liste des audits passe à l'adresse `/audits`.
 
 À terme, des comptes utilisateurs seront ajoutés et la liste sera dans le compte. Cette étape prépare la séparation entre partie publique et partie personnelle, sans rien construire des comptes.
 
@@ -23,7 +23,7 @@ Donner à l'application une vraie page d'accueil, à la racine (`/`) : elle expl
 | `/audits` | 404 | Liste des audits, inchangée |
 | `/audits/nouveau`, `/audits/<id>`… | | Inchangées |
 
-- **En-tête** : le nom « A11yPilot » mène à l'accueil ; « Audits » mène à `/audits` ; « Nouvel audit » ne change pas. Pas de lien « Accueil » en plus : le nom joue ce rôle.
+- **En-tête** : le nom « AllyTandem » mène à l'accueil ; « Audits » mène à `/audits` ; « Nouvel audit » ne change pas. Pas de lien « Accueil » en plus : le nom joue ce rôle.
 - **Fils d'Ariane** : ils commencent toujours par « Audits », qui mène à `/audits`. On n'ajoute pas « Accueil » devant : l'accueil ne sera pas le parent des audits quand ils seront dans un compte.
 - **Retours vers la liste** : « Annuler », « Liste des audits », redirections quand la base est inutilisable et retour après la suppression d'un brouillon (avec son message) mènent à `/audits`.
 - **Page introuvable** (adresse inconnue) : le bouton devient « Accueil ». Les écrans « Audit introuvable », « Page ou critère introuvable » et l'erreur imprévue gardent « Liste des audits ».
@@ -37,7 +37,7 @@ Reprise du README, réécrite pour quelqu'un qui découvre l'outil dans son navi
 ### 4.1 En-tête
 
 - Titre : **Préparez vos audits RGAA, gardez la décision**
-- Présentation : « A11yPilot analyse les pages d'un site, rattache chaque constat à un critère du RGAA 4.1.2 avec sa preuve, et propose un statut pour préremplir la grille d'audit. L'auditeur relit, corrige et décide. »
+- Présentation : « AllyTandem analyse les pages d'un site, rattache chaque constat à un critère du RGAA 4.1.2 avec sa preuve, et propose un statut pour préremplir la grille d'audit. L'auditeur relit, corrige et décide. »
 - Actions : « Voir les audits » (bouton principal, `/audits`) et « Nouvel audit » (bouton secondaire).
 
 Le slogan n'est pas répété : il est déjà dans l'en-tête du site, juste au-dessus.
@@ -87,7 +87,7 @@ Installation, prérequis, commandes, variables d'environnement, structure du dé
 - Les deux publics sont deux cartes côte à côte au large, l'une sous l'autre sinon.
 - Les autres éléments existent déjà : `PageHeader`, `ButtonLink`, `Notice`, `Card`, `CardGrid`, `KeyFigure`, `DataTable` (lignes empilées sur petit écran).
 - À 320 px, rien ne déborde, y compris avec une police plus large (CI sous Linux).
-- Titre du document : « A11yPilot : préparer un audit RGAA ».
+- Titre du document : « AllyTandem : préparer un audit RGAA ».
 
 ## 6. Règles
 
@@ -111,7 +111,7 @@ Installation, prérequis, commandes, variables d'environnement, structure du dé
 - Comptes, connexion, page d'accueil différente selon l'utilisateur.
 - Référencement : l'application reste locale et continue de demander à ne pas être indexée.
 - Captures d'écran de l'application dans la page, à revoir avec le Jalon Démo.
-- Mentions légales et déclaration d'accessibilité d'A11yPilot lui-même : **à prévoir avant toute mise en ligne**.
+- Mentions légales et déclaration d'accessibilité d'AllyTandem lui-même : **à prévoir avant toute mise en ligne**.
 - Lien courant signalé dans la navigation (`aria-current`) : utile maintenant que l'accueil et la liste sont distincts, mais absent aujourd'hui de toute l'application ; à traiter à part.
 
 ## 9. Choix à valider

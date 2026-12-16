@@ -252,7 +252,7 @@ describe('getAuditReport : rapport de l’auditeur (spec 5.5, §4.3)', () => {
       finishedAt: null,
       status: 'review',
       rgaaVersion: '4.1.2',
-      engine: { name: '@a11ypilot/core', version: '0.0.0' },
+      engine: { name: '@allytandem/core', version: '0.0.0' },
     });
     expect(pages).toHaveLength(3);
   });

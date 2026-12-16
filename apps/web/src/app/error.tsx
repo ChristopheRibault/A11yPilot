@@ -14,7 +14,7 @@ const TITLE = 'Une erreur est survenue';
 export default function UnexpectedError() {
   return (
     <>
-      <title>{`${TITLE} – A11yPilot`}</title>
+      <title>{`${TITLE} – AllyTandem`}</title>
       <PageHeader title={TITLE} />
       <EmptyState
         tone="error"

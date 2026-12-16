@@ -4,7 +4,7 @@
 /** `system` : l'utilisateur n'a pas touché à l'interrupteur, l'application suit le système. */
 export type Theme = 'system' | 'light' | 'dark';
 
-const STORAGE_KEY = 'a11ypilot-theme';
+const STORAGE_KEY = 'allytandem-theme';
 
 /**
  * Script en tête de page : applique le thème gardé avant le premier affichage (pas d'éclair blanc).

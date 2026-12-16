@@ -12,8 +12,8 @@ import {
   type Detector,
   type NetworkGuard,
   type RunProgress,
-} from '@a11ypilot/core';
-import { connectSharedBrowser, fixtureUrl } from '@a11ypilot/core/testing';
+} from '@allytandem/core';
+import { connectSharedBrowser, fixtureUrl } from '@allytandem/core/testing';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { CANCEL_MESSAGE } from '../src/server/services/drafts.ts';
 import { runAudit, type AuditJobDeps } from '../src/server/worker/audit-job.ts';

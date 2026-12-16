@@ -36,7 +36,7 @@ describe('accès (spec 6.1, §4)', () => {
     async (path) => {
       const answer = await ask(path, { auth: null });
       expect(answer.status).toBe(401);
-      expect(answer.body).not.toContain('A11yPilot');
+      expect(answer.body).not.toContain('AllyTandem');
     },
   );
 
@@ -51,7 +51,7 @@ describe('accès (spec 6.1, §4)', () => {
   it.each(Object.entries(GUESTS))('%s, avec son mot de passe : accueil', async (name, password) => {
     const answer = await ask('/', { auth: `${name}:${password}` });
     expect(answer.status).toBe(200);
-    expect(answer.body).toContain('A11yPilot');
+    expect(answer.body).toContain('AllyTandem');
   });
 
   it('HTTP : renvoyé vers HTTPS, sans rien montrer', async () => {
@@ -121,7 +121,7 @@ describe('conteneur de l’application (spec 6.1, §7)', () => {
 
   it('Java : le Nu Html Checker répond', async () => {
     const output = await node(`
-      import { runNuHtml } from '@a11ypilot/core';
+      import { runNuHtml } from '@allytandem/core';
       const { messages } = await runNuHtml('<!DOCTYPE html><html lang="fr"><title>x</title><p id=a><p id=a>');
       console.log(messages.filter(({ type }) => type === 'error').length);
     `);
@@ -131,7 +131,7 @@ describe('conteneur de l’application (spec 6.1, §7)', () => {
   it('Chromium : démarre avec son bac à sable, sans la clé de l’IA', async () => {
     const output = await node(`
       import { readFileSync, readdirSync } from 'node:fs';
-      import { openNetworkGuard } from '@a11ypilot/core';
+      import { openNetworkGuard } from '@allytandem/core';
       import { chromium } from 'playwright';
       const guard = await openNetworkGuard(process.env);
       const browser = await chromium.launch(guard.launchOptions);

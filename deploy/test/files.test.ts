@@ -21,7 +21,7 @@ describe('versions figées (spec 6.1, §7)', () => {
       ...[...read('deploy/compose.yaml').matchAll(/^\s+image: (\S+)/gm)].map(
         ([, image]) => image ?? '',
       ),
-    ].filter((image) => !stages.has(image) && !image.startsWith('a11ypilot'));
+    ].filter((image) => !stages.has(image) && !image.startsWith('allytandem'));
   };
 
   it('chaque image extérieure : version précise et empreinte', () => {

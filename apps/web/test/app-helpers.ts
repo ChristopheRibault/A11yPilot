@@ -14,10 +14,10 @@ import {
   loadRgaaReferential,
   runAxe,
   type Finding,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { newGuardedContext } from '@a11ypilot/core/testing';
+import { newGuardedContext } from '@allytandem/core/testing';
 import { expect, onTestFinished } from 'vitest';
 
 // Types de Playwright tirés du harnais du cœur.

@@ -7,7 +7,7 @@ import {
   type FinalStatus,
   type NonConformity,
   type UserImpact,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import type { FieldError } from './audit-form.ts';
 
 // Formulaire de saisie d'un critère (spec 5.3, §6.3 et §7) : lecture, contrôle, état affiché.

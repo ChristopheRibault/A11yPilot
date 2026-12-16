@@ -11,4 +11,4 @@ export const AUDIT_LIST_HREF = '/audits';
 export const NEW_AUDIT_HREF = '/audits/nouveau';
 
 /** Dépôt du projet : installation et ligne de commande. */
-export const REPOSITORY_HREF = 'https://github.com/ChristopheRibault/A11yPilot';
+export const REPOSITORY_HREF = 'https://github.com/ChristopheRibault/AllyTandem';

@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openSqliteAuditRepository } from '@a11ypilot/core/store';
+import { openSqliteAuditRepository } from '@allytandem/core/store';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { resolveDataState, type DataState } from './context.ts';
 
@@ -104,7 +104,7 @@ describe('resolveDataState (spec 5.1, §5)', () => {
     openSqliteAuditRepository(join(dir, 'audits.db')).close();
     const state = closeWhenDone(resolveDataState({ A11Y_DATA_DIR: dir }));
     if (state.kind !== 'ready') throw new Error(`état inattendu : ${state.kind}`);
-    expect(state.context.engine.name).toBe('@a11ypilot/core');
+    expect(state.context.engine.name).toBe('@allytandem/core');
     expect(state.context.engine.version).toMatch(/^\d+\.\d+\.\d+/);
     const [a, b] = [state.context.newId(), state.context.newId()];
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);

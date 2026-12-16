@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { HOME_HREF } from '../paths.ts';
 import { ButtonLink, EmptyState, PageHeader } from '../ui/index.ts';
 
-export const metadata: Metadata = { title: { absolute: 'Page introuvable – A11yPilot' } };
+export const metadata: Metadata = { title: { absolute: 'Page introuvable – AllyTandem' } };
 
 /** Adresse inconnue de l'application. */
 export default function NotFound() {

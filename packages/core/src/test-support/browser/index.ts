@@ -1,4 +1,4 @@
-// Harnais navigateur pour les tests des autres paquets (`@a11ypilot/core/testing`) : jamais utilisé en production.
+// Harnais navigateur pour les tests des autres paquets (`@allytandem/core/testing`) : jamais utilisé en production.
 // L'export de type rend visible la déclaration des valeurs fournies par le globalSetup (`inject`).
 export type {} from './global-setup.ts';
 export * from './open-fixture.ts';

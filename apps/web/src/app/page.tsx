@@ -15,7 +15,7 @@ import {
 } from '../ui/index.ts';
 
 export const metadata: Metadata = {
-  title: { absolute: 'A11yPilot : préparer un audit RGAA' },
+  title: { absolute: 'AllyTandem : préparer un audit RGAA' },
 };
 
 /** Guillemets à espaces insécables : jamais seuls en début ou en fin de ligne. */
@@ -54,7 +54,7 @@ export default function HomePage() {
     <>
       <PageHeader
         title="Préparez vos audits RGAA, gardez la décision"
-        lead="A11yPilot analyse les pages d’un site, rattache chaque constat à un critère du RGAA 4.1.2 avec sa preuve, et propose un statut pour préremplir la grille d’audit. L’auditeur relit, corrige et décide."
+        lead="AllyTandem analyse les pages d’un site, rattache chaque constat à un critère du RGAA 4.1.2 avec sa preuve, et propose un statut pour préremplir la grille d’audit. L’auditeur relit, corrige et décide."
         actions={
           <>
             <ButtonLink href={AUDIT_LIST_HREF} variant="primary">

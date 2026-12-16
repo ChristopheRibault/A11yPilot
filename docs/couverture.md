@@ -1,6 +1,6 @@
 # Couverture : les 106 critères et leurs détecteurs
 
-Ce que A11yPilot vérifie aujourd'hui pour chaque critère du RGAA 4.1.2, et avec quel détecteur : **47 critères sur 106** (38 par des contrôles automatiques, 4 par l'IA, 5 en comparant les pages d'un échantillon).
+Ce que AllyTandem vérifie aujourd'hui pour chaque critère du RGAA 4.1.2, et avec quel détecteur : **47 critères sur 106** (38 par des contrôles automatiques, 4 par l'IA, 5 en comparant les pages d'un échantillon).
 
 > **« Couvert » ne veut pas dire « vérifié en entier »**, encore moins « conforme ». Un détecteur examine souvent une partie seulement des tests d'un critère. Sans constat, l'outil affiche « aucun problème détecté » ; l'auditeur décide.
 

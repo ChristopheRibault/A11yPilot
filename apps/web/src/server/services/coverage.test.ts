@@ -5,7 +5,7 @@ import {
   createStandardDetectors,
   createStandardSampleDetectors,
   loadRgaaReferential,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import { describe, expect, it } from 'vitest';
 import { coverageSummary } from './coverage.ts';
 

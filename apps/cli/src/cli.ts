@@ -28,7 +28,7 @@ import {
   type AuditRepository,
   type LlmClient,
   type LlmClientConfig,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import { chromium, type BrowserContext } from 'playwright';
 import { parseCliArgs, type AuditCommand } from './args.ts';
 import { runExport } from './export.ts';
@@ -102,7 +102,7 @@ IA (jugement de pertinence des textes), active dès qu'un fournisseur est config
   A11Y_LLM_PROVIDER         anthropic ou openai-compatible (Mistral, Ollama…)
   A11Y_LLM_MODEL, A11Y_LLM_BASE_URL, A11Y_LLM_API_KEY, A11Y_LLM_EFFORT
   A11Y_LLM_PRICE_INPUT, A11Y_LLM_PRICE_OUTPUT   prix en dollars par million de jetons (modèle hors table)
-  A11Y_LLM_CACHE_DIR        dossier du cache (défaut ~/.cache/a11ypilot/llm)
+  A11Y_LLM_CACHE_DIR        dossier du cache (défaut ~/.cache/allytandem/llm)
 
 Codes de sortie : 0 audit ou export effectué ; 1 page non auditable (échantillon : aucune page auditable) ou grille impossible ; 2 usage incorrect ; 3 erreur imprévue.
 Pré-audit automatique : propositions à valider par un auditeur, pas un audit officiel.

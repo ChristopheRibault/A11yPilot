@@ -7,8 +7,8 @@ import { MAIN_ID, SiteFooter, SiteHeader, SkipLink, THEME_SCRIPT } from '../ui/i
 
 export const metadata: Metadata = {
   // Le modèle ne vaut que pour les segments enfants : les écrans de la racine donnent leur titre complet.
-  title: { template: '%s – A11yPilot', default: 'A11yPilot' },
-  description: 'L’audit d’accessibilité, augmenté par l’IA.',
+  title: { template: '%s – AllyTandem', default: 'AllyTandem' },
+  description: 'L’audit d’accessibilité, à deux avec l’IA.',
   robots: { index: false, follow: false },
 };
 

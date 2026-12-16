@@ -4,7 +4,7 @@ import {
   UnknownAuditError,
   type AuditStatus,
   type StoredAuditSummary,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import type { ServiceContext } from '../context.ts';
 import {
   auditFormFrom,

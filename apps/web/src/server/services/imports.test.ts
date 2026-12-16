@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { runtimeImports } from '@a11ypilot/core/testing/unit';
+import { runtimeImports } from '@allytandem/core/testing/unit';
 import { describe, expect, it } from 'vitest';
 
 /** Next, React et les paquets lourds du moteur : la couche de services s'en passe (spec 5.1, §4). */

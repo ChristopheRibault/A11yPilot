@@ -16,7 +16,7 @@ const web = inject('web');
 
 const LIGHT = 'rgb(255, 255, 255)';
 const DARK = 'rgb(18, 26, 43)';
-const STORAGE_KEY = 'a11ypilot-theme';
+const STORAGE_KEY = 'allytandem-theme';
 
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -43,7 +43,7 @@ const thumbSide = (page: Page) =>
 const visibleLogos = (page: Page) =>
   page
     .getByRole('banner')
-    .getByRole('img', { name: 'A11yPilot' })
+    .getByRole('img', { name: 'AllyTandem' })
     .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
 
 describe('thème : choix et apparence du système (spec UI.11, §3)', () => {
@@ -194,11 +194,11 @@ describe('thème : images et impression (spec UI.11, §5 et §6)', () => {
     expect(await visibleLogos(page)).toEqual(['/logo.png']);
     await themeSwitch(page).click();
     await expect.poll(() => visibleLogos(page)).toEqual(['/logo-sombre.png']);
-    const logo = page.getByRole('banner').getByRole('img', { name: 'A11yPilot' });
+    const logo = page.getByRole('banner').getByRole('img', { name: 'AllyTandem' });
     await expect
       .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
       .toBeGreaterThan(0);
-    const home = page.getByRole('banner').getByRole('link', { name: 'A11yPilot', exact: true });
+    const home = page.getByRole('banner').getByRole('link', { name: 'AllyTandem', exact: true });
     expect(await home.getAttribute('href')).toBe('/');
   });
 

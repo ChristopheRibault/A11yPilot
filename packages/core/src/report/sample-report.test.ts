@@ -14,7 +14,7 @@ import {
 } from './sample-report.ts';
 
 const referential = loadRgaaReferential('4.1.2');
-const engine = { name: '@a11ypilot/core', version: '0.0.0' };
+const engine = { name: '@allytandem/core', version: '0.0.0' };
 const ai = { provider: 'anthropic', model: 'claude-opus-5-5', spentUsd: 0.21, maxUsd: 1 };
 
 function snapshot(url: string, title: string): PageSnapshot {
@@ -103,10 +103,10 @@ const report = (): SampleJsonReport =>
 
 describe('buildSampleJsonReport : en-tête', () => {
   it('format sample-audit version 1, avertissement, moteur, RGAA, IA', () => {
-    expect(SAMPLE_REPORT_FORMAT).toBe('a11ypilot/sample-audit');
+    expect(SAMPLE_REPORT_FORMAT).toBe('allytandem/sample-audit');
     expect(SAMPLE_REPORT_FORMAT_VERSION).toBe(1);
     expect(report()).toMatchObject({
-      format: 'a11ypilot/sample-audit',
+      format: 'allytandem/sample-audit',
       formatVersion: 1,
       notice: REPORT_NOTICE,
       engine,

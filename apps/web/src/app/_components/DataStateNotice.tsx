@@ -37,7 +37,7 @@ const ERRORS: Readonly<
     tone: 'warning',
     advice: (
       <p>
-        Cette base a été enregistrée par une version plus récente d’A11yPilot. Mettez l’outil à
+        Cette base a été enregistrée par une version plus récente d’AllyTandem. Mettez l’outil à
         jour, puis relancez l’application. La base n’a pas été modifiée.
       </p>
     ),

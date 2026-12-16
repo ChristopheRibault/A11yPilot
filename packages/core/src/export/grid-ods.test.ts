@@ -58,7 +58,7 @@ describe('gridToOds : feuille Échantillon (spec 5.7, §4.1)', () => {
     expect(['B3', 'B4', 'B5', 'B6'].map((address) => sample.cell(address).text)).toEqual([
       '15/12/2026',
       'Camille',
-      'Médiathèque des Tilleuls, audit réalisé avec l’aide d’A11yPilot 1.2.3',
+      'Médiathèque des Tilleuls, audit réalisé avec l’aide d’AllyTandem 1.2.3',
       'exemple.fr',
     ]);
     const row = (n: number) => ['A', 'B', 'C'].map((column) => sample.cell(`${column}${n}`).text);

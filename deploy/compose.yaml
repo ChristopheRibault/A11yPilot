@@ -1,5 +1,5 @@
 # Installation en ligne (spec 6.1). Réglages : deploy/.env ; invités : deploy/invites.
-name: a11ypilot
+name: allytandem
 
 x-logging: &logging
   driver: json-file
@@ -37,7 +37,7 @@ services:
 
   # Aucun port publié : joignable seulement par Caddy.
   app:
-    image: a11ypilot
+    image: allytandem
     build:
       context: ..
       dockerfile: deploy/Dockerfile

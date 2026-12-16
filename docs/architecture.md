@@ -94,7 +94,7 @@ Dans les deux cas, **le même code d'audit s'exécute**. Seuls changent le stock
 Monorepo TypeScript (pnpm workspaces ou Turborepo). Proposition :
 
 ```
-A11yPilot/
+AllyTandem/
 ├── apps/
 │   ├── web/             Interface web (Next.js) : projets, audits, relecture, exports
 │   ├── cli/             Commande `a11y-audit` (audits locaux, intégration CI)

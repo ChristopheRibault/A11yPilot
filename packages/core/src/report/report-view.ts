@@ -106,7 +106,7 @@ export interface ReportView {
   statusLabel: string;
   /** « Camille · RGAA 4.1.2 · terminé le 14 décembre 2026 à 18:00 ». */
   metaLine: string;
-  /** « Audit réalisé avec l’aide d’A11yPilot 0.0.0 : propositions de l’outil relues et décidées par l’auditeur. » */
+  /** « Audit réalisé avec l’aide d’AllyTandem 0.0.0 : propositions de l’outil relues et décidées par l’auditeur. » */
   toolLabel: string;
   /** Audit non terminé : « Relecture en cours : … » ; `null` quand le taux est affiché. */
   pendingMessage: string | null;
@@ -347,7 +347,7 @@ export function reportViewOf(
     status: report.status,
     statusLabel: AUDIT_STATUS_LABELS[report.status],
     metaLine: metaLine(report, timeZone),
-    toolLabel: `Audit réalisé avec l’aide d’A11yPilot ${report.engine.version} : propositions de l’outil relues et décidées par l’auditeur.`,
+    toolLabel: `Audit réalisé avec l’aide d’AllyTandem ${report.engine.version} : propositions de l’outil relues et décidées par l’auditeur.`,
     pendingMessage: pendingMessage(rate, shown !== null),
     rate: shown === null ? null : rateSummary(shown, report.rgaaVersion),
     criteria: countByStatus(themeResults.flatMap((theme) => theme.rows)),

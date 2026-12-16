@@ -1,5 +1,5 @@
 {
-  "name": "a11ypilot",
+  "name": "allytandem",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -13,14 +13,14 @@
     "test:unit": "vitest run --project '!*-integration'",
     "test:int": "vitest run --project '*-integration'",
     "test:deploy": "vitest run --config deploy/vitest.docker.config.ts",
-    "setup:browsers": "pnpm --filter @a11ypilot/core exec playwright install chromium",
+    "setup:browsers": "pnpm --filter @allytandem/core exec playwright install chromium",
     "typecheck": "tsc -p tsconfig.json && tsc -p deploy/tsconfig.json && pnpm -r typecheck",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "a11y-audit": "node --env-file-if-exists=.env apps/cli/src/main.ts",
-    "web": "pnpm --filter @a11ypilot/web build && pnpm --filter @a11ypilot/web start",
-    "web:dev": "pnpm --filter @a11ypilot/web dev"
+    "web": "pnpm --filter @allytandem/web build && pnpm --filter @allytandem/web start",
+    "web:dev": "pnpm --filter @allytandem/web dev"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

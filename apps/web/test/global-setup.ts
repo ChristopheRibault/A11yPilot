@@ -11,15 +11,15 @@ import {
   createDirectoryArtifactStore,
   loadRgaaReferential,
   openSqliteAuditRepository,
-} from '@a11ypilot/core/store';
-import coreSetup from '@a11ypilot/core/testing/global-setup';
+} from '@allytandem/core/store';
+import coreSetup from '@allytandem/core/testing/global-setup';
 import {
   largeSampleAudit,
   rateExampleStatuses,
   recordStatuses,
   reportInfoFixture,
   sampleAuditFixture,
-} from '@a11ypilot/core/testing/unit';
+} from '@allytandem/core/testing/unit';
 import type { TestProject } from 'vitest/node';
 import {
   AUDIT_ID,

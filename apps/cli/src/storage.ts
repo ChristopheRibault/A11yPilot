@@ -12,7 +12,7 @@ import {
   type PageAudit,
   type ReportInfo,
   type SampleAudit,
-} from '@a11ypilot/core';
+} from '@allytandem/core';
 import type { AuditCommand } from './args.ts';
 
 /** Audit à enregistrer : base ouverte, identifiant tiré, entrepôt des preuves de l'audit. */

@@ -4,7 +4,7 @@ import {
   openSqliteAuditRepository,
   type AuditRepository,
   type NonConformity,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import {
   RATE_EXAMPLE_FAILED,
   rateExampleStatuses,
@@ -12,7 +12,7 @@ import {
   reportInfoFixture,
   sampleAuditFixture,
   sampleAuditSubset,
-} from '@a11ypilot/core/testing/unit';
+} from '@allytandem/core/testing/unit';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { testContext } from '../testing.ts';
 import { AuditNotFoundError } from './audits.ts';
@@ -94,7 +94,7 @@ describe('getReportScreen : en-tête et synthèse', () => {
       // Spec UI.8, §3.1 : auditeur, référentiel et date de fin sur une seule ligne.
       metaLine: 'Camille · RGAA 4.1.2',
       toolLabel:
-        'Audit réalisé avec l’aide d’A11yPilot 0.0.0 : propositions de l’outil relues et décidées par l’auditeur.',
+        'Audit réalisé avec l’aide d’AllyTandem 0.0.0 : propositions de l’outil relues et décidées par l’auditeur.',
       pendingMessage:
         'Relecture en cours : le taux de conformité sera calculé quand chaque critère aura un statut. Il reste 212 critères à décider.',
       rate: null,

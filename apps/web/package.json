@@ -1,5 +1,5 @@
 {
-  "name": "@a11ypilot/web",
+  "name": "@allytandem/web",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
@@ -11,7 +11,7 @@
     "dev": "NEXT_TELEMETRY_DISABLED=1 node --env-file-if-exists=../../.env node_modules/next/dist/bin/next dev --hostname 127.0.0.1"
   },
   "dependencies": {
-    "@a11ypilot/core": "workspace:*",
+    "@allytandem/core": "workspace:*",
     "next": "16.5.1",
     "playwright": "1.65.2",
     "react": "19.3.1",

@@ -5,7 +5,7 @@ import {
   UnknownAttachmentError,
   UnknownAuditError,
   type AttachmentMediaType,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import type { ServiceContext } from '../context.ts';
 import { attachmentFileName } from './attachment-files.ts';
 import type { FieldError } from './audit-form.ts';

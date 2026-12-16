@@ -100,7 +100,7 @@ describe('serveur de fixtures', () => {
   ])('refuse la traversée de dossier : %s', async (path) => {
     const res = await rawRequest(server.baseUrl, path);
     expect(res.status).toBe(404);
-    expect(res.body).not.toContain('a11ypilot');
+    expect(res.body).not.toContain('allytandem');
   });
 
   it.each(['POST', 'PUT', 'DELETE'])('répond 405 à %s', async (method) => {
@@ -156,7 +156,7 @@ describe('serveur de fixtures : routes de test /__test/', () => {
   it('/__test/delay/<ms> ne permet pas la traversée de dossier', async () => {
     const res = await rawRequest(server.baseUrl, '/__test/delay/10/../../package.json');
     expect(res.status).toBe(404);
-    expect(res.body).not.toContain('a11ypilot');
+    expect(res.body).not.toContain('allytandem');
   });
 
   it('/__test/delay/abc/… → 404', async () => {
@@ -181,7 +181,7 @@ describe('serveur de fixtures : routes de test /__test/', () => {
   it('/__test/once ne permet pas la traversée de dossier', async () => {
     const res = await rawRequest(server.baseUrl, '/__test/once/essai-4/../../package.json');
     expect(res.status).toBe(404);
-    expect(res.body).not.toContain('a11ypilot');
+    expect(res.body).not.toContain('allytandem');
   });
 
   it('/__test/visits/<id>/<suite>/<chemin> : une réponse par visite, la dernière se répète', async () => {

@@ -1,4 +1,4 @@
-import type { AuditedPageReport, ProposedStatus, ReportVerdict } from '@a11ypilot/core';
+import type { AuditedPageReport, ProposedStatus, ReportVerdict } from '@allytandem/core';
 import { describeAi, plural, statusCounts } from './format.ts';
 
 /** « 1.1 (6 constats), 8.3 (1 constat) », ou « aucun ». */

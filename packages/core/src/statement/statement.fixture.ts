@@ -20,7 +20,7 @@ export function statementFieldsFixture(overrides: Partial<StatementFields> = {})
     outOfScope: ['Carte du réseau de bus.', 'Vidéos publiées avant 2020.'],
     technologies: ['HTML5', 'CSS'],
     testEnvironments: ['Firefox et NVDA', 'Safari et VoiceOver'],
-    tools: ['A11yPilot 1.2.3'],
+    tools: ['AllyTandem 1.2.3'],
     contactEmail: 'accessibilite@exemple.fr',
     contactFormUrl: 'https://exemple.fr/contact',
     ...overrides,

@@ -10,7 +10,7 @@ import {
   type ProposedStatus,
   type StoredAuditSummary,
   type StoredPage,
-} from '@a11ypilot/core/store';
+} from '@allytandem/core/store';
 import type { ServiceContext } from '../context.ts';
 import {
   aiLabel,
@@ -168,7 +168,7 @@ export interface AuditOverview {
   /** Encadré d'un audit interrompu, motif compris ; `null` dans les autres états. */
   interruption: string | null;
   rgaaVersion: string;
-  /** « @a11ypilot/core 0.0.0 ». */
+  /** « @allytandem/core 0.0.0 ». */
   engineLabel: string;
   /** « fake mini, 0,0123 $ dépensés sur 1 $ » ou « Non utilisée ». */
   aiLabel: string;

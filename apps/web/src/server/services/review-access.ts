@@ -1,5 +1,5 @@
-import type { ReviewedPage } from '@a11ypilot/core/store';
-import { UnknownVerdictError } from '@a11ypilot/core/store';
+import type { ReviewedPage } from '@allytandem/core/store';
+import { UnknownVerdictError } from '@allytandem/core/store';
 import type { ServiceContext } from '../context.ts';
 import { AuditNotFoundError } from './audits.ts';
 
