@@ -1,7 +1,7 @@
 import type { DetectorResult, Evidence, Finding } from '../../../model/index.ts';
 import type { FocusTarget } from '../focus-tool.ts';
 import { SKIP_LINK_DETECTOR_ID } from './ids.ts';
-import type { SkipLinkCandidate, SkipLinkProbe } from './probe.ts';
+import type { SkipButtonProbe, SkipLinkCandidate, SkipLinkProbe } from './probe.ts';
 
 const label = (target: FocusTarget): string => target.name || target.selector;
 
@@ -84,6 +84,30 @@ function linkFindings(chosen: SkipLinkCandidate, probe: SkipLinkProbe): Finding[
   return findings;
 }
 
+/** Bouton d'accès rapide (spec 2.11, §3) : toujours à juger, le RGAA demande un lien. */
+function buttonFindings({ button, visibleOnFocus, outcome }: SkipButtonProbe): Finding[] {
+  const name = label(button);
+  const review = (test: '12.7.1' | '12.7.2', ruleId: string, message: string): Finding =>
+    finding({ test, ruleId, level: 'review', message }, [element(button)]);
+  const notALink = `L'accès rapide « ${name} » est un bouton et non un lien`;
+  const effects: Record<SkipButtonProbe['outcome'], Finding> = {
+    works: review('12.7.1', 'skip-button', `${notALink} ; il fonctionne.`),
+    'not-functional': review(
+      '12.7.2',
+      'skip-button-not-functional',
+      `Après activation du bouton « ${name} », la tabulation ne part pas du contenu principal.`,
+    ),
+    'not-checked': review(
+      '12.7.2',
+      'skip-button-not-checked',
+      `${notALink} ; sans zone de contenu principal (main), son effet n'a pas pu être vérifié.`,
+    ),
+  };
+  if (visibleOnFocus) return [effects[outcome]];
+  const hidden = `Le bouton d'accès rapide « ${name} » n'est pas visible quand il a le focus.`;
+  return [effects[outcome], review('12.7.2', 'skip-link-hidden', hidden)];
+}
+
 /** Relevé → constats 12.7. Pure. */
 export function analyzeSkipLink(probe: SkipLinkProbe): DetectorResult {
   const [first] = probe.reached;
@@ -91,6 +115,8 @@ export function analyzeSkipLink(probe: SkipLinkProbe): DetectorResult {
   let findings: Finding[] = [];
   if (chosen !== undefined) {
     findings = linkFindings(chosen, probe);
+  } else if (probe.button !== null) {
+    findings = buttonFindings(probe.button);
   } else if (first !== undefined) {
     findings = [
       finding(

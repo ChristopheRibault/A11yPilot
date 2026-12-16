@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseSkipLink } from './probe.ts';
+import { chooseSkipLink, isSkipButtonName } from './probe.ts';
 import { candidate, target } from './test-helpers.ts';
 
 const link = (uid: number, name: string) => candidate(target(uid, `l${uid}`, name), `f${uid}`);
@@ -35,5 +35,33 @@ describe('chooseSkipLink', () => {
 
   it('aucun mot-clé : le premier', () => {
     expect(chooseSkipLink([link(0, 'Menu'), link(1, 'Recherche')])).toBe(0);
+  });
+});
+
+describe('isSkipButtonName : seuls les boutons sans ambiguïté sont activés (spec 2.11, §3)', () => {
+  it.each([
+    'Passer au contenu principal',
+    'Aller au contenu',
+    'ACCÉDER AU CONTENU',
+    'Sauter vers le contenu',
+    'Skip to main content',
+    'Skip to main',
+    'Jump to content',
+  ])('« %s » : oui', (name) => {
+    expect(isSkipButtonName(name)).toBe(true);
+  });
+
+  it.each([
+    'Accepter les contenus',
+    'Envoyer',
+    'Contenu principal',
+    'Passer la commande',
+    'Passer la main',
+    'Aller au menu',
+    'Go',
+    'Domaine',
+    '',
+  ])('« %s » : non', (name) => {
+    expect(isSkipButtonName(name)).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import { analyzeKeyboardWalk } from './analyze.ts';
 import { KEYBOARD_DETECTOR_ID } from './ids.ts';
 import { walkKeyboard } from './walk.ts';
 
-export const KEYBOARD_DETECTOR_VERSION = '1.1.0';
+export const KEYBOARD_DETECTOR_VERSION = '1.2.0';
 
 const SCREENSHOT_KEYS = { stuck: 'piege.png', loop: 'boucle.png' } as const;
 

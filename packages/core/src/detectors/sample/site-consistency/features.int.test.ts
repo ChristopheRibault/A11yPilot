@@ -39,6 +39,21 @@ describe('collectSiteFeatures : blocs de navigation (spec 4.2 §5.1)', () => {
   });
 });
 
+describe('collectSiteFeatures : points d’un diaporama (spec 2.11, §4)', () => {
+  it('écartés ; menus vers des fragments, avec texte ou icônes, gardés', async () => {
+    const fixture = await useFixture('site/diaporama.html');
+    const { navBlocks } = await collectSiteFeatures(fixture.page);
+    expect(navBlocks.map((block) => block.selector)).toEqual([
+      '#menu',
+      '#menu-une-page',
+      '#menu-images',
+      '#menu-police',
+      '#points-ailleurs',
+      '#vide',
+    ]);
+  });
+});
+
 describe('collectSiteFeatures : accès (spec 4.2 §5.2, §5.3)', () => {
   it('recherche par un bouton : accès indirect', async () => {
     const { search } = await collect();

@@ -22,6 +22,7 @@ function probe(partial: Partial<SkipLinkProbe> = {}): SkipLinkProbe {
     candidates: [candidate(SKIP, 'contenu')],
     chosen: 0,
     activation: { next: INSIDE, position: 'inside' },
+    button: null,
     ...partial,
   };
 }
@@ -63,7 +64,13 @@ describe('analyzeSkipLink : sans défaut', () => {
   });
 
   it('rien de focalisable : aucun constat', () => {
-    const result = analyze({ reached: [], candidates: [], chosen: null, activation: null });
+    const result = analyze({
+      reached: [],
+      candidates: [],
+      chosen: null,
+      activation: null,
+      button: null,
+    });
     expect(result).toEqual({ findings: [], notApplicable: [], warnings: [] });
   });
 });
@@ -75,6 +82,7 @@ describe('analyzeSkipLink : constats', () => {
       candidates: [],
       chosen: null,
       activation: null,
+      button: null,
     });
     expect(result.findings).toEqual([
       {
@@ -206,5 +214,61 @@ describe('analyzeSkipLink : constats', () => {
     const unnamed = target(4, 'sans-nom', '', 'div');
     const [first] = analyze(probe({ activation: { next: unnamed, position: 'before' } })).findings;
     expect(first?.message).toContain('(élément suivant : « #sans-nom »)');
+  });
+});
+
+describe('analyzeSkipLink : bouton d’accès rapide (spec 2.11, §3)', () => {
+  const BUTTON = target(0, 'acces', 'Passer au contenu', 'button');
+  const withButton = (button: Partial<SkipLinkProbe['button']>) =>
+    analyze(
+      probe({
+        reached: [BUTTON, NAV],
+        candidates: [],
+        chosen: null,
+        activation: null,
+        button: { button: BUTTON, visibleOnFocus: true, outcome: 'works', ...button },
+      }),
+    ).findings;
+  const evidence = [
+    { kind: 'element', selector: '#acces', html: '<button id="acces">Passer au contenu</button>' },
+  ];
+
+  it.each([
+    [
+      'works',
+      '12.7.1',
+      'skip-button',
+      "L'accès rapide « Passer au contenu » est un bouton et non un lien ; il fonctionne.",
+    ],
+    [
+      'not-functional',
+      '12.7.2',
+      'skip-button-not-functional',
+      'Après activation du bouton « Passer au contenu », la tabulation ne part pas du contenu principal.',
+    ],
+    [
+      'not-checked',
+      '12.7.2',
+      'skip-button-not-checked',
+      "L'accès rapide « Passer au contenu » est un bouton et non un lien ; sans zone de contenu principal (main), son effet n'a pas pu être vérifié.",
+    ],
+  ] as const)('%s', (outcome, test, ruleId, message) => {
+    expect(withButton({ outcome })).toEqual([
+      { ...base, test, ruleId, level: 'review', message, evidence },
+    ]);
+  });
+
+  it('invisible au focus : signalé en plus', () => {
+    expect(withButton({ visibleOnFocus: false }).slice(1)).toEqual([
+      {
+        ...base,
+        test: '12.7.2',
+        ruleId: 'skip-link-hidden',
+        level: 'review',
+        message:
+          "Le bouton d'accès rapide « Passer au contenu » n'est pas visible quand il a le focus.",
+        evidence,
+      },
+    ]);
   });
 });

@@ -63,10 +63,10 @@ describe('createSiteConsistencyDetector', () => {
   it('identité, version et critères', () => {
     const detector = createSiteConsistencyDetector();
     expect(SITE_CONSISTENCY_DETECTOR_ID).toBe('site-consistency');
-    expect(SITE_CONSISTENCY_DETECTOR_VERSION).toBe('1.0.1');
+    expect(SITE_CONSISTENCY_DETECTOR_VERSION).toBe('1.0.2');
     expect(detector).toMatchObject({
       id: 'site-consistency',
-      version: '1.0.1',
+      version: '1.0.2',
       criteria: ['11.3', '12.1', '12.2', '12.4', '12.5'],
     });
   });

@@ -3,7 +3,7 @@ import { analyzeSkipLink } from './analyze.ts';
 import { SKIP_LINK_DETECTOR_ID } from './ids.ts';
 import { probeSkipLink } from './probe.ts';
 
-export const SKIP_LINK_DETECTOR_VERSION = '1.0.0';
+export const SKIP_LINK_DETECTOR_VERSION = '1.1.0';
 
 /** Détecteur dynamique : lien d'évitement ou d'accès rapide au contenu principal (12.7). */
 export function createSkipLinkDetector(): Detector {

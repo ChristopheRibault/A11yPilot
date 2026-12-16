@@ -51,6 +51,18 @@ describe('détecteur keyboard : constats attendus et interdits par fixture', () 
       findings: [['12.9', 'review', 'focus-loop', '#accepter']],
       warnings: [INCOMPLETE],
     },
+    // Focus posé au chargement hors du parcours (spec 2.11, §2).
+    { fixture: 'start-outside.html', findings: [], warnings: [] },
+    {
+      fixture: 'start-outside-unreached.html',
+      findings: [['7.3', 'review', 'focus-not-reached', '#saute']],
+      warnings: [],
+    },
+    {
+      fixture: 'start-outside-loop.html',
+      findings: [['12.9', 'review', 'focus-loop', '#accepter']],
+      warnings: [INCOMPLETE],
+    },
     // Modales légitimes : ni piège, ni éléments « non atteints » derrière la boîte.
     { fixture: 'modal-native.html', findings: [], warnings: [MODAL_WARNING] },
     { fixture: 'modal-aria.html', findings: [], warnings: [MODAL_WARNING] },

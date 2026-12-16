@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Clavier : focus posé au chargement hors du parcours</title>
+  </head>
+  <body>
+    <div id="haut" role="region" aria-label="Haut de page" tabindex="-1"></div>
+    <main>
+      <h1>Focus posé sur une zone que Tab n'atteint pas</h1>
+      <a id="a1" href="/un">Un</a>
+      <a id="a2" href="/deux">Deux</a>
+      <a id="a3" href="/trois">Trois</a>
+    </main>
+    <script>document.getElementById("haut").focus();</script>
+  </body>
+</html>

@@ -131,12 +131,15 @@ export async function walkKeyboard(page: Page, options: WalkOptions = {}): Promi
     Math.min(setup.expected.length + innerStops * MAX_INNER_STOPS + EXTRA_PRESSES, MAX_PRESSES);
 
   const startUid = setup.start?.uid;
+  // Focus posé au chargement sur un élément que Tab n'atteint pas (spec 2.11, §2) : on n'y reviendra
+  // jamais, le tour part du premier élément atteint.
+  const origin = setup.expected.some(({ uid }) => uid === startUid) ? startUid : undefined;
   const state: WalkState = {
-    first: startUid,
+    first: origin,
     previous: startUid ?? 'body',
     repeats: 0,
     bodies: 0,
-    visited: new Set(startUid === undefined ? [] : [startUid]),
+    visited: new Set(origin === undefined ? [] : [origin]),
   };
   const presses: KeyPress[] = [];
   let end: WalkEnd = { kind: 'limit' };

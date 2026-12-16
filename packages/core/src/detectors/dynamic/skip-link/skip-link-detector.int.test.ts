@@ -44,6 +44,28 @@ describe('détecteur skip-link : constats attendus et interdits par fixture', ()
       findings: [['12.7', 'certain', 'skip-link-not-functional', '#evitement']],
     },
     { fixture: 'sr-only.html', findings: [['12.7', 'review', 'skip-link-hidden', '#evitement']] },
+    // Bouton d'accès rapide (spec 2.11, §3).
+    { fixture: 'button.html', findings: [['12.7', 'review', 'skip-button', '#acces']] },
+    {
+      fixture: 'button-broken.html',
+      findings: [['12.7', 'review', 'skip-button-not-functional', '#acces']],
+    },
+    {
+      fixture: 'button-no-main.html',
+      findings: [['12.7', 'review', 'skip-button-not-checked', '#acces']],
+    },
+    {
+      fixture: 'button-hidden.html',
+      findings: [
+        ['12.7', 'review', 'skip-button', '#acces'],
+        ['12.7', 'review', 'skip-link-hidden', '#acces'],
+      ],
+    },
+    {
+      fixture: 'button-other.html',
+      findings: [['12.7', 'review', 'skip-link-missing', '#cookies']],
+    },
+    { fixture: 'button-and-link.html', findings: [] },
     {
       fixture: 'not-main.html',
       findings: [['12.7', 'review', 'skip-link-target-not-main', '#evitement']],

@@ -103,6 +103,7 @@ Fait le 8 décembre 2026 (accueil « Before » et « After » de la démo W3C BA
   Zoom : élément absent avant et débordement horizontal visible ignorés ; focus visible : comparaison de la fenêtre entière si la zone ne change pas, élément recouvert par un bandeau fixé ; zoom et espacement : fin des transitions attendue, excédent ramené au texte visible.
 - [x] **2.9 Contrôles natifs à plusieurs arrêts** (spec : `docs/specs/2.9-controles-natifs.md`, 15 décembre 2026) : faux piège au clavier sur les champs de date et les lecteurs audio ou vidéo, parcours de `focus-visible` et `new-window` interrompus ; révélé par le formulaire de la 5.6.
 - [x] **2.10 Sites qui limitent les visites** (spec : `docs/specs/2.10-limitation-visites.md`) : attendre puis ralentir après une erreur 429 ; `autoplay` ne recharge plus la page.
+- [x] **2.11 Corrections du Jalon D** (spec : `docs/specs/2.11-corrections-jalon-d.md`) : fausse boucle au clavier quand le focus est posé au chargement (12.9), bouton d'évitement (12.7), points de diaporama pris pour un menu (12.2).
 
 **Jalon B** : audit d'une page réelle avec sondes dynamiques ; relire chaque constat dynamique pour estimer les faux positifs.
 Fait le 9 décembre 2026 sur l'accueil de cnil.fr, service-public.fr et de la démo Deque « Mars » (info.gouv.fr refuse les clients automatisés : 403, non contourné). Tous les détecteurs réussissent ; 21 à 29 s par page, dont 6,5 à 7 s pour `focus-visible`. Aucun constat de `keyboard`, `new-window`, `orientation`, `autoplay` sur les sites publics.
@@ -185,7 +186,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
   - [x] Lot 1, grille officielle (spec : `docs/specs/5.7-rapports-exports.md`) : téléchargement depuis le rapport, `a11y-audit export`.
   - [x] Lot 2, rapport HTML autonome : téléchargement depuis le rapport, `a11y-audit export --rapport`.
 
-**Jalon D** : audit complet d'un petit site (5 pages) relu dans l'interface, grille exportée et ouverte dans LibreOffice (recalcul de la synthèse, jamais vérifié jusqu'ici).
+**Jalon D** : audit complet d'un petit site (5 pages) relu dans l'interface, grille exportée et ouverte dans LibreOffice (recalcul de la synthèse, jamais vérifié jusqu'ici). Audit lancé le 16 décembre 2026 (5 pages, IA comprise, 6 min, 0,16 $, aucun détecteur en échec) ; trois constats faux trouvés et corrigés (2.11), audit relancé. Reste la relecture par le développeur, puis la grille dans LibreOffice.
 
 ## Phase 6 : mise en ligne
 
@@ -194,6 +195,21 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
   - [x] Lot 2, image Docker et accès : `deploy/`, `pnpm test:deploy`.
   - [ ] Lot 3, sauvegardes et guide de déploiement.
   - [ ] Mise en ligne.
+
+## Phase 7 : une IA qui vérifie et couvre plus de critères
+
+Décidée le 16 décembre 2026, à faire après la mise en ligne. Aujourd'hui, l'IA répond une fois à partir d'extraits de texte ; elle ne voit pas la page et ne peut rien y essayer.
+
+- [ ] **7.1 Contre-vérification des constats** : l'IA reprend les constats « à vérifier », regroupés par règle, avec quelques actions permises (Tab, capture, lecture d'un élément). Elle ajoute un avis (« confirmé », « probablement une erreur de l'outil », « indécis ») et sa preuve ; elle ne supprime aucun constat et ne décide d'aucun statut. Premier essai : les trois constats faux du Jalon D, qu'elle doit retrouver.
+- [ ] **7.2 Plus de critères couverts** : critères aujourd'hui « non évalués » qui demandent de voir la page ou d'y agir. Commencer par classer ces critères selon ce que l'IA peut apporter. Reprend l'étape 3.5 (Vision) et les familles 2.2, 11.9, 5.5.
+
+À régler avant la première spec :
+
+- **Données** : envoyer des captures change la règle « extraits seulement » ; à décider, et à annoncer aux utilisateurs.
+- **Sécurité** : une page peut contenir du texte destiné à manipuler l'IA ; actions limitées, jamais d'envoi de formulaire.
+- **Mesure** : précision et rappel sur les décisions de relecture (évaluation ci-dessous), avant d'afficher un avis à l'auditeur. Le cas le plus grave est un vrai défaut écarté à tort.
+
+Règle gardée : une erreur qui revient se corrige dans le code, gratuit et toujours identique ; l'IA sert à la repérer.
 
 ## Après la phase 5
 

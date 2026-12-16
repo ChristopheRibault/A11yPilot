@@ -44,6 +44,37 @@ const STANDARD = {
   activation: { next: '#m1', position: 'inside' },
 };
 
+describe('probeSkipLink : bouton d’accès rapide (spec 2.11, §3)', () => {
+  it.each([
+    { fixture: 'button.html', visibleOnFocus: true, outcome: 'works' },
+    { fixture: 'button-broken.html', visibleOnFocus: true, outcome: 'not-functional' },
+    { fixture: 'button-no-main.html', visibleOnFocus: true, outcome: 'not-checked' },
+    { fixture: 'button-hidden.html', visibleOnFocus: false, outcome: 'works' },
+  ])('$fixture', async ({ fixture, visibleOnFocus, outcome }) => {
+    const { page } = await useDetectorContext(`skip-link/${fixture}`);
+    const probe = await probeSkipLink(page);
+    expect(probe.chosen).toBeNull();
+    expect(probe.button).toMatchObject({
+      button: { selector: '#acces' },
+      visibleOnFocus,
+      outcome,
+    });
+  });
+
+  it('bouton d’un autre usage : jamais activé', async () => {
+    const { page } = await useDetectorContext('skip-link/button-other.html');
+    expect((await probeSkipLink(page)).button).toBeNull();
+    expect(await page.locator('body').getAttribute('data-active')).toBeNull();
+  });
+
+  it('lien et bouton : seul le lien est examiné', async () => {
+    const { page } = await useDetectorContext('skip-link/button-and-link.html');
+    const probe = await probeSkipLink(page);
+    expect(probe.candidates.map(({ link }) => link.selector)).toEqual(['#evitement']);
+    expect(probe.button).toBeNull();
+  });
+});
+
 describe('probeSkipLink : relevés réels des fixtures', () => {
   it.each([
     // Masqué hors écran, visible au focus : la visibilité est mesurée quand il a le focus.

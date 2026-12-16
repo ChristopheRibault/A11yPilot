@@ -140,6 +140,28 @@ describe('walkKeyboard : parcours réels des fixtures', () => {
       },
     },
     {
+      // Focus posé au chargement sur une zone que Tab n'atteint pas (spec 2.11, §2) : le tour part du
+      // premier élément atteint.
+      fixture: 'start-outside.html',
+      summary: {
+        start: '#haut',
+        actives: ['#a1', '#a2', '#a3', 'body', '#a1'],
+        expected: ['#a1', '#a2', '#a3'],
+        ...NO_MODAL,
+        end: { kind: 'cycle' },
+      },
+    },
+    {
+      fixture: 'start-outside-loop.html',
+      summary: {
+        start: '#haut',
+        actives: ['#avant', '#accepter', '#refuser', '#accepter'],
+        expected: ['#avant', '#accepter', '#refuser', '#apres'],
+        ...NO_MODAL,
+        end: { kind: 'loop', at: '#accepter' },
+      },
+    },
+    {
       // Le focus tourne dans la boîte en passant par body ; le reste de la page est inerte.
       fixture: 'modal-native.html',
       summary: {

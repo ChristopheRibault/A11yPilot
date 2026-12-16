@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Clavier : focus posé au chargement, élément non atteint</title>
+  </head>
+  <body>
+    <div id="haut" role="region" aria-label="Haut de page" tabindex="-1"></div>
+    <main>
+      <h1>Un élément est sauté</h1>
+      <a id="a1" href="/un">Un</a>
+      <a id="saute" href="/saute">Sauté</a>
+      <a id="a3" href="/trois">Trois</a>
+    </main>
+    <script>
+      document.getElementById("haut").focus();
+      document.getElementById("a1").addEventListener("keydown", (event) => {
+        if (event.key === "Tab" && !event.shiftKey) {
+          event.preventDefault();
+          document.getElementById("a3").focus();
+        }
+      });
+    </script>
+  </body>
+</html>

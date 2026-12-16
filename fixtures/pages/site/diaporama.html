@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Diaporama et menus vers des fragments</title>
+    <style>
+      .point { display: inline-block; width: 6px; height: 6px; background: #333; }
+      .police a::before { content: "★"; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav id="menu" aria-label="Menu principal">
+        <a href="accueil.html">Accueil</a>
+        <a href="rubrique-1.html">Rubrique 1</a>
+      </nav>
+      <nav id="menu-une-page" aria-label="Menu d'un site d'une page">
+        <a href="accueil.html#services">Services</a>
+        <a href="accueil.html#contact">Contact</a>
+      </nav>
+      <nav id="menu-images" aria-label="Menu en images">
+        <a href="accueil.html#a" aria-label="Services"><img src="../axe/assets/pixel.svg" alt="" width="20" height="20"></a>
+        <a href="accueil.html#b" aria-label="Contact"><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8"/></svg></a>
+      </nav>
+      <nav id="menu-police" class="police" aria-label="Menu en police d'icônes">
+        <a href="accueil.html#a" aria-label="Services"></a>
+        <a href="accueil.html#b" aria-label="Contact"></a>
+      </nav>
+    </header>
+    <main>
+      <h1>Diaporama</h1>
+      <section id="diaporama" aria-label="Diaporama">
+        <nav id="points" aria-label="Diapos">
+          <a class="point" href="accueil.html#diapo-1" aria-label="Diapo 1"></a>
+          <a class="point" href="accueil.html#diapo-2" aria-label="Diapo 2"></a>
+        </nav>
+      </section>
+      <nav id="points-ailleurs" aria-label="Points vers des pages différentes">
+        <a class="point" href="rubrique-1.html#a" aria-label="Rubrique 1"></a>
+        <a class="point" href="rubrique-2.html#b" aria-label="Rubrique 2"></a>
+      </nav>
+      <nav id="vide" aria-label="Sans lien"></nav>
+    </main>
+  </body>
+</html>

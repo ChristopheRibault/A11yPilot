@@ -192,8 +192,34 @@ const collectInPage = (settings: CollectSettings): SiteFeatures => {
       fragment: url.hash !== '' && `${url.origin}${url.pathname}${url.search}` === here,
     };
   };
+  const linksIn = (el: Element) => elementsOf(el as unknown as ShadowRoot).filter(isLink);
+  /** Image de fond, ou icône ajoutée par la feuille de style (police d'icônes). */
+  const isDecorated = (el: Element): boolean =>
+    getComputedStyle(el).backgroundImage !== 'none' ||
+    ['::before', '::after'].some(
+      (pseudo) => !['none', 'normal', '""'].includes(getComputedStyle(el, pseudo).content),
+    );
+  const showsContent = (el: HTMLElement): boolean =>
+    clean(el.innerText) !== '' ||
+    [el, ...elementsOf(el as unknown as ShadowRoot)].some(
+      (part) => ['img', 'svg', 'canvas', 'object'].includes(part.localName) || isDecorated(part),
+    );
+  /**
+   * Points d'un diaporama (spec 2.11, §4) : liens vers des fragments d'une même page, sans texte ni
+   * image. Le menu d'un site d'une page mène aussi à des fragments, mais il montre quelque chose.
+   */
+  const isSlideshowDots = (el: Element): boolean => {
+    const links = linksIn(el);
+    const pages = new Set(links.map((link) => link.href.split('#', 1)[0]));
+    return (
+      links.length > 0 &&
+      pages.size === 1 &&
+      links.every((link) => new URL(link.href).hash !== '' && !showsContent(link))
+    );
+  };
   const navElements = all.filter(
-    (el) => el.localName === 'nav' || el.getAttribute('role') === 'navigation',
+    (el) =>
+      (el.localName === 'nav' || el.getAttribute('role') === 'navigation') && !isSlideshowDots(el),
   );
   if (navElements.length > settings.maxNavBlocks) {
     warnings.push(
@@ -202,7 +228,7 @@ const collectInPage = (settings: CollectSettings): SiteFeatures => {
   }
   const navBlocks = navElements.slice(0, settings.maxNavBlocks).map((el): NavBlock => {
     const place = located(el);
-    const links = elementsOf(el as unknown as ShadowRoot).filter(isLink);
+    const links = linksIn(el);
     if (links.length > settings.maxLinksPerBlock) {
       warnings.push(
         `Relevé limité à ${settings.maxLinksPerBlock} liens par bloc de navigation (${place.selector} : ${links.length} liens).`,
