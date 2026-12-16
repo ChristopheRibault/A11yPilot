@@ -219,6 +219,28 @@
     font: inherit;
   }
 
+  /* Flèche dessinée (spec UI.0, §10) : celle du navigateur est collée au bord, sans tenir compte de
+     la marge intérieure. Deux traits obliques, de la couleur du texte. */
+  select {
+    appearance: none;
+    padding-inline-end: calc(var(--space-3) + 12px + var(--space-2));
+    background-image:
+      linear-gradient(45deg, transparent 40%, currentcolor 40% 60%, transparent 60%),
+      linear-gradient(-45deg, transparent 40%, currentcolor 40% 60%, transparent 60%);
+    background-position:
+      right calc(var(--space-3) + 5px) center,
+      right var(--space-3) center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+  }
+
+  /* Couleurs imposées par le système : les dégradés disparaissent, la flèche du navigateur revient. */
+  @media (forced-colors: active) {
+    select {
+      appearance: auto;
+    }
+  }
+
   textarea {
     min-block-size: 6rem;
     resize: vertical;

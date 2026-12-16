@@ -18,7 +18,10 @@ const DANGER = 'rgb(180, 35, 24)';
  */
 async function buttonVariants(page: Page): Promise<Record<string, string | null>> {
   // Spec UI.2, §9.1 : les boutons à icône (variante `icon`) ont leur propre test.
-  const buttons = page.locator('button:not([aria-hidden="true"], [data-variant="icon"])');
+  // Spec UI.11, §13 : l'interrupteur du thème, dans l'en-tête, a les siens.
+  const buttons = page.locator(
+    'button:not([aria-hidden="true"], [data-variant="icon"], [data-variant="switch"])',
+  );
   const entries: [string, string | null][] = [];
   for (const button of await buttons.all()) {
     if (!(await button.isVisible())) continue;
@@ -147,6 +150,36 @@ describe('champs : erreur visible autrement que par le texte (spec UI.0, §5.2)'
         .locator(`[id="${describedBy}"]`)
         .evaluate((el) => getComputedStyle(el).getPropertyValue('color')),
     ).toBe(DANGER);
+  });
+});
+
+describe('listes déroulantes : flèche détachée du bord (spec UI.0, §10)', () => {
+  it('flèche à 16 px du bord, texte qui ne passe pas dessous', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau');
+    const css = await page
+      .getByLabel('Type de page')
+      .first()
+      .evaluate((el) => {
+        const { appearance, backgroundImage, backgroundPositionX, paddingRight } =
+          getComputedStyle(el);
+        return { appearance, backgroundImage, backgroundPositionX, paddingRight };
+      });
+    // La flèche du navigateur ignore la marge intérieure : elle est remplacée.
+    expect(css.appearance).toBe('none');
+    expect(css.backgroundImage).not.toBe('none');
+    expect(css.backgroundPositionX).toContain('calc(100% - 16px)');
+    expect(parseFloat(css.paddingRight)).toBeGreaterThanOrEqual(36);
+  });
+
+  it('couleurs imposées par le système : flèche du navigateur', async () => {
+    const { page } = await open(web.creation, '/audits/nouveau');
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(
+      await page
+        .getByLabel('Type de page')
+        .first()
+        .evaluate((el) => getComputedStyle(el).appearance),
+    ).toBe('auto');
   });
 });
 

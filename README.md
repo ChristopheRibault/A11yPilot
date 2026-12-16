@@ -109,7 +109,7 @@ Le coût de l'audit est plafonné (`--ai-budget` ; par défaut 0,25 $ par page, 
 
 ## Application web
 
-Indiquer le dossier des données dans `A11Y_DATA_DIR` (variable d'environnement ou `.env`), puis lancer `pnpm web` et ouvrir http://127.0.0.1:3000. La page d'accueil présente l'outil ; la liste des audits est à l'adresse `/audits`. L'application ne s'ouvre qu'en local et n'a pas d'authentification. Elle fonctionne sans JavaScript. Elle suit le thème clair ou sombre du système ; le réglage « Thème » de l'en-tête permet d'en imposer un.
+Indiquer le dossier des données dans `A11Y_DATA_DIR` (variable d'environnement ou `.env`), puis lancer `pnpm web` et ouvrir http://127.0.0.1:3000. La page d'accueil présente l'outil ; la liste des audits est à l'adresse `/audits`. L'application ne s'ouvre qu'en local et n'a pas d'authentification. Elle fonctionne sans JavaScript. Elle suit le thème clair ou sombre du système ; l'interrupteur soleil / lune de l'en-tête permet d'en choisir un.
 
 - **Créer et lancer** : « Nouvel audit » demande le nom, l'auditeur et les pages. Le moteur tourne dans un processus séparé, avec les mêmes détecteurs que la ligne de commande ; l'avancement s'affiche en direct et « Arrêter l'audit » l'interrompt. Un seul audit tourne à la fois.
 - **Relire** : chaque page a sa grille des 106 critères, avec des filtres, et chaque critère son écran : constats et preuves, statut final, motif, commentaire, non-conformités (description, recommandation, impact) et journal des décisions. « Reprendre la proposition » préremplit la saisie, jamais avec « conforme » ; rien n'est enregistré avant « Enregistrer ».

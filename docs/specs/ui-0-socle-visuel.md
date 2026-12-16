@@ -242,3 +242,10 @@ Restent aux étapes des écrans : identifiants de page coupés au trait d'union 
 - Fichier : `apps/web/public/logo.png`, recadré et réduit (624 × 168, 74 Ko, fond blanc opaque : lisible aussi quand le navigateur impose des couleurs sombres). L'original n'est pas gardé dans le dépôt.
 - **Rappel « pré-audit »** : même texte, toujours sous l'en-tête, mais en gris clair (`--color-surface`, texte secondaire, 6,9:1) au lieu du jaune d'avertissement. Sous un en-tête blanc, le jaune ressemblait à une alerte ; le rappel est permanent et ne demande aucune action.
 - **Icône d'onglet** : `apps/web/src/app/icon.png` (192 × 192), symbole du logo sans le nom, sur un carré blanc arrondi pour rester visible dans un onglet sombre. Next la déclare lui-même.
+
+## 10. Flèche des listes déroulantes (16 décembre 2026)
+
+- La flèche dessinée par le navigateur est collée au bord du cadre et ignore la marge intérieure du champ. Elle est remplacée (`appearance: none`) par une flèche dessinée dans `base.css`, à 16 px du bord, de la couleur du texte (donc juste dans les deux modes).
+- Le texte choisi s'arrête avant la flèche.
+- Couleurs imposées par le système (`forced-colors`) : la flèche du navigateur revient, car les dégradés n'y sont pas affichés.
+- La liste ouverte reste celle du navigateur.

@@ -80,7 +80,7 @@ describe('le style vit dans ui/ (spec 5.1, §6.4)', () => {
     // KeyFigure (24) ; UI.5 : FinalStatusTag, InlineFields, ColumnList (27) ; RowLink (28) ;
     // UI.6 : SplitLayout, ChoiceGroup, ConditionalFields (31) ; UI.7 : SeparatedList,
     // LabelledValue (33) ; UI.8 : TagCounts, Disclosure, ThumbnailList (36) ;
-    // UI.10 : StepList (37) ; UI.11 : ThemeSelect (38).
+    // UI.10 : StepList (37) ; UI.11 : ThemeSwitch (38).
     expect(components.length).toBe(38);
     // StatusTag et StatusCounts n'ont pas de style propre : ils composent Tag (spec UI.0, §5.3) et
     // TagCounts (spec UI.8, §5.2).

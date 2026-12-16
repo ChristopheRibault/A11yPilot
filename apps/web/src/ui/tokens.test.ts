@@ -54,6 +54,9 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
   ...FOCUS_BACKGROUNDS.map((bg) => ['--color-focus', bg, 3] as const),
   ['--color-border', '--color-bg', 3],
   ['--color-border', '--color-surface', 3],
+  // Spec UI.11, §13.2 : dessin de l'interrupteur du thème ; le contour de la piste est `--color-border`.
+  ['--color-switch-thumb', '--color-switch-track', 3],
+  ['--color-switch-detail', '--color-switch-track', 3],
   // Séparations décoratives (cartes, lignes de tableau) : visibles sans exigence de contraste.
   ['--color-border-subtle', '--color-bg', 1.3],
 ];

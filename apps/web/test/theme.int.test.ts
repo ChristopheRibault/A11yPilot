@@ -9,7 +9,8 @@ import {
 } from './app-helpers.ts';
 import { REPORT_ID, REVIEW_ID, STATEMENT_ID } from './web-fixtures.ts';
 
-// Mode sombre (spec UI.11) : apparence du système par défaut, ou choix gardé dans le navigateur.
+// Mode sombre (spec UI.11) : apparence du système tant que l'interrupteur n'a pas servi, puis choix
+// gardé dans le navigateur (§13).
 
 const web = inject('web');
 
@@ -19,7 +20,25 @@ const STORAGE_KEY = 'a11ypilot-theme';
 
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const themeSelect = (page: Page) => page.getByRole('banner').getByLabel('Thème', { exact: true });
+const themeSwitch = (page: Page) =>
+  page.getByRole('banner').getByRole('button', { name: /^Mode (clair|sombre) \(passer en mode/ });
+/** Interrupteur dans la position `mode` ; son nom dit aussi ce que fera le prochain clic. */
+const switchShowing = (page: Page, mode: 'clair' | 'sombre') =>
+  page.getByRole('banner').getByRole('button', {
+    name: `Mode ${mode} (passer en mode ${mode === 'clair' ? 'sombre' : 'clair'})`,
+    exact: true,
+  });
+/** Côté du dessin où se trouve la pastille (soleil à gauche, lune à droite). */
+const thumbSide = (page: Page) =>
+  themeSwitch(page).evaluate((button) => {
+    const center = (el: Element | null) => {
+      const box = el?.getBoundingClientRect();
+      return box === undefined ? NaN : box.left + box.width / 2;
+    };
+    const svg = button.querySelector('svg');
+    const offset = center(button.querySelector('[data-thumb]')) - center(svg);
+    return offset < 0 ? 'gauche' : offset > 0 ? 'droite' : 'absente';
+  });
 /** Fichiers des logos affichés. */
 const visibleLogos = (page: Page) =>
   page
@@ -28,38 +47,60 @@ const visibleLogos = (page: Page) =>
     .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
 
 describe('thème : choix et apparence du système (spec UI.11, §3)', () => {
-  it('sans choix : celle du système, « Système » sélectionné', async () => {
-    const light = (await open(web.full, '/')).page;
-    expect(await background(light)).toBe(LIGHT);
-    expect(await themeSelect(light).inputValue()).toBe('system');
-    const dark = (await open(web.full, '/', { colorScheme: 'dark' })).page;
-    expect(await background(dark)).toBe(DARK);
-    expect(await themeSelect(dark).inputValue()).toBe('system');
+  it('sans choix : celle du système, que l’interrupteur montre et suit', async () => {
+    const { page } = await open(web.full, '/');
+    expect(await background(page)).toBe(LIGHT);
+    expect(await switchShowing(page, 'clair').isVisible()).toBe(true);
+    expect(await thumbSide(page)).toBe('gauche');
+    // Le réglage du système change pendant la visite.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => background(page)).toBe(DARK);
+    expect(await switchShowing(page, 'sombre').isVisible()).toBe(true);
+    await expect.poll(() => thumbSide(page)).toBe('droite');
   });
 
-  it('« Sombre » : immédiat, gardé après rechargement et sur les autres écrans', async () => {
+  it('clic : immédiat, gardé après rechargement et sur les autres écrans', async () => {
     const { page } = await open(web.full, '/');
-    await themeSelect(page).selectOption('Sombre');
+    await themeSwitch(page).click();
     await expect.poll(() => background(page)).toBe(DARK);
+    expect(await switchShowing(page, 'sombre').isVisible()).toBe(true);
+    await expect.poll(() => thumbSide(page)).toBe('droite');
     await page.reload();
     expect(await background(page)).toBe(DARK);
-    await expect.poll(() => themeSelect(page).inputValue()).toBe('dark');
     await page.goto(new URL('/audits', web.full).href);
     expect(await background(page)).toBe(DARK);
-    await expect.poll(() => themeSelect(page).inputValue()).toBe('dark');
+    expect(await switchShowing(page, 'sombre').isVisible()).toBe(true);
   });
 
-  it('« Clair » l’emporte sur un système sombre ; « Système » le rétablit', async () => {
+  it('« Clair » l’emporte sur un système sombre', async () => {
     const { page } = await open(web.full, '/', { colorScheme: 'dark' });
-    await themeSelect(page).selectOption('Clair');
+    await themeSwitch(page).click();
     await expect.poll(() => background(page)).toBe(LIGHT);
-    await themeSelect(page).selectOption('Système');
-    await expect.poll(() => background(page)).toBe(DARK);
+    expect(await switchShowing(page, 'clair').isVisible()).toBe(true);
     await page.reload();
-    expect(await background(page)).toBe(DARK);
-    // Le réglage du système change pendant la visite : la page le suit.
-    await page.emulateMedia({ colorScheme: 'light' });
     expect(await background(page)).toBe(LIGHT);
+  });
+
+  it('choix identique au système : gardé, le système n’est plus suivi', async () => {
+    const { page } = await open(web.full, '/');
+    await themeSwitch(page).click();
+    await expect.poll(() => background(page)).toBe(DARK);
+    await themeSwitch(page).click();
+    await expect.poll(() => background(page)).toBe(LIGHT);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect(await background(page)).toBe(LIGHT);
+    await page.reload();
+    expect(await background(page)).toBe(LIGHT);
+  });
+
+  it('clavier : Entrée et Espace, le focus reste sur l’interrupteur', async () => {
+    const { page } = await open(web.full, '/');
+    await themeSwitch(page).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => background(page)).toBe(DARK);
+    await page.keyboard.press('Space');
+    await expect.poll(() => background(page)).toBe(LIGHT);
+    expect(await themeSwitch(page).evaluate((el) => el === document.activeElement)).toBe(true);
   });
 
   it('choix appliqué avant les scripts de l’application : pas d’éclair blanc', async () => {
@@ -74,15 +115,17 @@ describe('thème : choix et apparence du système (spec UI.11, §3)', () => {
     await page.goto(new URL('/', web.full).href);
     expect(scripts).toBeGreaterThan(0);
     expect(await background(page)).toBe(DARK);
+    expect(await switchShowing(page, 'sombre').isVisible()).toBe(true);
+    expect(await thumbSide(page)).toBe('droite');
   });
 
   it('écran introuvable, dessiné par le navigateur : choix appliqué, réglage présent', async () => {
     const { page } = await open(web.full, '/');
-    await themeSelect(page).selectOption('Sombre');
+    await themeSwitch(page).click();
+    await expect.poll(() => background(page)).toBe(DARK);
     await page.goto(new URL('/audits/inconnu', web.full).href);
     await expect.poll(() => background(page)).toBe(DARK);
-    expect(await themeSelect(page).isVisible()).toBe(true);
-    expect(await themeSelect(page).inputValue()).toBe('dark');
+    expect(await switchShowing(page, 'sombre').isVisible()).toBe(true);
   });
 
   it('valeur inconnue ou stockage refusé : apparence du système, sans erreur', async () => {
@@ -105,32 +148,43 @@ describe('thème : choix et apparence du système (spec UI.11, §3)', () => {
       });
       await page.goto(new URL('/', web.full).href);
       expect(await background(page)).toBe(DARK);
-      expect(await themeSelect(page).inputValue()).toBe('system');
+      expect(await switchShowing(page, 'sombre').isVisible()).toBe(true);
       // Le choix reste possible pour l'écran en cours, même s'il ne peut pas être gardé.
-      await themeSelect(page).selectOption('Clair');
+      await themeSwitch(page).click();
       await expect.poll(() => background(page)).toBe(LIGHT);
       expect(errors).toEqual([]);
     }
   });
 
-  it('sans JavaScript : apparence du système, réglage absent', async () => {
+  it('sans JavaScript : apparence du système, interrupteur absent', async () => {
     const { page } = await open(web.full, '/', { javaScript: false, colorScheme: 'dark' });
     expect(await background(page)).toBe(DARK);
-    expect(await themeSelect(page).count()).toBe(1);
-    expect(await themeSelect(page).isVisible()).toBe(false);
+    const button = page.getByRole('banner').locator('button');
+    expect(await button.count()).toBe(1);
+    expect(await button.isVisible()).toBe(false);
   });
 
-  it('réglage visible dans l’en-tête à 320 px, même avec une police large', async () => {
+  it('texte à côté du dessin à 1280 px, dessous à 320 px ; rien ne déborde, police large comprise', async () => {
     const { page } = await open(web.full, '/');
-    await useWideFont(page);
+    const boxes = async () => {
+      const button = await themeSwitch(page).boundingBox();
+      const drawing = await themeSwitch(page).locator('svg').boundingBox();
+      const text = await themeSwitch(page)
+        .getByText(/^Mode clair/)
+        .boundingBox();
+      if (button === null || drawing === null || text === null) throw new Error('invisible');
+      return { button, drawing, text };
+    };
+    const wide = await boxes();
+    expect(wide.text.x).toBeGreaterThanOrEqual(wide.drawing.x + wide.drawing.width);
     await page.setViewportSize({ width: 320, height: 640 });
-    expect(await themeSelect(page).isVisible()).toBe(true);
-    expect(await page.getByRole('banner').getByText('Thème', { exact: true }).isVisible()).toBe(
-      true,
-    );
-    const box = await themeSelect(page).boundingBox();
-    expect((box?.x ?? 999) + (box?.width ?? 999)).toBeLessThanOrEqual(320);
-    expect(box?.height).toBeGreaterThanOrEqual(44);
+    const narrow = await boxes();
+    expect(narrow.text.y).toBeGreaterThanOrEqual(narrow.drawing.y + narrow.drawing.height);
+    await useWideFont(page);
+    for (const { button } of [wide, narrow, await boxes()])
+      expect(button.height).toBeGreaterThanOrEqual(44);
+    const { button } = await boxes();
+    expect(button.x + button.width).toBeLessThanOrEqual(320);
   });
 });
 
@@ -138,7 +192,7 @@ describe('thème : images et impression (spec UI.11, §5 et §6)', () => {
   it('logo : une seule version, accordée au thème', async () => {
     const { page } = await open(web.full, '/');
     expect(await visibleLogos(page)).toEqual(['/logo.png']);
-    await themeSelect(page).selectOption('Sombre');
+    await themeSwitch(page).click();
     await expect.poll(() => visibleLogos(page)).toEqual(['/logo-sombre.png']);
     const logo = page.getByRole('banner').getByRole('img', { name: 'A11yPilot' });
     await expect
@@ -150,9 +204,9 @@ describe('thème : images et impression (spec UI.11, §5 et §6)', () => {
 
   it('impression : toujours claire', async () => {
     const { page } = await open(web.review, `/audits/${REPORT_ID}/rapport`, {
-      colorScheme: 'dark',
+      colorScheme: 'light',
     });
-    await themeSelect(page).selectOption('Sombre');
+    await themeSwitch(page).click();
     await expect.poll(() => background(page)).toBe(DARK);
     await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
     expect(await background(page)).toBe(LIGHT);

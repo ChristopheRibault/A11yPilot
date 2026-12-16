@@ -4,7 +4,7 @@
 
 @layer tokens {
   :root {
-    /* Apparence du système, sauf choix de l'utilisateur (ThemeSelect). */
+    /* Apparence du système, sauf choix de l'utilisateur (ThemeSwitch). */
     color-scheme: light dark;
 
     /* Fond de page : texte 16,7:1, texte secondaire 7,5:1, lien 7,8:1, bordure 4,5:1, focus 4,3:1. */
@@ -46,6 +46,11 @@
     --color-pending-text: light-dark(#533a7a, #d3bdf5);
     --color-info-bg: light-dark(#eef4fb, #17335c);
     --color-info-text: light-dark(#0b4fa8, #a9cbff);
+
+    /* Interrupteur du thème (spec UI.11, §13.2) : ciel, soleil ou lune, nuages ou étoiles. */
+    --color-switch-track: light-dark(#2b7489, #0a1938);
+    --color-switch-thumb: light-dark(#ffd21f, #ece6d2);
+    --color-switch-detail: light-dark(#ffffff, #ffffff);
 
     /* Espacements. */
     --space-1: 0.25rem;

@@ -1,0 +1,101 @@
+@layer components {
+  .switch {
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: 400;
+
+    &:hover {
+      background: none;
+    }
+
+    &:hover .text {
+      text-decoration: underline;
+    }
+
+    /* Le contour détache la piste de l'en-tête, surtout en sombre. */
+    & svg {
+      flex: none;
+      box-sizing: content-box;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-pill);
+    }
+  }
+
+  /* Même largeur pour les deux textes : l'en-tête ne bouge pas au changement de thème. */
+  .text {
+    min-inline-size: 6.5em;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  /* Petit écran : texte sous le dessin. */
+  @media (max-width: 40rem) {
+    .switch {
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+
+    .text {
+      text-align: center;
+    }
+  }
+
+  .track {
+    fill: var(--color-switch-track);
+  }
+
+  .detail {
+    fill: var(--color-switch-detail);
+  }
+
+  .thumb {
+    fill: var(--color-switch-thumb);
+    transition: transform 0.2s ease;
+  }
+
+  .crater {
+    fill: var(--color-switch-track);
+    opacity: 0.18;
+  }
+
+  /* Décor, texte et position de la pastille, selon le thème affiché. */
+  .night {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .day {
+      display: none;
+    }
+
+    :root:not([data-theme='light']) .night {
+      display: revert;
+    }
+
+    :root:not([data-theme='light']) .thumb {
+      transform: translateX(32px);
+    }
+  }
+
+  :root[data-theme='dark'] .day {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .night {
+    display: revert;
+  }
+
+  :root[data-theme='dark'] .thumb {
+    transform: translateX(32px);
+  }
+
+  /* Sans JavaScript, l'interrupteur ne servirait à rien : `data-theme` est posé par le script de tête. */
+  :root:not([data-theme]) .switch {
+    display: none;
+  }
+}

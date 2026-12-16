@@ -1,6 +1,6 @@
 import { AUDIT_LIST_HREF, HOME_HREF, NEW_AUDIT_HREF } from '../paths.ts';
 import styles from './SiteHeader.module.css';
-import { ThemeSelect } from './ThemeSelect.tsx';
+import { ThemeSwitch } from './ThemeSwitch.tsx';
 
 /**
  * En-tête commun (spec UI.0, §5.3) : logo (lien vers l'accueil ; §9), slogan, navigation principale, et
@@ -45,7 +45,7 @@ export function SiteHeader() {
                 </li>
               </ul>
             </nav>
-            <ThemeSelect />
+            <ThemeSwitch />
           </div>
         </div>
       </div>

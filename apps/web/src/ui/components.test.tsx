@@ -200,22 +200,18 @@ describe('composants du design system (spec 5.1, §6.4)', () => {
     expect(nav).toMatch(element('a', 'Nouvel audit', 'href="/audits/nouveau"'));
   });
 
-  it('SiteHeader : réglage du thème, étiquette visible, trois choix (spec UI.11, §3)', () => {
+  it('SiteHeader : interrupteur du thème, un texte par thème, dessin décoratif (spec UI.11, §13)', () => {
     const html = renderToStaticMarkup(<SiteHeader />);
-    const id = /<label[^>]*for="([^"]+)"[^>]*>Thème<\/label>/.exec(html)?.[1];
-    expect(id).toBeDefined();
-    const select = new RegExp(`<select[^>]*id="${id}"[^>]*>(.*?)</select>`).exec(html)?.[1];
-    expect(
-      [...(select ?? '').matchAll(/value="([^"]+)"[^>]*>([^<]+)</g)].map(([, value, label]) => [
-        value,
-        label,
-      ]),
-    ).toEqual([
-      ['system', 'Système'],
-      ['light', 'Clair'],
-      ['dark', 'Sombre'],
-    ]);
-    expect(html.indexOf('</nav>')).toBeLessThan(html.indexOf('<select'));
+    const button = /<button[^>]*type="button"[^>]*>(.*?)<\/button>/.exec(html)?.[1];
+    expect(button).toBeDefined();
+    expect(html).not.toContain('<select');
+    // La feuille de style n'affiche qu'un des deux textes ; le nom commence par le texte visible.
+    const text = (button ?? '').replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, '');
+    expect(text).toContain('Mode clair (passer en mode sombre)');
+    expect(text).toContain('Mode sombre (passer en mode clair)');
+    expect(button?.match(/<svg/g)).toHaveLength(1);
+    expect(button).toMatch(/<svg[^>]*aria-hidden="true"/);
+    expect(html.indexOf('</nav>')).toBeLessThan(html.indexOf('<button'));
   });
 
   it('StepList : liste ordonnée, une étape titrée par élément (spec UI.10, §5)', () => {

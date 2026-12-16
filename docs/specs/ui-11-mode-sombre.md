@@ -1,6 +1,6 @@
 # Étape UI.11 : mode sombre
 
-> Statut : **étape terminée** (15 décembre 2026) ; spec validée avec les choix du §10, réglage dans l'en-tête à la demande du développeur. Précisions de la phase de code au §12.
+> Statut : **étape terminée** (15 décembre 2026) ; spec validée avec les choix du §10, réglage dans l'en-tête à la demande du développeur. Précisions de la phase de code au §12. **Révision du 16 décembre 2026 (§13), terminée** : un interrupteur dessiné remplace la liste « Thème ».
 
 ## 1. Rôle
 
@@ -14,6 +14,8 @@ Proposer toute l'application en mode sombre, avec les mêmes exigences de lisibi
 - Le logo est opaque, sur fond blanc, et son bleu nuit n'a qu'un contraste de 1,2:1 avec un fond sombre : il lui faut une version adaptée.
 
 ## 3. Choix de l'apparence
+
+> Le réglage décrit ici (liste à trois valeurs) est remplacé par l'interrupteur du §13. Le reste de la section est inchangé.
 
 - Trois valeurs : **Système** (par défaut), **Clair**, **Sombre**.
 - Une liste déroulante « Thème », à l'étiquette visible, dans l'**en-tête**, après la navigation, sur tous les écrans et **à toutes les tailles**. Sur petit écran, elle passe sur sa propre ligne si la place manque. Le changement est immédiat, sans rechargement.
@@ -128,3 +130,59 @@ Sans réécriture, `light-dark()` demande un navigateur de mi-2024 ou plus réce
 - **Écrans dessinés par le navigateur seul** (404 d'un audit, erreur imprévue) : Next n'y exécute pas le script de tête. `ThemeSelect` applique alors le choix gardé ; un bref affichage au thème du système reste possible. Test ajouté.
 - Les deux logos sont dans la page et la feuille de style n'en affiche qu'un ; la version sombre n'est chargée que si elle sert (`loading="lazy"`). Son bleu vif est éclairci (`#5ca4ff`).
 - À 320 px, le réglage passe sur sa propre ligne, aligné à droite comme la navigation.
+
+## 13. Révision : un interrupteur à la place de la liste (16 décembre 2026)
+
+Demande du développeur : un interrupteur avec une icône de soleil et une icône de lune, sans l'option « Système ».
+
+### 13.1 Comportement
+
+- **Deux positions** : clair (soleil) et sombre (lune). Un clic, Entrée ou Espace change le thème aussitôt.
+- **Tant que l'utilisateur n'y touche pas**, l'application suit le système, et l'interrupteur montre le thème réellement affiché. Si le système change pendant la visite, la page et l'interrupteur suivent.
+- **Dès qu'il y touche**, son choix est gardé dans le navigateur et l'emporte sur le système, même s'il est identique à celui du système.
+- **Pas de retour au suivi du système** dans l'interface : il faut effacer les données du site dans le navigateur. C'est la conséquence directe des deux positions.
+- **Sans JavaScript** : thème du système, interrupteur masqué (inchangé).
+- Stockage refusé ou valeur inconnue : thème du système, sans erreur ; l'interrupteur agit alors pour l'écran en cours (inchangé).
+- Un choix « Clair » ou « Sombre » déjà enregistré avec la liste reste valable.
+
+### 13.2 Apparence
+
+D'après le modèle fourni par le développeur :
+
+- **Clair** : piste bleu ciel avec trois nuages, pastille jaune (le soleil) à gauche.
+- **Sombre** : piste bleu nuit avec des étoiles et une colline, pastille ivoire avec des cratères (la lune) à droite.
+- **Texte toujours visible** : « Mode clair » ou « Mode sombre », selon le thème affiché. Il est à côté du dessin sur grand écran, et dessous sur petit écran (moins de 40rem), pour prendre moins de largeur. Pas d'infobulle : le texte la rend inutile.
+- Tout est dessiné en un seul SVG dans le composant, sans image ni dépendance. Ses couleurs sont trois jetons à deux valeurs : piste, pastille, détails.
+- La piste a un contour (`--color-border`), car le bleu nuit se confondrait avec l'en-tête sombre. Pastille et piste : contraste d'au moins 3:1 dans les deux modes. Le bleu ciel est donc un peu plus foncé que sur le modèle.
+- La position de la pastille, le décor et le texte sont choisis par la feuille de style, d'après le thème : ils sont justes dès le premier affichage.
+- Glissement court de la pastille, supprimé si l'utilisateur demande moins d'animations.
+- Zone cliquable d'au moins 44 px de haut, texte compris.
+
+### 13.3 Accessibilité
+
+- Élément `button` ordinaire, nommé « Mode clair (passer en mode sombre) » ou « Mode sombre (passer en mode clair) ». Le texte visible est le début du nom (critère 11.9) ; la suite, masquée visuellement, dit ce que fait le bouton.
+- *Écarté* : `role="switch"` avec `aria-checked`. Ce rôle demande un nom fixe, l'état étant annoncé à part ; avec un texte qui change, un lecteur d'écran dirait « Mode clair, désactivé ».
+- Le nom est juste même avant le démarrage de React, puisqu'il suit la feuille de style.
+- Le dessin est décoratif (`aria-hidden`).
+
+### 13.4 Code et tests
+
+- `ThemeSelect` devient `ThemeSwitch` ; `theme.ts` garde `system` comme valeur interne (« aucun choix »), jamais proposée.
+- **Tests modifiés** :
+  - `theme.int.test.ts` : actions et lectures par l'interrupteur ; le retour à « Système » disparaît ; ajout du suivi du système tant que rien n'est choisi, d'un choix identique au système qui reste fixe, du clavier, de la position de la pastille et de celle du texte ;
+  - `components.test.tsx` : les deux textes et le dessin décoratif ;
+  - `tokens.test.ts` : paires des trois nouveaux jetons ;
+  - `ui.int.test.ts` : la flèche des listes est vérifiée sur « Type de page » seulement ; l'interrupteur ne compte pas dans les variantes de boutons.
+- L'interrupteur est masqué à l'impression, comme les autres boutons.
+- À mettre à jour en fin d'étape : README (« réglage Thème »), `CLAUDE.md`.
+
+### 13.5 Précisions de la phase de code
+
+- Le complément du nom est entre parenthèses : après une virgule, le navigateur ajoutait une espace (« Mode clair , passer… »), car le texte masqué est positionné à part.
+- `finish.int.test.ts` compte les boutons visibles du rapport : 5 au lieu de 4 à l'écran, toujours aucun à l'impression.
+- Couleurs imposées par le système : le dessin garde ses couleurs, le texte et le contour prennent celles du système.
+
+### 13.6 Choix validés
+
+1. **Choix définitif dès le premier clic** (§13.1). *Écarté* : reprendre le suivi du système quand le choix lui redevient identique ; le thème pourrait alors changer tout seul le soir, sans que l'utilisateur comprenne pourquoi.
+2. **Dessin et texte du modèle**, texte placé selon la largeur (§13.2).

@@ -375,8 +375,9 @@ describe('présentation du rapport (spec UI.8)', () => {
           tables: visible('main table'),
         };
       });
-    // « Déclaration d’accessibilité » (5.6), « Retour à l’audit » la grille et le rapport à télécharger (5.7).
-    expect(await shown()).toEqual({ navigation: 3, buttons: 4, reviewLinks: 1, tables: 8 });
+    // « Déclaration d’accessibilité » (5.6), « Retour à l’audit » la grille et le rapport à télécharger (5.7) ;
+    // interrupteur du thème, dans l'en-tête (UI.11, §13).
+    expect(await shown()).toEqual({ navigation: 3, buttons: 5, reviewLinks: 1, tables: 8 });
     await page.emulateMedia({ media: 'print' });
     expect(await shown()).toEqual({ navigation: 0, buttons: 0, reviewLinks: 0, tables: 14 });
   });
