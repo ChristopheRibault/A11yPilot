@@ -29,8 +29,11 @@ describe('détecteur autoplay : constats attendus et interdits par fixture', () 
     { fixture: 'script.html', findings: [scripted(), scripted('#jingle')] },
     { fixture: 'shadow.html', findings: [sound('#hote >> #son')] },
   ])('$fixture', async ({ fixture, findings }) => {
-    const { ctx } = await useDetectorContext(`autoplay/${fixture}`);
-    const result = await createAutoplayDetector().run(ctx);
+    const detector = createAutoplayDetector();
+    const { ctx } = await useDetectorContext(`autoplay/${fixture}`, {
+      prepare: async (page) => detector.prepare?.(page),
+    });
+    const result = await detector.run(ctx);
     expect(brief(result)).toEqual(findings);
     expect(result.warnings).toEqual([]);
     expect(result.notApplicable).toEqual([]);
@@ -57,6 +60,23 @@ describe('détecteur autoplay dans l’orchestrateur, avec axe', () => {
     expect(await status('script.html', [createAxeDetector(), createAutoplayDetector()])).toBe(
       'a_verifier',
     );
+  });
+
+  it('page chargée une seule fois pour ce détecteur (spec 2.10, §5)', async () => {
+    const { context } = await newGuardedContext();
+    onTestFinished(() => context.close());
+    let loads = 0;
+    context.on('request', (request) => {
+      if (request.isNavigationRequest()) loads += 1;
+    });
+    const result = await auditPage(context, fixtureUrl('autoplay/attribute.html'), {
+      detectors: [createAutoplayDetector()],
+      referential,
+      collect: { settleMs: 0 },
+    });
+    expect(result.ok && result.runs[0]?.outcome).toBe('succeeded');
+    // Collecte, puis page neuve du détecteur.
+    expect(loads).toBe(2);
   });
 
   it('page saine : 4.10 aucun problème détecté', async () => {

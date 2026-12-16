@@ -184,6 +184,19 @@ describe('serveur de fixtures : routes de test /__test/', () => {
     expect(res.body).not.toContain('a11ypilot');
   });
 
+  it('/__test/visits/<id>/<suite>/<chemin> : une réponse par visite, la dernière se répète', async () => {
+    const visit = () => rawRequest(server.baseUrl, '/__test/visits/v1/oxro/harness/title.html');
+    const answers = [await visit(), await visit(), await visit(), await visit(), await visit()];
+    expect(answers.map(({ status }) => status)).toEqual([200, 429, 429, 200, 200]);
+    expect(answers.map(({ headers }) => headers['retry-after'])).toEqual([
+      undefined,
+      undefined,
+      '7',
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('/__test/redirect?to=<chemin local> → 302 vers ce chemin', async () => {
     const res = await rawRequest(server.baseUrl, '/__test/redirect?to=/harness/title.html');
     expect(res.status).toBe(302);

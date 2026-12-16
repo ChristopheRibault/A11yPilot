@@ -10,10 +10,12 @@ import {
 } from '../artifacts/index.ts';
 import {
   collectPage,
+  createVisitLimiter,
   loadPage,
   type CollectError,
   type CollectOptions,
   type PageSnapshot,
+  type VisitLimiter,
 } from '../collect/index.ts';
 import {
   detectorResultSchema,
@@ -41,6 +43,8 @@ export interface AuditPageOptions {
    * ouvrir le navigateur. Défaut : toutes.
    */
   allowUrl?: (url: string) => Promise<boolean>;
+  /** Rythme des chargements (spec 2.10, §3). Défaut : propre à l'audit. */
+  visits?: VisitLimiter;
   /** Délais de chargement de la page (collecteur). */
   collect?: CollectOptions;
   /** Délai maximal par détecteur, en millisecondes. Défaut : 60 000. Le délai propre d'un détecteur prime. */
@@ -192,6 +196,11 @@ async function settleOnCleanPage(
 ): Promise<Settled> {
   const page = await context.newPage();
   try {
+    try {
+      await detector.prepare?.(page);
+    } catch (error) {
+      return { ok: false, message: `Préparation impossible : ${messageOf(error)}` };
+    }
     const loaded = await loadPage(page, ctx.url, options.collect);
     if (!loaded.ok)
       return { ok: false, message: `Page propre impossible : ${loaded.error.message}` };
@@ -240,7 +249,9 @@ export async function auditPage(
     return { ok: false, requestedUrl: url, error: REFUSED_ADDRESS };
   }
 
-  const collected = await collectPage(context, url, options.collect);
+  // Collecte et pages neuves partagent le rythme accepté par le site.
+  const collect = { ...options.collect, visits: options.visits ?? createVisitLimiter() };
+  const collected = await collectPage(context, url, collect);
   if (!collected.ok) return { ok: false, requestedUrl: url, error: collected.error };
 
   const { snapshot, page } = collected;
@@ -260,7 +271,7 @@ export async function auditPage(
       const timeoutMs = detector.timeoutMs ?? detectorTimeoutMs;
       const execute =
         detector.kind === 'dynamic'
-          ? () => settleOnCleanPage(context, detector, ctx, { collect: options.collect, timeoutMs })
+          ? () => settleOnCleanPage(context, detector, ctx, { collect, timeoutMs })
           : () => settle(detector, ctx, timeoutMs);
       runs.push(await runDetector(detector, execute)); // NOSONAR : séquentiel voulu
     }

@@ -71,11 +71,14 @@ const TEST_ROUTE_PREFIX = '/__test/';
  * - `/__test/delay/<ms>/<chemin>` : la fixture `<chemin>`, servie après `<ms>` millisecondes ;
  * - `/__test/redirect?to=<chemin local>` : redirection 302 (cible locale uniquement) ;
  * - `/__test/once/<id>/<chemin>` : la fixture `<chemin>` à la première requête GET pour `<id>`, 503 ensuite
- *   (page qui se charge une fois puis plus : collecte réussie, rechargement en échec).
+ *   (page qui se charge une fois puis plus : collecte réussie, rechargement en échec) ;
+ * - `/__test/visits/<id>/<suite>/<chemin>` : site qui limite les visites (spec 2.10). Une lettre par
+ *   requête GET : `o` la fixture, `x` refus 429, `r` refus 429 avec `Retry-After: 7` ; la dernière se répète.
  */
 async function handleTestRoute(
   rootDir: string,
   servedOnce: Set<string>,
+  visits: Map<string, number>,
   rawUrl: string,
   req: IncomingMessage,
   res: ServerResponse,
@@ -106,6 +109,21 @@ async function handleTestRoute(
     return;
   }
 
+  const limited = /^\/__test\/visits\/([\w-]+)\/([oxr]+)(\/.*)$/.exec(pathname);
+  if (limited?.[1] !== undefined && limited[2] !== undefined && limited[3] !== undefined) {
+    const [, id, sequence, path] = limited;
+    const visit = visits.get(id) ?? 0;
+    if (req.method === 'GET') visits.set(id, visit + 1);
+    const answer = sequence.at(Math.min(visit, sequence.length - 1));
+    if (answer === 'o') {
+      await serveFile(rootDir, path, req, res);
+      return;
+    }
+    if (answer === 'r') res.setHeader('Retry-After', '7');
+    sendStatus(res, 429, 'Trop de visites');
+    return;
+  }
+
   if (pathname === '/__test/redirect') {
     const target = new URLSearchParams(query).get('to') ?? '';
     const isLocalPath =
@@ -125,6 +143,7 @@ async function handleTestRoute(
 async function handle(
   rootDir: string,
   servedOnce: Set<string>,
+  visits: Map<string, number>,
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<void> {
@@ -135,7 +154,7 @@ async function handle(
   }
   const rawUrl = req.url ?? '/';
   if (rawUrl.startsWith(TEST_ROUTE_PREFIX)) {
-    await handleTestRoute(rootDir, servedOnce, rawUrl, req, res);
+    await handleTestRoute(rootDir, servedOnce, visits, rawUrl, req, res);
     return;
   }
   await serveFile(rootDir, rawUrl, req, res);
@@ -145,8 +164,9 @@ async function handle(
 export async function startFixtureServer(rootDir: string): Promise<FixtureServer> {
   const root = resolve(rootDir);
   const servedOnce = new Set<string>();
+  const visits = new Map<string, number>();
   const server = createServer((req, res) => {
-    handle(root, servedOnce, req, res).catch(() =>
+    handle(root, servedOnce, visits, req, res).catch(() =>
       sendStatus(res, 500, 'Erreur du serveur de fixtures'),
     );
   });

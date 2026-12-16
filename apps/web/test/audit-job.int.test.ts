@@ -39,12 +39,15 @@ function hook(id: string, action: () => Promise<void> | void): Detector {
  * Base sur disque avec un brouillon de deux pages de fixtures, déjà passé « en cours » (comme le fait
  * l'application avant de lancer le processus), et dépendances du déroulé avec axe seul.
  */
-async function setup(options: { start?: boolean; useAi?: boolean } = {}) {
+async function setup(options: { start?: boolean; useAi?: boolean; urls?: string[] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'a11y-job-'));
   onTestFinished(() => rm(dir, { recursive: true, force: true }));
   const repository: AuditRepository = openSqliteAuditRepository(join(dir, 'audits.db'));
   onTestFinished(() => repository.close());
-  const urls = [fixtureUrl('site/accueil.html'), fixtureUrl('site/rubrique-1.html')];
+  const urls = options.urls ?? [
+    fixtureUrl('site/accueil.html'),
+    fixtureUrl('site/rubrique-1.html'),
+  ];
   repository.createDraft({
     id: AUDIT_ID,
     name: 'Fixtures',
@@ -216,6 +219,19 @@ describe('runAudit : déroulé du processus de travail (spec 5.2, §5.2)', () =>
       outcome: 'cancelled',
       message: CANCEL_MESSAGE,
     });
+  });
+
+  it('arrêt demandé pendant l’attente d’un site qui limite les visites : immédiat (spec 2.10, §4)', async () => {
+    const { repository, deps } = await setup({
+      urls: [fixtureUrl(`__test/visits/j-${crypto.randomUUID()}/x/site/accueil.html`)],
+    });
+    const controller = new AbortController();
+    deps.signal = controller.signal;
+    const start = performance.now();
+    setTimeout(() => controller.abort(), 1_500);
+    expect(await runAudit(AUDIT_ID, deps)).toBe('cancelled');
+    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(repository.getRun(AUDIT_ID)).toMatchObject({ outcome: 'cancelled' });
   });
 
   it('arrêt enregistré par l’application pendant une page : le processus s’arrête sans erreur', async () => {

@@ -2,6 +2,7 @@ import type { BrowserContext } from 'playwright';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { createAxeDetector } from '../detectors/static/axe/axe-detector.ts';
 import { createMemoryArtifactStore } from '../artifacts/index.ts';
+import { createVisitLimiter } from '../collect/index.ts';
 import type { Detector, DetectorContext, DetectorResult, DetectorRun } from '../model/index.ts';
 import { loadRgaaReferential } from '../referential/index.ts';
 import { fixtureUrl, newGuardedContext } from '../test-support/browser/open-fixture.ts';
@@ -655,5 +656,106 @@ describe('auditPage : adresse contrôlée avant le chargement (spec 6.1, §5.3)'
       allowUrl: () => Promise.resolve(true),
     });
     expect(result.ok).toBe(true);
+  });
+});
+
+/** Rythme des chargements sans attente réelle : durées demandées notées. */
+function instantVisits() {
+  const waits: number[] = [];
+  const visits = createVisitLimiter({
+    sleep: (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    },
+  });
+  return { visits, waits };
+}
+
+/** Page sans image ni feuille de style : une visite par chargement. */
+const limitedUrl = (sequence: string) =>
+  `__test/visits/v-${crypto.randomUUID()}/${sequence}/collector/html5.html`;
+const MINUTE = 60_000;
+
+describe('auditPage : site qui limite les visites (spec 2.10, §3 et §4)', () => {
+  it('collecte refusée une fois : une minute d’attente, puis page auditée', async () => {
+    const { visits, waits } = instantVisits();
+    const { result } = await audit(limitedUrl('xo'), [], { visits });
+    expect(result.ok).toBe(true);
+    expect(waits).toEqual([MINUTE]);
+  });
+
+  it('durée demandée par le site respectée', async () => {
+    const { visits, waits } = instantVisits();
+    const { result } = await audit(limitedUrl('ro'), [], { visits });
+    expect(result.ok).toBe(true);
+    expect(waits).toEqual([7_000]);
+  });
+
+  it('refus au milieu de l’audit : aucun détecteur en échec', async () => {
+    const { visits, waits } = instantVisits();
+    const { result } = await audit(
+      limitedUrl('ooxo'),
+      [fakeDynamic('dyn1').detector, fakeDynamic('dyn2').detector, fakeDynamic('dyn3').detector],
+      { visits },
+    );
+    expect(succeededAudit(result).runs.map((run) => run.outcome)).toEqual([
+      'succeeded',
+      'succeeded',
+      'succeeded',
+    ]);
+    expect(waits.filter((ms) => ms === MINUTE)).toHaveLength(1);
+  });
+
+  it('refus persistant : message clair, une seule série d’attentes, les statiques passent', async () => {
+    const { visits, waits } = instantVisits();
+    const { result } = await audit(
+      limitedUrl('ox'),
+      [fakeDetector('stat').detector, fakeDynamic('dyn1').detector, fakeDynamic('dyn2').detector],
+      { visits },
+    );
+    expect(runOf(result, 'stat').outcome).toBe('succeeded');
+    for (const detector of ['dyn1', 'dyn2'])
+      expect(runOf(result, detector)).toMatchObject({
+        outcome: 'failed',
+        error: {
+          message:
+            'Page propre impossible : Le site limite le nombre de visites (erreur HTTP 429) : réessayez plus tard.',
+        },
+      });
+    expect(waits.filter((ms) => ms === MINUTE)).toHaveLength(2);
+  });
+});
+
+describe('auditPage : préparation d’un détecteur dynamique (spec 2.10, §5)', () => {
+  it('exécutée sur sa page neuve, avant le chargement', async () => {
+    const seen: unknown[] = [];
+    const { detector } = fakeDynamic('dyn', async ({ page }) => {
+      seen.push(await page.evaluate(() => Reflect.get(window, '__essai') as unknown));
+      return EMPTY_RESULT;
+    });
+    const prepared: Detector = {
+      ...detector,
+      async prepare(page) {
+        seen.push(page.url());
+        await page.addInitScript(() => Reflect.set(window, '__essai', 'installé'));
+      },
+    };
+    const { result } = await audit(HEALTHY, [prepared]);
+    expect(runOf(result, 'dyn').outcome).toBe('succeeded');
+    expect(seen).toEqual(['about:blank', 'installé']);
+  });
+
+  it('en échec : détecteur en échec, page fermée, les suivants passent', async () => {
+    const broken: Detector = {
+      ...fakeDynamic('casse').detector,
+      prepare: () => Promise.reject(new Error('Panne simulée')),
+    };
+    const { context, result } = await audit(HEALTHY, [broken, fakeDynamic('suivant').detector]);
+    expect(runOf(result, 'casse')).toMatchObject({
+      outcome: 'failed',
+      error: { message: 'Préparation impossible : Panne simulée' },
+    });
+    expect(runOf(result, 'suivant').outcome).toBe('succeeded');
+    expect(context.pages()).toEqual([]);
   });
 });

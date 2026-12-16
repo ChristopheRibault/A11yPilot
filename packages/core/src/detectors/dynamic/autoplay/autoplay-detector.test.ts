@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createAutoplayDetector } from './autoplay-detector.ts';
 
 describe('détecteur autoplay : identité', () => {
-  it('version 1.0.0, dynamique, couvre 4.10', () => {
+  it('version 1.1.0 (spec 2.10, §5), dynamique, couvre 4.10', () => {
     const { id, version, kind, criteria } = createAutoplayDetector();
     expect({ id, version, kind, criteria }).toEqual({
       id: 'autoplay',
-      version: '1.0.0',
+      version: '1.1.0',
       kind: 'dynamic',
       criteria: ['4.10'],
     });

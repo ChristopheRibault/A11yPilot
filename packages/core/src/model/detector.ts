@@ -66,5 +66,7 @@ export interface Detector {
   criteria: CriterionId[];
   /** Délai propre, en millisecondes, à la place du délai par défaut de l'orchestrateur (IA : 150 s). */
   timeoutMs?: number;
+  /** Dynamique seulement : exécuté sur sa page neuve avant le chargement (spec 2.10, §5). */
+  prepare?(page: DetectorContext['page']): Promise<void>;
   run(ctx: DetectorContext): Promise<DetectorResult>;
 }

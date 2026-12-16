@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_EXCERPT_LENGTH } from '../../../model/index.ts';
 import { useDetectorContext } from '../../../test-support/browser/detector-context.ts';
-import { probeAutoplay, type AutoplayProbe } from './probe.ts';
+import { prepareAutoplay, probeAutoplay, type AutoplayProbe } from './probe.ts';
 
 /** Observation raccourcie (le son différé de delayed.html part 500 ms après le chargement). */
 const OBSERVE_MS = 1000;
@@ -22,7 +22,7 @@ const summarize = (probe: AutoplayProbe) =>
   ]);
 
 async function probe(name: string) {
-  const { page } = await useDetectorContext(`autoplay/${name}`);
+  const { page } = await useDetectorContext(`autoplay/${name}`, { prepare: prepareAutoplay });
   return probeAutoplay(page, { observeMs: OBSERVE_MS });
 }
 

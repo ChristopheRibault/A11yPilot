@@ -4,6 +4,7 @@ import {
   scopeArtifactStore,
   type ArtifactStore,
 } from '../artifacts/index.ts';
+import { createVisitLimiter } from '../collect/index.ts';
 import type { DetectorContext } from '../model/index.ts';
 import { auditPage, type AuditPageOptions, type PageAudit } from '../orchestrate/index.ts';
 import { aggregateSample, type SampleAggregation } from './aggregate-sample.ts';
@@ -58,6 +59,8 @@ export async function auditSample(
     artifacts = createMemoryArtifactStore(),
     onPage,
     sampleDetectors = [],
+    // Un seul pour tout l'échantillon : ses pages sont souvent du même site.
+    visits = createVisitLimiter(),
     ...pageOptions
   } = sampleOptions;
   const collectors = sampleDetectors.map((detector) => ({
@@ -73,6 +76,7 @@ export async function auditSample(
     onPage?.(index + 1, total, planned);
     const options = {
       ...pageOptions,
+      visits,
       artifacts: scopeArtifactStore(artifacts, id),
       ...(collectors.length === 0 ? {} : { collectors }),
     };

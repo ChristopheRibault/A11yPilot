@@ -1,7 +1,7 @@
 import type { Page } from 'playwright-core';
 import { installFocusToolIn, truncated, type FocusTarget, type FocusTool } from '../focus-tool.ts';
 
-/** Observation sans action après le rechargement (ms). */
+/** Observation sans action après le chargement (ms). */
 export const AUTOPLAY_OBSERVE_MS = 2000;
 
 /** Son dont la lecture est demandée sans action de l'utilisateur (spec 2.7 §4.3). */
@@ -77,13 +77,16 @@ const collectCandidates = (): AutoplayCandidate[] => {
   }));
 };
 
-/** Relevé installé avant la page, rechargement, observation (spec 2.7 §4.3). */
+/** Installe le relevé ; à appeler avant le chargement de la page (spec 2.10, §5). */
+export async function prepareAutoplay(page: Page): Promise<void> {
+  await page.addInitScript(recordPlays);
+}
+
+/** Observation d'une page chargée après `prepareAutoplay` (spec 2.7 §4.3 ; 2.10, §5). */
 export async function probeAutoplay(
   page: Page,
   { observeMs = AUTOPLAY_OBSERVE_MS }: AutoplayProbeOptions = {},
 ): Promise<AutoplayProbe> {
-  await page.addInitScript(recordPlays);
-  await page.reload();
   // Le temps que les sons demandés au chargement soient lancés et leurs métadonnées (durée) chargées.
   await page.waitForTimeout(observeMs);
   await installFocusToolIn(page);

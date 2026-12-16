@@ -1,7 +1,8 @@
-import type { Browser, BrowserContext, Page } from 'playwright';
+import type { Browser, BrowserContext, Page, Response } from 'playwright';
 import { classifyNavigationError } from './navigation-errors.ts';
 import type { CollectError, CollectOptions, CollectResult, PageSnapshot } from './types.ts';
 import { parseAuditUrl } from './url.ts';
+import { temporaryRefusal, type Visit } from './visit-limiter.ts';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_SETTLE_MS = 5_000;
@@ -66,7 +67,9 @@ export async function loadPage(
   const target = parseAuditUrl(url);
   if (target === undefined) return invalidUrl(url);
 
-  const loaded = await load(page, target.href, timeoutMs);
+  const visit = () => load(page, target.href, timeoutMs);
+  const loaded = await (options.visits?.run(target.href, visit) ??
+    visit().then(({ result }) => result));
   if (!loaded.ok) return loaded;
 
   const warnings: string[] = [];
@@ -80,16 +83,27 @@ export async function loadPage(
   return { ...loaded, warnings };
 }
 
-async function load(page: Page, url: string, timeoutMs: number): Promise<Loaded> {
-  let response;
+/** Une visite, et si elle a été refusée pour un temps (429, ou 503 avec un délai). */
+async function load(page: Page, url: string, timeoutMs: number): Promise<Visit<Loaded>> {
+  let response: Response | null;
   try {
     response = await page.goto(url, { waitUntil: 'load', timeout: timeoutMs });
   } catch (error) {
-    return {
+    const result = {
       ok: false,
       error: classifyNavigationError(error instanceof Error ? error.message : String(error)),
-    };
+    } as const;
+    return { result, refusal: null };
   }
+  const status = response?.status() ?? 0;
+  const refusal = temporaryRefusal(status, response?.headers()['retry-after'], Date.now());
+  if (refusal === null) return { result: loadedFrom(response), refusal };
+  const message = `Le site limite le nombre de visites (erreur HTTP ${status}) : réessayez plus tard.`;
+  return { result: { ok: false, error: { kind: 'http_status', status, message } }, refusal };
+}
+
+/** Réponse acceptée (statut et type vérifiés), ou erreur. */
+function loadedFrom(response: Response | null): Loaded {
   if (response === null) {
     return {
       ok: false,

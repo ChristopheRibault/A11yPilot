@@ -1,6 +1,7 @@
 import type { BrowserContext } from 'playwright';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { createMemoryArtifactStore } from '../artifacts/index.ts';
+import { createVisitLimiter } from '../collect/index.ts';
 import { createAiTextDetectors } from '../detectors/ai/text/index.ts';
 import { createSiteConsistencyDetector } from '../detectors/sample/site-consistency/index.ts';
 import { createHtmlChecksDetector } from '../detectors/static/html-checks/index.ts';
@@ -249,5 +250,29 @@ describe('auditSample : détecteur d’échantillon (étape 4.2)', () => {
   it('sans détecteur d’échantillon : aucune exécution ajoutée', async () => {
     const result = await run({ pages: SITE_PAGES.slice(0, 2) }, []);
     expect(result.pages.every((p) => p.audit.ok && p.audit.runs.length === 0)).toBe(true);
+  });
+});
+
+describe('auditSample : site qui limite les visites (spec 2.10, §3.4)', () => {
+  it('refus sur la page 1 : la page 2 du même site est ralentie', async () => {
+    const waits: number[] = [];
+    const visits = createVisitLimiter({
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+    const limited = `__test/visits/s-${crypto.randomUUID()}/xo/collector/html5.html`;
+    const result = await auditSample(await guardedContext(), plan(limited, 'axe/healthy.html'), {
+      detectors: [],
+      referential,
+      collect: { settleMs: 0 },
+      visits,
+    });
+    expect(result.pages.map(({ audit }) => audit.ok)).toEqual([true, true]);
+    expect(waits).toHaveLength(2);
+    expect(waits[0]).toBe(60_000);
+    expect(waits[1]).toBeGreaterThan(0);
+    expect(waits[1]).toBeLessThanOrEqual(5_000);
   });
 });

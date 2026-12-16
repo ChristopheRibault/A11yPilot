@@ -1,10 +1,13 @@
 import type { Page } from 'playwright';
+import type { VisitLimiter } from './visit-limiter.ts';
 
 export interface CollectOptions {
   /** Délai maximal du chargement (événement `load`), en millisecondes. Défaut : 30 000. */
   timeoutMs?: number;
   /** Attente supplémentaire et facultative de l'inactivité réseau, en millisecondes. Défaut : 5 000. */
   settleMs?: number;
+  /** Rythme des visites (spec 2.10) ; sans lui, un refus temporaire est rendu aussitôt. */
+  visits?: VisitLimiter;
 }
 
 /** Données d'une page chargée, indépendantes de tout détecteur. Le collecteur relève, il ne juge pas. */
