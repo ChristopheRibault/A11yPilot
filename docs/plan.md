@@ -102,6 +102,7 @@ Fait le 8 décembre 2026 (accueil « Before » et « After » de la démo W3C BA
 - [x] **2.8 Corrections du Jalon B** (spec : `docs/specs/2.8-corrections-jalon-b.md`)
   Zoom : élément absent avant et débordement horizontal visible ignorés ; focus visible : comparaison de la fenêtre entière si la zone ne change pas, élément recouvert par un bandeau fixé ; zoom et espacement : fin des transitions attendue, excédent ramené au texte visible.
 - [x] **2.9 Contrôles natifs à plusieurs arrêts** (spec : `docs/specs/2.9-controles-natifs.md`, 15 décembre 2026) : faux piège au clavier sur les champs de date et les lecteurs audio ou vidéo, parcours de `focus-visible` et `new-window` interrompus ; révélé par le formulaire de la 5.6.
+- [ ] **2.10 Sites qui limitent les visites** (spec : `docs/specs/2.10-limitation-visites.md`) : attendre puis ralentir après une erreur 429 ; `autoplay` ne recharge plus la page. À faire avant le Jalon D.
 
 **Jalon B** : audit d'une page réelle avec sondes dynamiques ; relire chaque constat dynamique pour estimer les faux positifs.
 Fait le 9 décembre 2026 sur l'accueil de cnil.fr, service-public.fr et de la démo Deque « Mars » (info.gouv.fr refuse les clients automatisés : 403, non contourné). Tous les détecteurs réussissent ; 21 à 29 s par page, dont 6,5 à 7 s pour `focus-visible`. Aucun constat de `keyboard`, `new-window`, `orientation`, `autoplay` sur les sites publics.
@@ -190,7 +191,7 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 
 - [ ] **6.1 Mise en ligne privée** (spec : `docs/specs/6.1-mise-en-ligne-privee.md`) : quelques invités, un seul serveur avec Docker, SQLite gardé ; mot de passe par invité, adresses internes refusées, sauvegardes. Le Jalon D est à faire avant d'inviter quelqu'un.
   - [x] Lot 1, sécurité du moteur : filtre de sortie (`A11Y_PUBLIC_ONLY`), bac à sable et environnement réduit de Chromium.
-  - [ ] Lot 2, image Docker et accès.
+  - [x] Lot 2, image Docker et accès : `deploy/`, `pnpm test:deploy`.
   - [ ] Lot 3, sauvegardes et guide de déploiement.
   - [ ] Mise en ligne.
 

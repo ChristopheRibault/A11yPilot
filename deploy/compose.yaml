@@ -1,0 +1,74 @@
+# Installation en ligne (spec 6.1). Réglages : deploy/.env ; invités : deploy/invites.
+name: a11ypilot
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  proxy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - '${A11Y_HTTP_PORT:-80}:80'
+      - '${A11Y_HTTPS_PORT:-443}:443'
+    environment:
+      A11Y_DOMAIN: ${A11Y_DOMAIN:?définir A11Y_DOMAIN dans deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${A11Y_GUESTS_FILE:-./invites}:/etc/caddy/invites:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+  # Aucun port publié : joignable seulement par Caddy.
+  app:
+    image: a11ypilot
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    env_file: ${A11Y_ENV_FILE:-.env}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: ['/tmp']
+    # Mémoire partagée de Chromium (64 Mo par défaut : pages lourdes interrompues).
+    shm_size: 1gb
+    # Nettoie les processus d'audit terminés.
+    init: true
+    cap_drop: [ALL]
+    security_opt:
+      - 'no-new-privileges:true'
+      # Bac à sable de Chromium : profil publié par Playwright (espaces de noms), avec `chroot` en plus.
+      # Sans capacité, cet appel ne réussit que dans l'espace de noms créé par Chromium.
+      - seccomp=./seccomp-chromium.json
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --eval
+        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:

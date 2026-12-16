@@ -1,0 +1,5 @@
+# Copier en deploy/invites sur le serveur (ignoré par git). Une ligne par invité : nom, espace,
+# empreinte du mot de passe. Jamais le mot de passe lui-même. Pour produire une empreinte :
+#   docker compose -f deploy/compose.yaml run --rm --no-deps proxy caddy hash-password
+#
+# camille <empreinte>

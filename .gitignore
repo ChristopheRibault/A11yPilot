@@ -18,3 +18,6 @@ next-env.d.ts
 .DS_Store
 
 DevData/
+
+# Invités de l’installation en ligne (empreintes des mots de passe)
+deploy/invites

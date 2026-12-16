@@ -1,0 +1,14 @@
+# Contexte de construction de l'image (spec 6.1, §7) : ni secrets, ni données, ni fichiers locaux.
+**/.env*
+**/invites
+DevData
+.git
+.github
+.vscode
+**/.DS_Store
+**/node_modules
+**/.next
+**/coverage
+deploy
+docs
+fixtures

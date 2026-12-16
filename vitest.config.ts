@@ -8,6 +8,7 @@ export default defineConfig({
       'packages/*/vitest.integration.config.ts',
       'apps/*/vitest.config.ts',
       'apps/*/vitest.integration.config.ts',
+      'deploy/vitest.config.ts',
     ],
   },
 });

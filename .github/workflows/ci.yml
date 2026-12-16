@@ -74,3 +74,32 @@ jobs:
 
       - name: Typage, lint et tests
         run: pnpm check
+
+  # Image Docker (spec 6.1, §10) : construite, démarrée derrière Caddy et contrôlée, jamais publiée.
+  image:
+    name: image Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer pnpm (version de packageManager)
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+
+      - name: Installer Node (version de .nvmrc) et le cache pnpm
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Installer les dépendances (lockfile exact)
+        run: pnpm install --frozen-lockfile
+
+      - name: Construire l'image et la tester
+        run: pnpm test:deploy

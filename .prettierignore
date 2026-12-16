@@ -6,6 +6,9 @@ docs/
 # Référentiels officiels copiés tels quels (empreinte vérifiée par les tests).
 packages/core/src/referential/data/
 
+# Profil de sécurité publié par Playwright (v1.65.2), forme gardée ; seul ajout : `chroot`.
+deploy/seccomp-chromium.json
+
 pnpm-lock.yaml
 
 # Sorties de Next.js.

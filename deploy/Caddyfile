@@ -1,0 +1,9 @@
+# Seul service exposé à Internet (spec 6.1, §4) : HTTPS et mot de passe, pour toutes les adresses.
+{$A11Y_DOMAIN} {
+	basic_auth {
+		# Une ligne par invité : nom et empreinte de son mot de passe.
+		import /etc/caddy/invites
+	}
+	# L'en-tête Host d'origine est transmis : l'application le compare à Origin à chaque envoi.
+	reverse_proxy app:3000
+}
