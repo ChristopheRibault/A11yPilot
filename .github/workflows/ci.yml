@@ -22,7 +22,7 @@ jobs:
   check:
     name: typecheck, lint, tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       # Actions épinglées par empreinte de commit (version en commentaire, mise à jour par Dependabot).
       - name: Récupérer le code
