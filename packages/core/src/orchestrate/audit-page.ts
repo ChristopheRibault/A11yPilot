@@ -26,10 +26,21 @@ import type { RgaaReferential } from '../referential/index.ts';
 
 const DEFAULT_DETECTOR_TIMEOUT_MS = 60_000;
 
+const REFUSED_ADDRESS: CollectError = {
+  kind: 'refused_address',
+  message:
+    'Adresse refusée : seuls les sites publics, sur les ports 80 et 443, peuvent être audités.',
+};
+
 export interface AuditPageOptions {
   /** Détecteurs : statiques d'abord, puis dynamiques, puis IA ; dans l'ordre reçu au sein d'un type. */
   detectors: readonly Detector[];
   referential: RgaaReferential;
+  /**
+   * L'adresse demandée peut-elle être auditée ? (spec 6.1, §5.3). Refusée : page non auditable, sans
+   * ouvrir le navigateur. Défaut : toutes.
+   */
+  allowUrl?: (url: string) => Promise<boolean>;
   /** Délais de chargement de la page (collecteur). */
   collect?: CollectOptions;
   /** Délai maximal par détecteur, en millisecondes. Défaut : 60 000. Le délai propre d'un détecteur prime. */
@@ -224,6 +235,10 @@ export async function auditPage(
   assertValidIds([...options.detectors, ...collectors]);
   const { detectorTimeoutMs = DEFAULT_DETECTOR_TIMEOUT_MS } = options;
   const artifacts = options.artifacts ?? createMemoryArtifactStore();
+
+  if (options.allowUrl !== undefined && !(await options.allowUrl(url))) {
+    return { ok: false, requestedUrl: url, error: REFUSED_ADDRESS };
+  }
 
   const collected = await collectPage(context, url, options.collect);
   if (!collected.ok) return { ok: false, requestedUrl: url, error: collected.error };

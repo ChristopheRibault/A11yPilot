@@ -10,6 +10,7 @@ import {
   openSqliteAuditRepository,
   type AuditRepository,
   type Detector,
+  type NetworkGuard,
   type RunProgress,
 } from '@a11ypilot/core';
 import { connectSharedBrowser, fixtureUrl } from '@a11ypilot/core/testing';
@@ -64,15 +65,29 @@ async function setup(options: { start?: boolean; useAi?: boolean } = {}) {
       repository.heartbeat(auditId, step);
     },
   };
-  const launched: number[] = [];
+  const launched: NetworkGuard['launchOptions'][] = [];
+  // Protection réseau factice (spec 6.1) : ordre des ouvertures et fermetures noté.
+  const network: string[] = [];
+  const refusedUrls = new Set<string>();
   const engineOptions: { useAi: boolean; pageCount: number }[] = [];
   const extra: Detector[] = [];
   const deps: AuditJobDeps = {
     repository: spied,
     referential,
     engine,
-    launchBrowser: async () => {
-      launched.push(1);
+    openNetwork: () => {
+      network.push('ouverte');
+      return Promise.resolve({
+        launchOptions: { args: ['--reglage-factice'] },
+        allowUrl: (url) => Promise.resolve(!refusedUrls.has(url)),
+        close: () => {
+          network.push('fermée');
+          return Promise.resolve();
+        },
+      });
+    },
+    launchBrowser: async (launchOptions) => {
+      launched.push(launchOptions);
       return connectSharedBrowser();
     },
     setupEngine(opts) {
@@ -83,7 +98,19 @@ async function setup(options: { start?: boolean; useAi?: boolean } = {}) {
     heartbeatMs: 50,
     waitForRunningMs: 200,
   };
-  return { dir, repository, deps, urls, progress, heartbeats, launched, engineOptions, extra };
+  return {
+    dir,
+    repository,
+    deps,
+    urls,
+    progress,
+    heartbeats,
+    launched,
+    engineOptions,
+    extra,
+    network,
+    refusedUrls,
+  };
 }
 
 describe('runAudit : déroulé du processus de travail (spec 5.2, §5.2)', () => {
@@ -131,6 +158,39 @@ describe('runAudit : déroulé du processus de travail (spec 5.2, §5.2)', () =>
       message:
         "Navigateur impossible à lancer : Executable doesn't exist at /x/chrome (installer Chromium : pnpm setup:browsers).",
     });
+  });
+
+  it('protection réseau : réglages donnés au navigateur, fermée à la fin', async () => {
+    const { deps, launched, network } = await setup();
+    expect(await runAudit(AUDIT_ID, deps)).toBe('succeeded');
+    expect(launched).toEqual([{ args: ['--reglage-factice'] }]);
+    expect(network).toEqual(['ouverte', 'fermée']);
+  });
+
+  it('protection réseau : fermée aussi quand le navigateur ne se lance pas', async () => {
+    const { deps, network } = await setup();
+    deps.launchBrowser = () => Promise.reject(new Error('absent'));
+    expect(await runAudit(AUDIT_ID, deps)).toBe('failed');
+    expect(network).toEqual(['ouverte', 'fermée']);
+  });
+
+  it('protection réseau mal réglée : interrompu, aucun navigateur', async () => {
+    const { repository, deps, launched } = await setup();
+    deps.openNetwork = () => Promise.reject(new Error('A11Y_PUBLIC_ONLY invalide'));
+    expect(await runAudit(AUDIT_ID, deps)).toBe('failed');
+    expect(repository.getRun(AUDIT_ID)?.message).toBe(
+      'Protection réseau impossible à préparer : A11Y_PUBLIC_ONLY invalide',
+    );
+    expect(launched).toEqual([]);
+  });
+
+  it('adresse refusée : page non auditable, les autres sont auditées', async () => {
+    const { repository, deps, urls, refusedUrls } = await setup();
+    refusedUrls.add(urls[0] ?? '');
+    expect(await runAudit(AUDIT_ID, deps)).toBe('succeeded');
+    const pages = repository.getAudit(AUDIT_ID)?.pages.map((page) => page.audit);
+    expect(pages?.[0]).toMatchObject({ ok: false, error: { kind: 'refused_address' } });
+    expect(pages?.[1]).toMatchObject({ ok: true });
   });
 
   it('moteur impossible à préparer (configuration de l’IA) : interrompu, message, aucun navigateur', async () => {

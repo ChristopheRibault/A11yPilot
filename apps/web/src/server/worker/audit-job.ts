@@ -6,6 +6,7 @@ import {
   type ArtifactStore,
   type AuditRepository,
   type Detector,
+  type NetworkGuard,
   type ReportAi,
   type RgaaReferential,
   type SampleAudit,
@@ -26,8 +27,10 @@ export interface AuditJobDeps {
   repository: AuditRepository;
   referential: RgaaReferential;
   engine: { name: string; version: string };
-  /** Navigateur à soi : fermé par `runAudit` dans tous les cas. */
-  launchBrowser(): Promise<Browser>;
+  /** Protection réseau (`A11Y_PUBLIC_ONLY`, spec 6.1) : ouverte avant le navigateur, fermée après lui. */
+  openNetwork(): Promise<NetworkGuard>;
+  /** Navigateur à soi, aux réglages de la protection réseau : fermé par `runAudit` dans tous les cas. */
+  launchBrowser(options: NetworkGuard['launchOptions']): Promise<Browser>;
   /** Détecteurs (standard en production) ; peut échouer (configuration de l'IA invalide). */
   setupEngine(options: { useAi: boolean; pageCount: number }): AuditEngine;
   /** Entrepôt des preuves de l'audit (`<dataDir>/artifacts/<id>`). */
@@ -136,10 +139,17 @@ export async function runAudit(auditId: string, deps: AuditJobDeps): Promise<Aud
   } catch (error) {
     return fail(`Moteur impossible à préparer : ${messageOf(error)}`);
   }
+  let network: NetworkGuard;
+  try {
+    network = await deps.openNetwork();
+  } catch (error) {
+    return fail(`Protection réseau impossible à préparer : ${messageOf(error)}`);
+  }
   let browser: Browser;
   try {
-    browser = await deps.launchBrowser();
+    browser = await deps.launchBrowser(network.launchOptions);
   } catch (error) {
+    await network.close();
     return fail(
       `Navigateur impossible à lancer : ${messageOf(error)} (installer Chromium : pnpm setup:browsers).`,
     );
@@ -163,6 +173,7 @@ export async function runAudit(auditId: string, deps: AuditJobDeps): Promise<Aud
           sampleDetectors: engine.sampleDetectors,
           referential: deps.referential,
           artifacts,
+          allowUrl: (url) => network.allowUrl(url),
           // Audit plus « en cours » (arrêt enregistré par l'application) : `AuditStateError`.
           onPage(position, total, planned) {
             repository.heartbeat(auditId, { position, total, url: planned.url });
@@ -186,5 +197,6 @@ export async function runAudit(auditId: string, deps: AuditJobDeps): Promise<Aud
   } finally {
     clearInterval(heartbeat);
     await browser.close().catch(() => undefined);
+    await network.close();
   }
 }

@@ -20,6 +20,11 @@
     "kind": "unreachable"
   },
   {
+    "case": "tunnel refusé par le filtre de sortie",
+    "message": "page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://interne.exemple.fr/",
+    "kind": "unreachable"
+  },
+  {
     "case": "certificat TLS invalide",
     "message": "page.goto: net::ERR_CERT_AUTHORITY_INVALID at https://self-signed.example/",
     "kind": "unreachable"

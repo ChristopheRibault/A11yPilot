@@ -616,3 +616,44 @@ describe('auditPage : relevés des détecteurs d’échantillon (étape 4.2)', (
     ).rejects.toThrow('Identifiant de détecteur réservé : « snapshot ».');
   });
 });
+
+describe('auditPage : adresse contrôlée avant le chargement (spec 6.1, §5.3)', () => {
+  it('adresse refusée : message clair, aucune page ouverte, aucun détecteur lancé', async () => {
+    const context = await guardedContext();
+    let opened = 0;
+    context.on('page', () => (opened += 1));
+    const { detector, calls } = fakeDetector('a');
+    const url = fixtureUrl('collector/html5.html');
+    const asked: string[] = [];
+    const result = await auditPage(context, url, {
+      detectors: [detector],
+      referential,
+      allowUrl: (candidate) => {
+        asked.push(candidate);
+        return Promise.resolve(false);
+      },
+    });
+    expect(result).toEqual({
+      ok: false,
+      requestedUrl: url,
+      error: {
+        kind: 'refused_address',
+        message:
+          'Adresse refusée : seuls les sites publics, sur les ports 80 et 443, peuvent être audités.',
+      },
+    });
+    expect(asked).toEqual([url]);
+    expect(opened).toBe(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('adresse acceptée : page auditée', async () => {
+    const context = await guardedContext();
+    const result = await auditPage(context, fixtureUrl('collector/html5.html'), {
+      detectors: [],
+      referential,
+      allowUrl: () => Promise.resolve(true),
+    });
+    expect(result.ok).toBe(true);
+  });
+});

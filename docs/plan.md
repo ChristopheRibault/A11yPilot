@@ -186,6 +186,14 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
 
 **Jalon D** : audit complet d'un petit site (5 pages) relu dans l'interface, grille exportée et ouverte dans LibreOffice (recalcul de la synthèse, jamais vérifié jusqu'ici).
 
+## Phase 6 : mise en ligne
+
+- [ ] **6.1 Mise en ligne privée** (spec : `docs/specs/6.1-mise-en-ligne-privee.md`) : quelques invités, un seul serveur avec Docker, SQLite gardé ; mot de passe par invité, adresses internes refusées, sauvegardes. Le Jalon D est à faire avant d'inviter quelqu'un.
+  - [x] Lot 1, sécurité du moteur : filtre de sortie (`A11Y_PUBLIC_ONLY`), bac à sable et environnement réduit de Chromium.
+  - [ ] Lot 2, image Docker et accès.
+  - [ ] Lot 3, sauvegardes et guide de déploiement.
+  - [ ] Mise en ligne.
+
 ## Après la phase 5
 
 - [ ] **Évaluation de la qualité de l'IA et familles suivantes** (ancienne 3.4 bis, reportée le 10 décembre 2026 pour avoir d'abord un outil complet) : corpus annoté issu des décisions de relecture (5.3) ; script hors CI de précision et de rappel par critère, à remesurer à chaque changement de consigne ou de modèle. Pistes notées en 3.4 : image-lien jugée au seul 6.1 (éviter le double signalement 1.3 / 6.1), pertinence du titre de page (désaccord avec le rapport W3C). Puis familles 2.2, 11.9, 5.5.

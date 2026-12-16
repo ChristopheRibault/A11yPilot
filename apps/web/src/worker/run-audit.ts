@@ -20,6 +20,7 @@ const {
   defaultAiBudgetUsd,
   engine,
   loadRgaaReferential,
+  openNetworkGuard,
   openSqliteAuditRepository,
   setupAi,
 } = await import('@a11ypilot/core');
@@ -42,7 +43,11 @@ async function main(): Promise<number> {
       repository,
       referential: loadRgaaReferential('4.1.2'),
       engine,
-      launchBrowser: () => chromium.launch(),
+      openNetwork: () =>
+        openNetworkGuard(process.env, {
+          onRefused: (target) => console.error(`Connexion refusée : ${target}`),
+        }),
+      launchBrowser: (options) => chromium.launch(options),
       setupEngine({ useAi, pageCount }) {
         const ai = setupAi(
           { enabled: useAi, cache: true, budgetUsd: defaultAiBudgetUsd(pageCount) },

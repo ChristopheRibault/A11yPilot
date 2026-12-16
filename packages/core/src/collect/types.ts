@@ -34,7 +34,7 @@ export interface PageSnapshot {
 }
 
 export type CollectErrorKind =
-  'invalid_url' | 'unreachable' | 'timeout' | 'http_status' | 'not_html';
+  'invalid_url' | 'refused_address' | 'unreachable' | 'timeout' | 'http_status' | 'not_html';
 
 export interface CollectError {
   kind: CollectErrorKind;

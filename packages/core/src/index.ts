@@ -19,6 +19,7 @@ export * from './detectors/static/nu-html/index.ts';
 export * from './detectors/sample/site-consistency/index.ts';
 export * from './llm/index.ts';
 export * from './model/index.ts';
+export * from './network/index.ts';
 export * from './orchestrate/index.ts';
 export * from './referential/index.ts';
 export * from './report/index.ts';

@@ -18,6 +18,14 @@ describe('classifyNavigationError (messages du navigateur enregistrés)', () => 
     expect(error.message).not.toContain('page.goto');
   });
 
+  it('tunnel refusé par le filtre de sortie (spec 6.1, §5.3) : message clair', () => {
+    expect(
+      classifyNavigationError(
+        'page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://interne.exemple.fr/',
+      ).message,
+    ).toBe('Connexion refusée ou site injoignable.');
+  });
+
   it('ne renseigne pas de statut HTTP', () => {
     const error: CollectError = classifyNavigationError('page.goto: Timeout 500ms exceeded.');
     expect(error.status).toBeUndefined();

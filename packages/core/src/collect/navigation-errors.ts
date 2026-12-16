@@ -7,6 +7,7 @@ const NETWORK_MESSAGES: Record<string, string> = {
   ERR_CONNECTION_RESET: 'Connexion interrompue par le serveur.',
   ERR_EMPTY_RESPONSE: 'Le serveur a fermé la connexion sans répondre.',
   ERR_BLOCKED_BY_CLIENT: 'Requête bloquée par le navigateur (garde-fou réseau).',
+  ERR_TUNNEL_CONNECTION_FAILED: 'Connexion refusée ou site injoignable.',
   ERR_INTERNET_DISCONNECTED: 'Pas de connexion à Internet.',
 };
 
