@@ -10,7 +10,7 @@ import {
   type LlmErrorKind,
 } from './errors.ts';
 import { KNOWN_MODEL_PRICES, costOf, type ModelPrice } from './pricing.ts';
-import type { LlmClient, LlmCompletion } from './types.ts';
+import type { LlmClient, LlmCompletion, LlmImage } from './types.ts';
 
 export interface LlmGatewayOptions {
   budget: LlmBudget;
@@ -54,6 +54,7 @@ export type LlmResult<T> = ProviderResult<T> & { cached: boolean; warnings: stri
 export interface LlmAskRequest<T> {
   system: string;
   user: string;
+  images?: readonly LlmImage[];
   schema: z.ZodType<T>;
 }
 
@@ -110,6 +111,7 @@ export function createLlmGateway(client: LlmClient, options: LlmGatewayOptions):
       completion = await client.complete({
         system: request.system,
         user: request.user,
+        ...(request.images === undefined ? {} : { images: request.images }),
         jsonSchema,
         maxOutputTokens,
         signal: AbortSignal.timeout(timeoutMs),
@@ -156,6 +158,7 @@ export function createLlmGateway(client: LlmClient, options: LlmGatewayOptions):
         client: client.identity,
         system: request.system,
         user: request.user,
+        ...(request.images === undefined ? {} : { images: request.images }),
         jsonSchema,
         maxOutputTokens,
       });

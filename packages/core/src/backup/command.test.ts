@@ -114,19 +114,24 @@ describe('processus réel', () => {
   const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 
   it('code de sortie et message transmis', async () => {
-    const { env, dataDir } = await setup();
-    const start = (...argv: string[]) =>
+    const { env } = await setup();
+    const start = (dataDir: string, ...argv: string[]) =>
       new Promise<{ code: number; text: string }>((resolve) => {
-        const options = { env: { PATH: process.env['PATH'], ...env } };
+        const options = { env: { PATH: process.env['PATH'], ...env, A11Y_DATA_DIR: dataDir } };
         execFile(process.execPath, [MAIN, ...argv], options, (error, stdout, stderr) =>
           resolve({ code: error === null ? 0 : Number(error.code), text: stdout + stderr }),
         );
       });
-    expect(await start('sauvegarder')).toMatchObject({
+    expect(await start(env.A11Y_DATA_DIR, 'sauvegarder')).toMatchObject({
       code: 0,
       text: expect.stringMatching(/allytandem-.*\.tar\.gz/) as string,
     });
-    await writeFile(join(dataDir, 'audits.db'), 'abîmée');
-    expect((await start('sauvegarder')).code).toBe(1);
+    // Base à part : à côté de celle de l'application, son journal d'écriture suffirait à la relire.
+    const damaged = await temporaryDir();
+    await writeFile(join(damaged, 'audits.db'), 'ceci n’est pas une base');
+    const failed = await start(damaged, 'sauvegarder');
+    expect(failed.code).toBe(1);
+    expect(failed.text).toContain('Sauvegarde impossible');
+    expect(failed.text).not.toContain('EEXIST');
   });
 });

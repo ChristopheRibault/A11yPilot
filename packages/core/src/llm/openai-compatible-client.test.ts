@@ -209,3 +209,24 @@ describe('createOpenAiCompatibleClient : erreurs', () => {
     expect((await errorOf(client.complete(request()))).kind).toBe('network');
   });
 });
+
+describe('createOpenAiCompatibleClient : images (spec 7.1, §11)', () => {
+  it('images avant le texte, chacune précédée de son libellé, en adresse data:', async () => {
+    const { client, server } = await setup([completion()]);
+    const data = new Uint8Array([1, 2, 3]);
+    await client.complete(request({ images: [{ label: 'img-1', mediaType: 'image/png', data }] }));
+    expect(server.requests[0]?.body).toMatchObject({
+      messages: [
+        { role: 'system', content: 'Consigne' },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'img-1' },
+            { type: 'image_url', image_url: { url: 'data:image/png;base64,AQID' } },
+            { type: 'text', text: 'Extraits' },
+          ],
+        },
+      ],
+    });
+  });
+});

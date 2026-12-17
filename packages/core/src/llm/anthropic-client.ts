@@ -46,7 +46,7 @@ export function createAnthropicClient(options: AnthropicClientOptions = {}): Llm
             model,
             max_tokens: request.maxOutputTokens,
             system: request.system,
-            messages: [{ role: 'user', content: request.user }],
+            messages: [{ role: 'user', content: contentOf(request) }],
             output_config: {
               effort,
               format: { type: 'json_schema', schema: request.jsonSchema },
@@ -62,6 +62,25 @@ export function createAnthropicClient(options: AnthropicClientOptions = {}): Llm
       return readMessage(response);
     },
   };
+}
+
+/** Texte seul, ou images précédées de leur libellé, puis le texte. */
+function contentOf({ user, images = [] }: LlmCompletionRequest) {
+  if (images.length === 0) return user;
+  return [
+    ...images.flatMap(({ label, mediaType, data }) => [
+      { type: 'text' as const, text: label },
+      {
+        type: 'image' as const,
+        source: {
+          type: 'base64' as const,
+          media_type: mediaType,
+          data: Buffer.from(data).toString('base64'),
+        },
+      },
+    ]),
+    { type: 'text' as const, text: user },
+  ];
 }
 
 function readMessage(response: unknown): LlmCompletion {

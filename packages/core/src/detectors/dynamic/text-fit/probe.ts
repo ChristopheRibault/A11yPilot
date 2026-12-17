@@ -227,17 +227,33 @@ const describeAll = (uids: number[]): (FocusTarget | null)[] => {
   });
 };
 
+/** Attend la mise en page et la fin des transitions après une transformation. */
+async function settled(page: Page): Promise<void> {
+  await afterTwoFrames(page);
+  await afterAnimations(page, TEXT_FIT_ANIMATION_WAIT_MS);
+}
+
+/** Texte agrandi à 200 % : fenêtre ramenée à 640 × 400, mise en page terminée. */
+export async function applyTextZoom(page: Page): Promise<void> {
+  await page.setViewportSize(TEXT_ZOOM_VIEWPORT);
+  await settled(page);
+}
+
+/** Espacements du texte agrandis : feuille injectée partout, mise en page terminée. */
+export async function applyTextSpacing(page: Page): Promise<void> {
+  await page.evaluate(injectSpacing, TEXT_SPACING_CSS);
+  await settled(page);
+}
+
 /** Mesure, transformation, fin des transitions, nouvelle mesure, comparaison (spec 2.6 §4, 2.8 §9). */
 async function probeTransform(
   page: Page,
-  transform: () => Promise<unknown>,
+  transform: () => Promise<void>,
   options: NewOverflowsOptions = {},
 ): Promise<TextFitProbe> {
   await installFocusToolIn(page);
   const before = await measure(page);
   await transform();
-  await afterTwoFrames(page);
-  await afterAnimations(page, TEXT_FIT_ANIMATION_WAIT_MS);
   const after = await measure(page);
   const all = newOverflows(before, after, options);
   const kept = all.slice(0, MAX_TEXT_OVERFLOWS);
@@ -259,12 +275,12 @@ async function probeTransform(
  * débordement horizontal visible fait défiler la page : il relève du reflow (10.11), pas du zoom.
  */
 export function probeTextZoom(page: Page): Promise<TextFitProbe> {
-  return probeTransform(page, () => page.setViewportSize(TEXT_ZOOM_VIEWPORT), {
+  return probeTransform(page, () => applyTextZoom(page), {
     horizontalVisible: false,
   });
 }
 
 /** Mesure, feuille d'espacement injectée (document et racines fantômes), nouvelle mesure. */
 export function probeTextSpacing(page: Page): Promise<TextFitProbe> {
-  return probeTransform(page, () => page.evaluate(injectSpacing, TEXT_SPACING_CSS));
+  return probeTransform(page, () => applyTextSpacing(page));
 }

@@ -1,6 +1,7 @@
 export * from './aggregate/index.ts';
 export * from './artifacts/index.ts';
 export * from './collect/index.ts';
+export * from './counter-check/index.ts';
 export * from './engine/index.ts';
 export * from './detectors/ai/extract/index.ts';
 export * from './detectors/ai/text/index.ts';

@@ -195,3 +195,18 @@ describe('createLlmGateway avec cache : entrées et pannes', () => {
     expect(await gateway.ask(REQUEST)).toMatchObject({ ok: false, cached: false, warnings: [] });
   });
 });
+
+describe('createLlmGateway : images (spec 7.1, §6)', () => {
+  it('transmises au client ; autre image : nouvelle demande ; même image : cache', async () => {
+    const { client, gateway } = setup([VALID, VALID]);
+    const withImage = (byte: number) => ({
+      ...REQUEST,
+      images: [{ label: 'img-1', mediaType: 'image/png', data: new Uint8Array([byte]) }] as const,
+    });
+    await gateway.ask(withImage(1));
+    expect(client.requests[0]?.images).toEqual(withImage(1).images);
+    expect(await gateway.ask(withImage(2))).toMatchObject({ cached: false });
+    expect(await gateway.ask(withImage(1))).toMatchObject({ cached: true });
+    expect(client.requests).toHaveLength(2);
+  });
+});

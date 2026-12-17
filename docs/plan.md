@@ -194,13 +194,16 @@ Méthode de chaque étape (même rythme spec → tests → code, en plus court) 
   - [x] Lot 1, sécurité du moteur : filtre de sortie (`A11Y_PUBLIC_ONLY`), bac à sable et environnement réduit de Chromium.
   - [x] Lot 2, image Docker et accès : `deploy/`, `pnpm test:deploy`.
   - [x] Lot 3, sauvegardes (service `backup`) et guide `docs/deploiement.md`.
-  - [ ] Mise en ligne.
+  - [ ] Mise en ligne : **reportée** le 17 décembre 2026. Le produit est d'abord amélioré puis présenté ; la mise en ligne, payante, sera décidée selon les avis.
 
 ## Phase 7 : une IA qui vérifie et couvre plus de critères
 
-Décidée le 16 décembre 2026, à faire après la mise en ligne. Aujourd'hui, l'IA répond une fois à partir d'extraits de texte ; elle ne voit pas la page et ne peut rien y essayer.
+Décidée le 16 décembre 2026 ; passée avant la mise en ligne le 17 décembre 2026. Aujourd'hui, l'IA répond une fois à partir d'extraits de texte ; elle ne voit pas la page et ne peut rien y essayer.
 
-- [ ] **7.1 Contre-vérification des constats** : l'IA reprend les constats « à vérifier », regroupés par règle, avec quelques actions permises (Tab, capture, lecture d'un élément). Elle ajoute un avis (« confirmé », « probablement une erreur de l'outil », « indécis ») et sa preuve ; elle ne supprime aucun constat et ne décide d'aucun statut. Premier essai : les trois constats faux du Jalon D, qu'elle doit retrouver.
+- [ ] **7.1 Contre-vérification des constats** (spec : `docs/specs/7.1-contre-verification.md`) : l'IA reprend les constats « à vérifier », regroupés par règle, avec quelques actions permises (Tab, capture, lecture d'un élément). Elle ajoute un avis (« confirmé », « probablement une erreur de l'outil », « indécis ») et sa preuve ; elle ne supprime aucun constat et ne décide d'aucun statut. Premier essai : les trois constats faux du Jalon D, qu'elle doit retrouver.
+  - [x] Lot 1, moteur : images dans la passerelle, dossiers des règles d'une page, avis (pas encore branché).
+  - [ ] Lot 2, mesure : règles des pages comparées, corpus, `pnpm eval:counter-check` ; décision de continuer.
+  - [ ] Lot 3, usage : option d'envoi de captures, enregistrement, affichage.
 - [ ] **7.2 Plus de critères couverts** : critères aujourd'hui « non évalués » qui demandent de voir la page ou d'y agir. Commencer par classer ces critères selon ce que l'IA peut apporter. Reprend l'étape 3.5 (Vision) et les familles 2.2, 11.9, 5.5.
 
 À régler avant la première spec :

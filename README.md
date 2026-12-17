@@ -165,6 +165,7 @@ AllyTandem/
 │           │                  (consignes, demande, conversion des verdicts en constats) ;
 │           │                  sample/site-consistency : détecteur d'échantillon 11.3, 12.1, 12.2, 12.4, 12.5
 │           │                  (relevé sur chaque page, comparaison des pages)
+│           ├── counter-check/ Deuxième avis de l'IA sur les constats à vérifier (en cours, pas encore branché)
 │           ├── backup/        Sauvegardes de l'installation en ligne : archives, restauration, chaque nuit
 │           ├── llm/           Passerelle LLM : clients Anthropic et compatible OpenAI, client factice,
 │           │                  réponse validée par Zod, nouvelles tentatives, plafond de coût,

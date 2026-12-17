@@ -220,3 +220,40 @@ describe('createAnthropicClient : erreurs', () => {
     expect((await errorOf(client.complete(request()))).kind).toBe('network');
   });
 });
+
+describe('createAnthropicClient : images (spec 7.1, §11)', () => {
+  it('images avant le texte, chacune précédée de son libellé, en base64', async () => {
+    const { client, server } = await setup([message()]);
+    const image = (label: string, ...bytes: number[]) =>
+      ({ label, mediaType: 'image/png', data: new Uint8Array(bytes) }) as const;
+    await client.complete(
+      request({ images: [image('img-1 : avant', 1, 2, 3), image('img-2', 4)] }),
+    );
+    const source = (data: string) => ({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/png', data },
+    });
+    expect(server.requests[0]?.body).toMatchObject({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'img-1 : avant' },
+            source('AQID'),
+            { type: 'text', text: 'img-2' },
+            source('BA=='),
+            { type: 'text', text: 'Extraits' },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('liste vide : texte seul', async () => {
+    const { client, server } = await setup([message()]);
+    await client.complete(request({ images: [] }));
+    expect(server.requests[0]?.body).toMatchObject({
+      messages: [{ role: 'user', content: 'Extraits' }],
+    });
+  });
+});

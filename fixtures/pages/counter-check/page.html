@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Contre-vérification : page complète</title>
+    <style>
+      .lien { color: #0000ee; text-decoration: none; }
+      .coupe { height: 40px; overflow: hidden; width: 300px; }
+      .cache { display: none; }
+      .loin { margin-top: 1500px; }
+    </style>
+  </head>
+  <body>
+    <header><nav id="menu" aria-label="Principale"><a href="/un">Un</a></nav></header>
+    <main>
+      <h1>Médiathèque des Tilleuls</h1>
+      <h2>Horaires</h2>
+      <h4 id="saut">Pendant les vacances</h4>
+      <h3 id="vide">&nbsp;</h3>
+      <h3 class="cache">Titre masqué</h3>
+      <section id="region-1" aria-label="Actualités"><p>Atelier de samedi</p></section>
+      <section id="region-2" aria-label="Actualités"><p>Concert de dimanche</p></section>
+      <p id="paragraphe">Consultez <a id="lien" class="lien" href="/reglement">le règlement</a> avant de venir.</p>
+      <form action="/envoi" method="post">
+        <label for="nom">Nom</label> <input id="nom" type="text" value="valeur-privee">
+        <button id="envoyer" type="submit">Envoyer</button>
+      </form>
+      <p id="masque" class="cache">Texte masqué</p>
+      <div id="boite" class="coupe loin">Un texte assez long pour tenir sur deux lignes dans une boîte étroite.</div>
+    </main>
+  </body>
+</html>

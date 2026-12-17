@@ -58,3 +58,25 @@ describe('llmCacheKey', () => {
     expect(llmCacheKey({ ...PARTS, ...change })).not.toBe(llmCacheKey(PARTS));
   });
 });
+
+describe('llmCacheKey : images (spec 7.1, §6)', () => {
+  const image = (byte: number, label = 'img-1') =>
+    ({ label, mediaType: 'image/png', data: new Uint8Array([byte]) }) as const;
+  const keyOf = (...images: ReturnType<typeof image>[]) => llmCacheKey({ ...PARTS, images });
+
+  it('sans image : clé d’avant, le cache existant reste utilisable', () => {
+    expect(keyOf()).toBe(llmCacheKey(PARTS));
+  });
+
+  it('le contenu, le libellé et l’ordre des images comptent', () => {
+    const keys = [
+      keyOf(image(1)),
+      keyOf(image(2)),
+      keyOf(image(1, 'img-2')),
+      keyOf(image(1), image(2)),
+      keyOf(image(2), image(1)),
+    ];
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keyOf(image(1))).toBe(keys[0]);
+  });
+});

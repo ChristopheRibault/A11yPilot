@@ -51,7 +51,7 @@ export function createOpenAiCompatibleClient(options: OpenAiCompatibleClientOpti
         model: options.model,
         messages: [
           { role: 'system', content: request.system },
-          { role: 'user', content: request.user },
+          { role: 'user', content: contentOf(request) },
         ],
         max_tokens: request.maxOutputTokens,
       });
@@ -80,6 +80,21 @@ export function createOpenAiCompatibleClient(options: OpenAiCompatibleClientOpti
       return readCompletion(text, options.model);
     },
   };
+}
+
+/** Texte seul, ou images précédées de leur libellé, puis le texte. */
+function contentOf({ user, images = [] }: LlmCompletionRequest) {
+  if (images.length === 0) return user;
+  return [
+    ...images.flatMap(({ label, mediaType, data }) => [
+      { type: 'text', text: label },
+      {
+        type: 'image_url',
+        image_url: { url: `data:${mediaType};base64,${Buffer.from(data).toString('base64')}` },
+      },
+    ]),
+    { type: 'text', text: user },
+  ];
 }
 
 function readCompletion(text: string, model: string): LlmCompletion {
