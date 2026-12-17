@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- #bouton-texte, #carte : texte coupé ; #annonce : recouvre la suite ; #etiquette : seul un vide est rogné ; #citation : sort de sa boîte sans rien toucher. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Agenda - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      #bouton-texte { display: block; width: 205px; padding: 8px; overflow: hidden; white-space: nowrap; background: #0b4f9e; color: #fff; }
+      #carte { width: 300px; height: 92px; overflow: hidden; border: 1px solid #888; }
+      #etiquette { width: 200px; height: 18px; line-height: 18px; margin: 24px 0; overflow: hidden; border-left: 4px solid #0b4f9e; padding-left: 8px; }
+      #annonce { width: 340px; height: 46px; background: #fff3c4; }
+      #suite { margin: 2px 0 0; width: 340px; }
+      #citation { margin-top: 90px; width: 235px; height: 23px; }
+      .apres { margin-top: 90px; }
+    </style>
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p></header>
+    <main>
+      <h1>Agenda</h1>
+      <p><a class="bouton" id="bouton" href="#a"><span id="bouton-texte">Réserver une place en ligne</span></a></p>
+      <div id="carte">Atelier d'écriture avec Camille, samedi à 14 h, salle du premier étage. Entrée libre, sur inscription à l'accueil. Prévoir un carnet et un stylo.</div>
+      <div id="etiquette">Nouveautés</div>
+      <div id="annonce">La médiathèque ferme exceptionnellement à 16 h ce jeudi pour inventaire des collections.</div>
+      <p id="suite">Les retours restent possibles jour et nuit dans la boîte extérieure.</p>
+      <div id="citation">Lire, écouter, voir, emprunter.</div>
+      <p class="apres">Le service est gratuit pour les moins de 18 ans.</p>
+    </main>
+    </body>
+</html>

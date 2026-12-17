@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- #catalogue, #agenda : aucun indicateur ; #compte : indicateur posé par script, gardé après la perte du focus ; #lettre : case minuscule, son étiquette montre le focus ; #retour : hors de la fenêtre, jamais montré. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Mon compte - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      #catalogue:focus, #agenda:focus, #compte:focus, #retour:focus { outline: none; }
+      #compte.actif { outline: 3px solid #c02a00; outline-offset: 3px; }
+      .case { position: relative; }
+      #lettre { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+      #lettre + label { padding: 4px 8px; border: 1px solid #888; }
+      #lettre:focus + label { outline: 3px solid #c02a00; }
+      #retour { position: absolute; left: -9999px; }
+    </style>
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p></header>
+    <main>
+      <h1>Mon compte</h1>
+      <p><a id="catalogue" href="#a">Catalogue</a></p>
+      <p><button id="agenda" type="button">Agenda</button></p>
+      <p><a id="compte" href="#b">Mes emprunts</a></p>
+      <p class="case"><input id="lettre" type="checkbox"><label for="lettre">Recevoir la lettre d'information</label></p>
+      <p><a id="retour" href="#c">Retour à la recherche</a></p>
+    </main>
+    <script>
+      document.getElementById('compte').addEventListener('focus', (event) => event.target.classList.add('actif'));
+    </script>
+  </body>
+</html>

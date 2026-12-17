@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Focus posé au chargement sur le titre, que Tab n’atteint pas ; le parcours fait ensuite le tour complet. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Résultats - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p></header>
+    <main>
+      <h1 id="titre" tabindex="-1">Résultats de la recherche</h1>
+      <p><a id="livre" href="#a">Le jardin de Sami</a></p>
+      <p><a id="disque" href="#b">Chansons du verger</a></p>
+      <p><button type="button">Voir la suite</button></p>
+    </main>
+    <script>
+      document.getElementById('titre').focus();
+    </script>
+  </body>
+</html>

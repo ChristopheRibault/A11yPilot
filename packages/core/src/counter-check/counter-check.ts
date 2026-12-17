@@ -1,4 +1,4 @@
-import type { BrowserContext } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
 import { scopeArtifactStore, type ArtifactStore } from '../artifacts/index.ts';
 import {
   createVisitLimiter,
@@ -86,28 +86,55 @@ function ruleGroups(page: SamplePageAudit, captures: boolean): RuleGroup[] {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Dossier sur une page neuve, fermée ensuite quelle que soit l'issue ; échec : exception. */
+/**
+ * Dossier sur une page neuve, et sur celle que cite un constat qui compare deux pages. Toutes sont
+ * fermées ensuite, quelle que soit l'issue ; échec : exception.
+ */
 async function dossierOnCleanPage(
   context: BrowserContext,
   url: string,
   group: RuleGroup,
-  options: { collect: CollectOptions; timeoutMs: number },
+  options: {
+    collect: CollectOptions;
+    timeoutMs: number;
+    /** Adresse d'une page de l'audit ; `undefined` : absente ou non auditée. */
+    urlOf: (pageId: string) => string | undefined;
+  },
 ): Promise<Dossier> {
-  const page = await context.newPage();
+  const opened: Page[] = [];
+  const controller = new AbortController();
+  const open = async (address: string): Promise<Page> => {
+    const page = await context.newPage();
+    // Délai dépassé pendant l'ouverture : personne d'autre ne fermerait cette page.
+    if (controller.signal.aborted) {
+      await page.close();
+      throw new Error('Dossier abandonné.');
+    }
+    opened.push(page);
+    const loaded = await loadPage(page, address, options.collect);
+    if (!loaded.ok) throw new Error(loaded.error.message);
+    return page;
+  };
+  const openCompared = (pageId: string): Promise<Page> => {
+    const address = options.urlOf(pageId);
+    if (address === undefined) throw new Error(`Page comparée absente de l'audit : ${pageId}.`);
+    return open(address);
+  };
   let timer: NodeJS.Timeout | undefined;
   try {
-    const loaded = await loadPage(page, url, options.collect);
-    if (!loaded.ok) throw new Error(loaded.error.message);
+    const page = await open(url);
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         reject(new Error(`Délai dépassé : ${options.timeoutMs.toLocaleString('fr-FR')} ms.`));
       }, options.timeoutMs);
     });
     const findings = group.findings.map(({ finding }) => finding);
-    return await Promise.race([buildDossier(page, group.rule.dossier, findings), timeout]);
+    const dossier = buildDossier(page, group.rule.dossier, findings, openCompared);
+    return await Promise.race([dossier, timeout]);
   } finally {
     clearTimeout(timer);
-    await page.close();
+    controller.abort();
+    await Promise.all(opened.map((page) => page.close()));
   }
 }
 
@@ -172,6 +199,10 @@ export async function counterCheckSample(
   const pages: CounterCheckResult['pages'] = [];
   const warnings: string[] = [];
   let stopped = false;
+  const urlOf = (pageId: string): string | undefined => {
+    const audit = sample.pages.find(({ id }) => id === pageId)?.audit;
+    return audit?.ok === true ? audit.snapshot.finalUrl : undefined;
+  };
 
   for (const samplePage of sample.pages) {
     if (stopped || !samplePage.audit.ok) continue;
@@ -189,6 +220,7 @@ export async function counterCheckSample(
         const dossier = await dossierOnCleanPage(context, audit.snapshot.finalUrl, group, {
           collect,
           timeoutMs,
+          urlOf,
         }); // NOSONAR
         const outcome = await checkGroup(group, dossier, options, artifacts); // NOSONAR
         opinions.push(...outcome.opinions);

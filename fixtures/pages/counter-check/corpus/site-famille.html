@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Mêmes accès que l’accueil : rubrique en cours plus large, champ de recherche au nom inhabituel ; deux adresses de personnes différentes. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Famille - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      header { position: relative; height: 150px; box-sizing: border-box; }
+      .plan { position: absolute; top: 16px; left: 640px; }
+      .recherche { position: absolute; top: 12px; left: 880px; }
+      .menu { position: absolute; top: 96px; left: 24px; }
+      .menu a { margin-right: 24px; }
+      footer .plan { position: static; }
+      .menu .ici { font-weight: bold; padding: 4px 14px; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p><a class="plan" href="/counter-check/corpus/plan-du-site.html">Plan du site</a><form class="recherche"><label for="mots">Titre, auteur, sujet</label> <input id="mots" type="text" name="mots"> <button type="button" aria-label="Lancer">🔍</button></form><nav class="menu" aria-label="Menu principal"><a href="/counter-check/corpus/site-accueil.html">Accueil</a> <a href="/counter-check/corpus/site-agenda.html">Agenda</a> <a href="/counter-check/corpus/site-jeunesse.html">Jeunesse</a> <a class="ici" href="/counter-check/corpus/site-famille.html">Famille</a> <a href="/counter-check/corpus/site-evenement.html">Événement</a></nav></header>
+    <main>
+      <h1>Famille</h1>
+      <h2>Inscrire un enfant</h2>
+      <p><label for="parent">Courriel du parent</label> <input id="parent" type="email" name="parent"></p>
+      <p><label for="enfant">Courriel de l'enfant</label> <input id="enfant" type="email" name="enfant"></p>
+    </main>
+    <footer><p>12 rue des Tilleuls</p></footer>
+    </body>
+</html>

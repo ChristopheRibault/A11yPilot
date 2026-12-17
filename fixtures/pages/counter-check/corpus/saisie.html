@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- #message : Tab reste dans la zone de texte, Maj+Tab en sort, sans explication. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Contact - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p></header>
+    <main>
+      <h1>Contact</h1>
+      <p><a href="#a">Horaires</a></p>
+      <p><label for="message">Votre message</label><br><textarea id="message" rows="5" cols="50"></textarea></p>
+      <p><button type="button">Envoyer</button></p>
+    </main>
+    <script>
+      document.getElementById('message').addEventListener('keydown', (event) => {
+        if (event.key === 'Tab' && !event.shiftKey) event.preventDefault();
+      });
+    </script>
+  </body>
+</html>

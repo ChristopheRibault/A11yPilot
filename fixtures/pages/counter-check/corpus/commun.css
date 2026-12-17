@@ -1,0 +1,5 @@
+/* Style commun des pages du corpus (étape 7.1, lot 2). */
+body { margin: 0; font: 16px/1.4 Arial, sans-serif; color: #222; }
+header, main, footer { padding: 16px 24px; }
+header { background: #f3f3f3; }
+a { color: #0b4f9e; }

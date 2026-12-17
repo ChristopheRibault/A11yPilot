@@ -10,7 +10,9 @@ import { probeOrientation } from '../detectors/dynamic/orientation/index.ts';
 import { REFLOW_VIEWPORT } from '../detectors/dynamic/reflow/index.ts';
 import { applyTextSpacing, applyTextZoom } from '../detectors/dynamic/text-fit/index.ts';
 import type { Finding } from '../model/index.ts';
-import { captureMarked, captureZone, zoneOf } from './capture.ts';
+import { comparedPageOf } from '../detectors/sample/site-consistency/compared-page.ts';
+import { captureMarked, captureWindow, captureZone, scrollToEnd, zoneOf } from './capture.ts';
+import { comparedElement, excerptsOf } from './compared-element.ts';
 import { blockAround, locateAll, outlineOf, type LocatedElement } from './page-tool.ts';
 import type { DossierKind } from './rules.ts';
 
@@ -44,6 +46,9 @@ export interface Dossier {
   images: DossierImage[];
 }
 
+/** Ouvre la page à laquelle un constat compare la sienne (`page-1`) ; l'appelant la ferme. */
+export type OpenComparedPage = (pageId: string) => Promise<Page>;
+
 /** Appuis sur Tab montrés pour les liens d'évitement : autant que le détecteur en examine. */
 const FIRST_TABS = 5;
 /** Éléments cités au plus dans un parcours. */
@@ -54,8 +59,15 @@ interface Draft {
   page: Page;
   dossier: Dossier;
   /** Constats, avec leur élément ; `target` nul : élément introuvable, ou constat sur la page entière. */
-  entries: { item: DossierItem; target: LocatedElement | null; wholePage: boolean }[];
+  entries: {
+    finding: Finding;
+    item: DossierItem;
+    target: LocatedElement | null;
+    wholePage: boolean;
+  }[];
   addImage: (label: string, data: Uint8Array, owner: string[]) => void;
+  /** Absent : la page est jugée seule. */
+  openCompared: OpenComparedPage | undefined;
 }
 
 type Builder = (draft: Draft) => Promise<void>;
@@ -218,6 +230,66 @@ const orientation: Builder = async ({ page, dossier, addImage }) => {
   addImage('page en portrait', screenshots.portrait, dossier.sharedImages);
 };
 
+/** Étiquettes comparées : le message envoyé ne les cite pas (§14). */
+function citeLabels(item: DossierItem, finding: Finding): void {
+  const labels = excerptsOf(finding, 'étiquette');
+  if (labels.length > 0) item.detail['labels'] = labels;
+}
+
+const fields: Builder = async (draft) => {
+  for (const { finding, item } of draft.entries) {
+    citeLabels(item, finding);
+    const selectors = finding.evidence.flatMap((e) => (e.kind === 'element' ? [e.selector] : []));
+    for (const [index, field] of (await locateAll(draft.page, selectors)).entries()) {
+      if (field?.visible !== true) continue;
+      // Le bloc du champ : son étiquette se lit à côté.
+      const block = await blockAround(draft.page, field.handle);
+      const data = await captureMarked(draft.page, field.handle, block);
+      if (data !== null) draft.addImage(`${item.id}, champ n° ${index + 1}`, data, item.images);
+    }
+  }
+  requireImages(draft);
+};
+
+const pageEnds: Builder = async ({ page, dossier, addImage }) => {
+  await scrollToEnd(page, 'top');
+  addImage('haut de la page', await captureZone(page), dossier.sharedImages);
+  await scrollToEnd(page, 'bottom');
+  addImage('bas de la page', await captureZone(page), dossier.sharedImages);
+};
+
+const twoPages: Builder = async ({ page, entries, addImage, openCompared }) => {
+  const opened = new Map<string, Page>();
+  for (const { finding, item, target, wholePage } of entries) {
+    if (target === null && !wholePage) continue;
+    const pageId = comparedPageOf(finding);
+    if (pageId === null || openCompared === undefined)
+      throw new Error('Page de comparaison inconnue.');
+    const other = opened.get(pageId) ?? (await openCompared(pageId));
+    opened.set(pageId, other);
+    citeLabels(item, finding);
+
+    if (target === null) await scrollToEnd(page, 'top');
+    const here =
+      target === null ? await captureZone(page) : await captureWindow(page, target.handle);
+    if (here === null || target?.visible === false) {
+      item.missing = true;
+      continue;
+    }
+    const compared = await comparedElement(page, other, finding, target && selectorOf(finding));
+    const marked = compared === null ? null : await captureWindow(other, compared);
+    if (marked === null) await scrollToEnd(other, 'top');
+    const what = target === null ? 'cette page' : 'cette page, élément entouré';
+    const there = marked === null ? 'élément non retrouvé' : 'élément entouré';
+    addImage(`${item.id}, ${what}`, here, item.images);
+    addImage(
+      `${item.id}, page comparée (${pageId}), ${there}`,
+      marked ?? (await captureZone(other)),
+      item.images,
+    );
+  }
+};
+
 const BUILDERS: Readonly<Record<DossierKind, Builder>> = {
   headings: outline('headings'),
   landmarks: outline('landmarks'),
@@ -229,6 +301,9 @@ const BUILDERS: Readonly<Record<DossierKind, Builder>> = {
   'first-tabs': firstTabs,
   reflow,
   orientation,
+  fields,
+  'page-ends': pageEnds,
+  'two-pages': twoPages,
 };
 
 /** Constitue le dossier des constats d'une règle sur une page neuve, déjà chargée. */
@@ -236,11 +311,13 @@ export async function buildDossier(
   page: Page,
   kind: DossierKind,
   findings: readonly Finding[],
+  openCompared?: OpenComparedPage,
 ): Promise<Dossier> {
   const dossier: Dossier = { shared: {}, sharedImages: [], items: [], images: [] };
   const selectors = findings.map(selectorOf);
   const located = await locateAll(page, selectors);
-  const entries = located.map((target, index) => {
+  const entries = findings.map((finding, index) => {
+    const target = located[index] ?? null;
     const wholePage = selectors[index] === null;
     const item: DossierItem = {
       id: `c-${index + 1}`,
@@ -249,7 +326,7 @@ export async function buildDossier(
       images: [],
     };
     dossier.items.push(item);
-    return { item, target, wholePage };
+    return { finding, item, target, wholePage };
   });
   // Plus rien à montrer : la page n'est pas transformée pour rien.
   if (dossier.items.every(({ missing }) => missing)) return dossier;
@@ -257,6 +334,7 @@ export async function buildDossier(
     page,
     dossier,
     entries,
+    openCompared,
     addImage: (label, data, owner) => {
       const id = `img-${dossier.images.length + 1}`;
       dossier.images.push({ id, label, data });

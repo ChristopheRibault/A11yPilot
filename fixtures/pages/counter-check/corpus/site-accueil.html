@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- Page de référence : menu, recherche, plan du site, lettre d’information, points d’un diaporama. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Accueil - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      header { position: relative; height: 150px; box-sizing: border-box; }
+      .plan { position: absolute; top: 16px; left: 640px; }
+      .recherche { position: absolute; top: 12px; left: 880px; }
+      .menu { position: absolute; top: 96px; left: 24px; }
+      .menu a { margin-right: 24px; }
+      footer .plan { position: static; }
+      #diaporama { width: 600px; padding: 24px; background: #dfead6; }
+      #points a { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 5px; background: #444; }
+    </style>
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p><a class="plan" href="/counter-check/corpus/plan-du-site.html">Plan du site</a><form class="recherche" role="search"><label for="q">Rechercher</label> <input id="q" type="search" name="q"> <button type="button">OK</button></form><nav class="menu" aria-label="Menu principal"><a href="/counter-check/corpus/site-accueil.html">Accueil</a> <a href="/counter-check/corpus/site-agenda.html">Agenda</a> <a href="/counter-check/corpus/site-jeunesse.html">Jeunesse</a> <a href="/counter-check/corpus/site-famille.html">Famille</a> <a href="/counter-check/corpus/site-evenement.html">Événement</a></nav></header>
+    <main>
+      <h1>Accueil</h1>
+      <div id="diaporama"><p>Exposition « Vergers anciens », jusqu'au 30 mars.</p>
+        <nav id="points" aria-label="Diapos"><a href="/counter-check/corpus/site-accueil.html#d1" aria-label="Diapo 1"></a><a href="/counter-check/corpus/site-accueil.html#d2" aria-label="Diapo 2"></a><a href="/counter-check/corpus/site-accueil.html#d3" aria-label="Diapo 3"></a></nav>
+      </div>
+      <h2>Lettre d'information</h2>
+      <p><label for="courriel">Courriel</label> <input id="courriel" type="email" name="courriel"></p>
+    </main>
+    <footer><p>12 rue des Tilleuls</p></footer>
+    </body>
+</html>

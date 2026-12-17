@@ -34,9 +34,21 @@ const EXPECTED = {
   'reflow/reflow-exception': 'reflow',
   'orientation/orientation-content-hidden': 'orientation',
   'orientation/orientation-rotated': 'orientation',
+  // Comparaison des pages (lot 2, spec §15.1).
+  'site-consistency/label-inconsistent': 'fields',
+  'site-consistency/label-inconsistent-across-pages': 'two-pages',
+  'site-consistency/navigation-systems-missing': 'page-ends',
+  'site-consistency/navigation-moved': 'two-pages',
+  'site-consistency/navigation-missing': 'two-pages',
+  'site-consistency/sitemap-access-missing': 'two-pages',
+  'site-consistency/sitemap-access-different': 'two-pages',
+  'site-consistency/sitemap-access-moved': 'two-pages',
+  'site-consistency/search-access-missing': 'two-pages',
+  'site-consistency/search-access-different': 'two-pages',
+  'site-consistency/search-access-moved': 'two-pages',
 };
 
-/** Règles écartées nommées par la spec (§4.3), et celles des pages comparées (lot 2). */
+/** Règles écartées nommées par la spec (§4.3 et §15.1). */
 const EXCLUDED = [
   'axe/color-contrast',
   'axe/video-caption',
@@ -47,6 +59,9 @@ const EXCLUDED = [
   'autoplay/autoplay-sound-script',
   'new-window/new-window-on-focus',
   'html-checks/doctype-unknown',
+  'site-consistency/navigation-order-changed',
+  'site-consistency/sitemap-access-order',
+  'site-consistency/search-access-order',
 ];
 
 const review = (key: string) => {
@@ -104,6 +119,22 @@ describe('constats sans avis', () => {
 });
 
 describe('aucune règle maison oubliée (spec 7.1, §4.3)', () => {
+  it('règles qui comparent les pages : un dossier ou une raison d’être écartées', () => {
+    const file = new URL('../detectors/sample/site-consistency/analyze.ts', import.meta.url);
+    const source = readFileSync(fileURLToPath(file), 'utf8');
+    const found = (pattern: RegExp) => [...source.matchAll(pattern)].map(([, name = '']) => name);
+    const families = found(/rule: '([a-z-]+)'/g);
+    // `finding(1, 'missing', …)` complète le nom de chaque famille d'accès.
+    const suffixes = found(/finding\(\s*\d,\s*'([a-z]+)'/g);
+    const rules = [
+      ...found(/'((?:label|navigation)-[a-z-]+)'/g),
+      ...families.flatMap((family) => suffixes.map((suffix) => `${family}-${suffix}`)),
+    ].map((rule) => `site-consistency/${rule}`);
+    expect(rules).toHaveLength(14);
+    const known = { ...COUNTER_CHECK_RULES, ...COUNTER_CHECK_EXCLUDED };
+    expect(rules.filter((rule) => !(rule in known))).toEqual([]);
+  });
+
   /** Règles écrites en toutes lettres dans les détecteurs de page, hors axe, IA et tests. */
   const houseRules = () => {
     const root = fileURLToPath(new URL('../detectors/', import.meta.url));

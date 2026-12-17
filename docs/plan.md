@@ -202,7 +202,7 @@ Décidée le 16 décembre 2026 ; passée avant la mise en ligne le 17 décembre 
 
 - [ ] **7.1 Contre-vérification des constats** (spec : `docs/specs/7.1-contre-verification.md`) : l'IA reprend les constats « à vérifier », regroupés par règle, avec quelques actions permises (Tab, capture, lecture d'un élément). Elle ajoute un avis (« confirmé », « probablement une erreur de l'outil », « indécis ») et sa preuve ; elle ne supprime aucun constat et ne décide d'aucun statut. Premier essai : les trois constats faux du Jalon D, qu'elle doit retrouver.
   - [x] Lot 1, moteur : images dans la passerelle, dossiers des règles d'une page, avis (pas encore branché).
-  - [ ] Lot 2, mesure : règles des pages comparées, corpus, `pnpm eval:counter-check` ; décision de continuer.
+  - [ ] Lot 2, mesure : règles des pages comparées, corpus, `pnpm eval:counter-check` ; décision de continuer. Code en place ; restent la mesure (payante, avec accord) et le réglage des consignes.
   - [ ] Lot 3, usage : option d'envoi de captures, enregistrement, affichage.
 - [ ] **7.2 Plus de critères couverts** : critères aujourd'hui « non évalués » qui demandent de voir la page ou d'y agir. Commencer par classer ces critères selon ce que l'IA peut apporter. Reprend l'étape 3.5 (Vision) et les familles 2.2, 11.9, 5.5.
 

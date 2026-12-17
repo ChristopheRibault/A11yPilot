@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- #periode : perd le focus aussitôt reçu ; #lieu : le focus est renvoyé au champ suivant. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Filtres - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p></header>
+    <main>
+      <h1>Filtres</h1>
+      <p><a href="#a">Accueil</a></p>
+      <p><button id="periode" type="button">Choisir la période</button></p>
+      <p><button id="lieu" type="button">Choisir le lieu</button></p>
+      <p><button id="appliquer" type="button">Appliquer</button></p>
+    </main>
+    <script>
+      document.getElementById('periode').addEventListener('focus', (event) => event.target.blur());
+      document.getElementById('lieu').addEventListener('focus', () => document.getElementById('appliquer').focus());
+    </script>
+  </body>
+</html>

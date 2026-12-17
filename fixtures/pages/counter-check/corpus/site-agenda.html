@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- Menu dans une colonne, plan du site en bas de page, recherche réduite à un lien, étiquettes différentes. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Agenda - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      header { position: relative; height: 150px; box-sizing: border-box; }
+      .plan { position: absolute; top: 16px; left: 640px; }
+      .recherche { position: absolute; top: 12px; left: 880px; }
+      .menu { position: absolute; top: 96px; left: 24px; }
+      .menu a { margin-right: 24px; }
+      footer .plan { position: static; }
+      .recherche { left: 300px; }
+      #colonne { position: absolute; top: 170px; left: 0; width: 200px; }
+      #colonne .menu { position: static; padding: 0 24px; }
+      #colonne .menu a { display: block; margin: 0 0 12px; }
+      main { margin-left: 220px; }
+    </style>
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p><a class="recherche" href="/counter-check/corpus/site-jeunesse.html">Rechercher</a></header>
+    <aside id="colonne"><nav class="menu" aria-label="Menu principal"><a href="/counter-check/corpus/site-accueil.html">Accueil</a> <a href="/counter-check/corpus/site-agenda.html">Agenda</a> <a href="/counter-check/corpus/site-jeunesse.html">Jeunesse</a> <a href="/counter-check/corpus/site-famille.html">Famille</a> <a href="/counter-check/corpus/site-evenement.html">Événement</a></nav></aside>
+    <main>
+      <h1>Agenda</h1>
+      <p>Lecture avec Camille, samedi à 14 h.</p>
+      <h2>Lettre d'information</h2>
+      <p><label for="electronique">Adresse électronique</label> <input id="electronique" type="email" name="electronique"></p>
+      <h2>Être prévenu des prochaines lectures</h2>
+      <p><label for="contact">Votre e-mail</label> <input id="contact" type="email" name="contact"></p>
+    </main>
+    <footer><p>12 rue des Tilleuls</p><a class="plan" href="/counter-check/corpus/plan-du-site.html">Plan du site</a></footer>
+    </body>
+</html>

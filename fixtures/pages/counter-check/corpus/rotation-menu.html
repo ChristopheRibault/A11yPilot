@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- En portrait, le menu est replié derrière un bouton ; le contenu est le même. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Programme - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      #ouvrir { display: none; font-size: 18px; }
+      #menu a { margin-right: 16px; }
+      @media (orientation: portrait) { #menu { display: none; } #ouvrir { display: block; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="ouvrir" type="button">☰ Menu</button>
+      <nav id="menu" aria-label="Menu principal"><a href="#a">Accueil</a> <a href="#b">Catalogue en ligne</a> <a href="#c">Agenda des activités</a> <a href="#d">Espace jeunesse</a> <a href="#e">Inscription et tarifs</a> <a href="#f">Horaires et accès</a> <a href="#g">Aide et contact</a></nav>
+    </header>
+    <main>
+      <h1>Programme</h1>
+      <p>Samedi, lecture avec Camille à 14 h.</p>
+    </main>
+    </body>
+</html>

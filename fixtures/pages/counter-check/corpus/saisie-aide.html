@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- #message : Tab reste dans la zone de texte, une phrase visible dit comment en sortir. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Contact - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+  </head>
+  <body>
+    <header><p>Médiathèque des Tilleuls</p></header>
+    <main>
+      <h1>Contact</h1>
+      <p><a href="#a">Horaires</a></p>
+      <p><label for="message">Votre message</label><br><textarea id="message" rows="5" cols="50" aria-describedby="aide"></textarea></p>
+      <p id="aide">La touche Tab ajoute un retrait dans le message. Pour sortir de la zone de texte, appuyez sur Maj + Tab.</p>
+      <p><button type="button">Envoyer</button></p>
+    </main>
+    <script>
+      document.getElementById('message').addEventListener('keydown', (event) => {
+        if (event.key === 'Tab' && !event.shiftKey) event.preventDefault();
+      });
+    </script>
+  </body>
+</html>

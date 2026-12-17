@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- Tab tourne entre les deux boutons du bandeau ; les liens de la page ne sont jamais atteints. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Accueil - Médiathèque des Tilleuls</title>
+    <link rel="stylesheet" href="/counter-check/corpus/commun.css">
+    <style>
+      #bandeau { padding: 16px 24px; background: #e6eef8; }
+    </style>
+  </head>
+  <body>
+    <div id="bandeau">
+      <p>Choisissez vos préférences d'affichage.</p>
+      <button id="garder" type="button">Garder</button>
+      <button id="changer" type="button">Changer</button>
+    </div>
+    <main>
+      <h1>Accueil</h1>
+      <p><a id="catalogue" href="#a">Catalogue</a></p>
+      <p><a id="agenda" href="#b">Agenda</a></p>
+    </main>
+    <script>
+      document.getElementById('changer').addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab' || event.shiftKey) return;
+        event.preventDefault();
+        document.getElementById('garder').focus();
+      });
+    </script>
+  </body>
+</html>

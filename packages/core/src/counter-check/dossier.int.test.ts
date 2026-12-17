@@ -111,6 +111,16 @@ describe('zones capturées', () => {
     expect(dossier.items[0]?.detail).toMatchObject({ tag: 'a', text: 'le règlement' });
   });
 
+  it('lien sur deux lignes : chaque ligne entourée, pas le paragraphe', async () => {
+    const { dossier } = await build('counter-check/corpus/liens.html', 'surroundings', [
+      reviewFinding('axe/link-in-text-block', '#tarifs'),
+    ]);
+    const pixels = await markedPixels(imagesOf(dossier)[0]);
+    // Autour du paragraphe (640 px de large) : environ 4 000 pixels.
+    expect(pixels).toBeGreaterThan(500);
+    expect(pixels).toBeLessThan(2500);
+  });
+
   it.each([
     ['text-spacing', 'text-spacing/text-spacing-clipped', PAGE, '#boite'],
     ['text-zoom', 'text-zoom/text-zoom-clipped', 'text-fit/zoom-clip.html', '#menu'],
@@ -250,5 +260,116 @@ describe('élément absent et données protégées', () => {
     ]);
     const facts = [dossier.shared, dossier.items, dossier.images.map(({ label }) => label)];
     expect(JSON.stringify(facts)).not.toContain('valeur-privee');
+  });
+});
+
+describe('pages comparées (spec 7.1, §15.1)', () => {
+  const CORPUS = 'counter-check/corpus';
+  const NAV = 'body > header:nth-of-type(1) > nav:nth-of-type(1)';
+  const moved = (selector: string | null, key = 'navigation-moved', message = '') =>
+    reviewFinding(`site-consistency/${key}`, selector, {
+      criterion: '12.2',
+      message: message || 'Le bloc n’est pas à la même place que sur page-1.',
+    });
+
+  /** Dossier de la page `fixture`, comparée à l'accueil ; note les pages demandées. */
+  async function compare(fixture: string, findings: Parameters<typeof buildDossier>[2]) {
+    const { page } = await useFixture(`${CORPUS}/${fixture}`);
+    const asked: string[] = [];
+    const dossier = await buildDossier(page, 'two-pages', findings, async (pageId) => {
+      asked.push(pageId);
+      return (await useFixture(`${CORPUS}/site-accueil.html`)).page;
+    });
+    return { dossier, asked };
+  }
+
+  it('fenêtre entière des deux pages, l’élément entouré sur chacune', async () => {
+    const { dossier, asked } = await compare('site-famille.html', [moved(NAV)]);
+    const [here, there] = imagesOf(dossier);
+    expect(asked).toEqual(['page-1']);
+    expect(here?.label).toMatch(/cette page/);
+    expect(there?.label).toMatch(/page comparée/);
+    for (const image of [here, there]) {
+      expect(sizeOf(image)).toEqual({ width: 1280, height: 800 });
+      expect(await markedPixels(image)).toBeGreaterThan(500);
+    }
+  });
+
+  it('élément absent de la page : fenêtre seule, élément entouré sur l’autre', async () => {
+    const missing = reviewFinding('site-consistency/navigation-missing', null, {
+      message: 'Le bloc « Menu principal », présent sur page-1, est absent de cette page.',
+      evidence: [{ kind: 'excerpt', label: 'menu absent', value: 'Menu principal' }],
+    });
+    const { dossier } = await compare('site-jeunesse.html', [missing]);
+    const [here, there] = imagesOf(dossier);
+    expect(await markedPixels(here)).toBe(0);
+    expect(await markedPixels(there)).toBeGreaterThan(500);
+  });
+
+  it.each([
+    ['search-access-missing', 'moteur de recherche'],
+    ['sitemap-access-missing', 'plan du site'],
+  ])('%s : accès retrouvé et entouré sur la page comparée', async (key, name) => {
+    const message = `Aucun accès au ${name} repéré sur cette page, alors que page-1 en a un.`;
+    const { dossier } = await compare('site-jeunesse.html', [moved(null, key, message)]);
+    expect(await markedPixels(imagesOf(dossier)[1])).toBeGreaterThan(200);
+  });
+
+  it('points d’un diaporama, que le relevé ignore : retrouvés par leur nom', async () => {
+    const dots = reviewFinding('site-consistency/navigation-missing', null, {
+      message: 'Le bloc « Diapos », présent sur page-1, est absent de cette page.',
+      evidence: [{ kind: 'excerpt', label: 'menu absent', value: 'Diapos' }],
+    });
+    const { dossier } = await compare('site-famille.html', [dots]);
+    expect(await markedPixels(imagesOf(dossier)[1])).toBeGreaterThan(200);
+  });
+
+  it('étiquettes des deux champs, citées comme des faits ; champ entouré des deux côtés', async () => {
+    const label = reviewFinding('site-consistency/label-inconsistent-across-pages', '#parent', {
+      message: 'Étiquette « Courriel du parent » différente de celle du même champ sur page-1.',
+      evidence: [
+        { kind: 'excerpt', label: 'étiquette', value: 'Courriel du parent' },
+        { kind: 'excerpt', label: 'étiquette sur page-1', value: 'Courriel' },
+      ],
+    });
+    const { dossier } = await compare('site-famille.html', [label]);
+    expect(dossier.items[0]?.detail).toMatchObject({ labels: ['Courriel du parent', 'Courriel'] });
+    for (const image of imagesOf(dossier)) expect(await markedPixels(image)).toBeGreaterThan(200);
+  });
+
+  it('page comparée ouverte une seule fois pour plusieurs constats', async () => {
+    const { dossier, asked } = await compare('site-famille.html', [moved(NAV), moved(NAV)]);
+    expect(asked).toEqual(['page-1']);
+    expect(dossier.items.map(({ images }) => images.length)).toEqual([2, 2]);
+  });
+
+  it('champs d’une même page : chacun entouré, étiquettes citées', async () => {
+    const { dossier } = await build(`${CORPUS}/site-famille.html`, 'fields', [
+      reviewFinding('site-consistency/label-inconsistent', '#parent', {
+        evidence: [
+          { kind: 'element', selector: '#enfant' },
+          { kind: 'excerpt', label: 'étiquette', value: 'Courriel du parent' },
+          { kind: 'excerpt', label: 'étiquette', value: "Courriel de l'enfant" },
+        ],
+      }),
+    ]);
+    const images = imagesOf(dossier);
+    expect(images).toHaveLength(2);
+    for (const image of images) {
+      expect(await markedPixels(image)).toBeGreaterThan(50);
+      // L'étiquette, à côté du champ, se lit en entier : image du bloc, pas du champ seul.
+      expect(sizeOf(image).width).toBeGreaterThan(1000);
+    }
+    expect(dossier.items[0]?.detail).toMatchObject({
+      labels: ['Courriel du parent', "Courriel de l'enfant"],
+    });
+  });
+
+  it('systèmes de navigation : haut et bas de la page', async () => {
+    const { dossier } = await build('counter-check/page.html', 'page-ends', [
+      reviewFinding('site-consistency/navigation-systems-missing', null),
+    ]);
+    expect(dossier.images.map(({ label }) => label)).toEqual(['haut de la page', 'bas de la page']);
+    expect(dossier.sharedImages).toEqual(['img-1', 'img-2']);
   });
 });

@@ -13,7 +13,11 @@ export type DossierKind =
   | 'keyboard-walk'
   | 'first-tabs'
   | 'reflow'
-  | 'orientation';
+  | 'orientation'
+  // Comparaison des pages (lot 2, spec §15).
+  | 'fields'
+  | 'page-ends'
+  | 'two-pages';
 
 export interface CounterCheckRule {
   dossier: DossierKind;
@@ -36,6 +40,26 @@ const FIRST_TABS =
 
 const WALK =
   '`reached` donne les éléments atteints avec Tab, dans l’ordre ; `end` dit comment le parcours s’est terminé ; `expectedCount` est le nombre d’éléments attendus ; `reachedAt` est le rang auquel l’élément du constat a été atteint (`null` : jamais).';
+
+const TWO_PAGES =
+  "Deux images par constat : la fenêtre entière de cette page, puis celle de la page comparée. L'élément est entouré en magenta (trait ajouté par l'outil) là où il a été retrouvé.";
+
+const ACCESS = {
+  missing: (name: string, forms: string) =>
+    `${TWO_PAGES} \`confirme\` : la page comparée propose ${name} et cette page n'en montre aucun. \`erreur_probable\` : cette page montre clairement ${name}, sous une forme que l'outil n'a pas reconnue (${forms}).`,
+  different: (name: string) =>
+    `${TWO_PAGES} \`confirme\` : ${name} ne se présente pas de la même façon sur les deux pages (champ sur l'une, lien ou bouton sur l'autre). \`erreur_probable\` : les deux pages montrent le même accès, sous la même forme.`,
+  moved: (name: string) =>
+    `${TWO_PAGES} \`confirme\` : ${name} a changé de zone ou de place relative par rapport aux autres blocs. \`erreur_probable\` : il est au même endroit parmi les mêmes blocs, seul un léger décalage ou une différence de largeur a été mesuré.`,
+};
+const SITEMAP = {
+  name: "l'accès au plan du site",
+  forms: 'autre intitulé, icône',
+};
+const SEARCH = {
+  name: "l'accès au moteur de recherche",
+  forms: 'champ au libellé inhabituel, bouton en forme de loupe',
+};
 
 /** `détecteur/règle` → dossier et consigne. */
 export const COUNTER_CHECK_RULES: Readonly<Record<string, CounterCheckRule>> = {
@@ -126,9 +150,57 @@ export const COUNTER_CHECK_RULES: Readonly<Record<string, CounterCheckRule>> = {
     guide:
       "Deux images : la page en paysage, puis en portrait. `confirme` : dans une orientation, la page s'affiche de travers. `erreur_probable` : le contenu est droit dans les deux orientations, et seul un décor est pivoté.",
   },
+  'site-consistency/label-inconsistent': {
+    dossier: 'fields',
+    guide:
+      "Une image par champ, entouré en magenta (trait ajouté par l'outil) ; `labels` donne les étiquettes. `confirme` : les champs demandent la même information, sous des étiquettes différentes. `erreur_probable` : les champs demandent des informations différentes (par exemple l'adresse de deux personnes), leurs étiquettes doivent donc différer.",
+  },
+  'site-consistency/label-inconsistent-across-pages': {
+    dossier: 'two-pages',
+    guide: `${TWO_PAGES} \`labels\` donne les deux étiquettes. \`confirme\` : les deux champs demandent la même information, sous des étiquettes différentes. \`erreur_probable\` : ils demandent des informations différentes (par exemple l'adresse de personnes différentes), leurs étiquettes doivent donc différer.`,
+  },
+  'site-consistency/navigation-systems-missing': {
+    dossier: 'page-ends',
+    guide:
+      'Deux images : le haut, puis le bas de la page. Il faut au moins deux systèmes de navigation parmi : menu de navigation, moteur de recherche, plan du site. `confirme` : la page en montre moins de deux. `erreur_probable` : la page en montre clairement deux ou plus, même si l’outil n’a pas reconnu leur code.',
+  },
+  'site-consistency/navigation-moved': {
+    dossier: 'two-pages',
+    guide: ACCESS.moved('le bloc de navigation'),
+  },
+  'site-consistency/navigation-missing': {
+    dossier: 'two-pages',
+    guide: `${TWO_PAGES} \`confirme\` : le bloc entouré sur la page comparée est un menu du site, et cette page ne le montre pas. \`erreur_probable\` : cette page montre le même menu, ou le bloc entouré n'est pas un menu du site (commandes d'un diaporama, pagination).`,
+  },
+  'site-consistency/sitemap-access-missing': {
+    dossier: 'two-pages',
+    guide: ACCESS.missing(SITEMAP.name, SITEMAP.forms),
+  },
+  'site-consistency/sitemap-access-different': {
+    dossier: 'two-pages',
+    guide: ACCESS.different(SITEMAP.name),
+  },
+  'site-consistency/sitemap-access-moved': {
+    dossier: 'two-pages',
+    guide: ACCESS.moved(SITEMAP.name),
+  },
+  'site-consistency/search-access-missing': {
+    dossier: 'two-pages',
+    guide: ACCESS.missing(SEARCH.name, SEARCH.forms),
+  },
+  'site-consistency/search-access-different': {
+    dossier: 'two-pages',
+    guide: ACCESS.different(SEARCH.name),
+  },
+  'site-consistency/search-access-moved': {
+    dossier: 'two-pages',
+    guide: ACCESS.moved(SEARCH.name),
+  },
 };
 
 const SAME_AS_FINDING = "Une image n'apprend rien de plus que le constat lui-même.";
+const SOURCE_ORDER =
+  "L'ordre dans le code source ne se voit pas sur une image : l'avis serait trompeur.";
 const INTERPRETATION =
   "Accepter ou non un bouton comme lien d'évitement est une interprétation du RGAA : elle revient à l'auditeur.";
 
@@ -144,6 +216,9 @@ export const COUNTER_CHECK_EXCLUDED: Readonly<Record<string, string>> = {
   'autoplay/autoplay-sound-script': SAME_AS_FINDING,
   'new-window/new-window-on-focus': SAME_AS_FINDING,
   'html-checks/doctype-unknown': SAME_AS_FINDING,
+  'site-consistency/navigation-order-changed': SOURCE_ORDER,
+  'site-consistency/sitemap-access-order': SOURCE_ORDER,
+  'site-consistency/search-access-order': SOURCE_ORDER,
 };
 
 /** Règle de contre-vérification d'un constat ; `null` : pas d'avis pour ce constat. */

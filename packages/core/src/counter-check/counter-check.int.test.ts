@@ -197,3 +197,50 @@ describe('échecs : jamais d’exception, constats sans avis (spec 7.1, §6)', (
     expect([client.requests, loads]).toEqual([[], []]);
   });
 });
+
+describe('pages comparées (spec 7.1, §15.1)', () => {
+  const ACCUEIL = 'counter-check/corpus/site-accueil.html';
+  const FAMILLE = 'counter-check/corpus/site-famille.html';
+  const moved = (pageId: string) =>
+    reviewFinding(
+      'site-consistency/navigation-moved',
+      'body > header:nth-of-type(1) > nav:nth-of-type(1)',
+      { criterion: '12.2', message: `Le bloc n’est pas à la même place que sur ${pageId}.` },
+    );
+
+  /** Deux pages auditées sans constat, puis le constat ajouté à la deuxième. */
+  async function comparing(pageId: string, responses: FakeLlmResponse[]) {
+    const setup = await audited([], responses, { paths: [ACCUEIL, FAMILLE] });
+    const second = setup.sample.pages[1]?.audit;
+    if (second?.ok !== true) throw new Error('page non auditée');
+    const [run] = second.runs;
+    if (run?.outcome !== 'succeeded') throw new Error('détecteur en échec');
+    second.runs.push({
+      ...run,
+      detector: 'site-consistency',
+      result: { findings: [moved(pageId)], notApplicable: [], warnings: [] },
+    });
+    return setup;
+  }
+
+  it('charge la page citée par le constat, puis ferme les deux', async () => {
+    const { run, client, loads, context } = await comparing('page-1', [answer('erreur_probable')]);
+    const { pages, warnings } = await run();
+    expect(warnings).toEqual([]);
+    expect(loads).toEqual([fixtureUrl(FAMILLE), fixtureUrl(ACCUEIL)]);
+    expect(client.requests[0]?.images).toHaveLength(2);
+    expect(pages).toMatchObject([
+      { id: 'page-2', opinions: [{ detector: 'site-consistency', opinion: 'erreur_probable' }] },
+    ]);
+    expect(context.pages()).toEqual([]);
+  });
+
+  it('page citée absente de l’audit : avertissement, aucune demande', async () => {
+    const { run, client, context } = await comparing('page-7', []);
+    const { pages, warnings } = await run();
+    expect(pages).toEqual([]);
+    expect(warnings).toEqual([expect.stringMatching(/navigation-moved.*page-7/)]);
+    expect(client.requests).toEqual([]);
+    expect(context.pages()).toEqual([]);
+  });
+});
